@@ -14,6 +14,9 @@
 //   tm = segundos activa POR MONEDA (p. ej. 0.5: un regalo de 10 monedas = 5 s, un combo de 20
 //        rosas = 10 s). Con `tm` el tiempo depende de lo que vale el regalo y se SUMA al que le
 //        quedaba; sin `tm`, cada regalo la deja `ta` segundos (y `ta` sigue llegando por si acaso)
+//   cq = 1: quien la activa con su regalo queda con ella, y CUALQUIER otro regalo suyo también le
+//        suma (puntos y tiempo) hasta que active a otra · pr = precios del Buscador { giftId:
+//        monedas }, para esos otros regalos cuando TikTok no manda el precio (si no está, vale 1)
 // =============================================================================
 
 import { normalizarFotos } from '../../nucleo/fotos';
@@ -44,6 +47,8 @@ export interface ConfigMarcador extends ConfigBase {
   ta?: number;
   ps?: number;
   tm?: number;
+  cq?: number;
+  pr?: Record<string, number>;
 }
 
 export const MAX_SEGUNDOS_ACTIVA = 3600;

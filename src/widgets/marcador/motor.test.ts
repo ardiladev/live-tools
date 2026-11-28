@@ -191,3 +191,51 @@ describe('activador por monedas (`tm`): el tiempo depende de lo que vale el rega
     expect(fijo.obtener().activas.m1).toBe(T + 30000);
   });
 });
+
+describe('cualquier regalo (`cq`): quien activa a una queda con ella', () => {
+  const ana = { ...rosa, uid: '111', usuario: 'Ana' };
+  const leon: EventoRegalo = { tipo: 'regalo', usuario: 'Ana', uid: '111', giftId: '6369', nombre: 'Lion', cantidad: 1, diamantes: 0, imagen: 'leon.png' };
+  function motorCq(cq?: number) {
+    const motor = crearMotorMarcador();
+    motor.aplicarConfig({ w: 'cq', j: [{ i: 'm1', g: '5655', v: 1 }, { i: 'm2', g: '5780', v: 10 }], t: { e: 'listo', d: 60 }, ro: 1, ta: 30, tm: 0.5, cq, pr: { 6369: 100 } });
+    return motor;
+  }
+
+  it('antes de activar a nadie, otro regalo no suma', () => {
+    const motor = motorCq(1);
+    motor.alEvento(leon);
+    expect(motor.obtener().puntos).toEqual({});
+  });
+
+  it('después de activarla, cualquier regalo suyo le suma puntos y tiempo (precio del Buscador)', () => {
+    const motor = motorCq(1);
+    motor.alEvento({ ...ana, cantidad: 10 }); // 5 s
+    motor.alEvento(leon); // 100 monedas = 50 s más
+    expect(puntos(motor)).toBe(110);
+    expect(motor.obtener().activas.m1).toBe(T + 55000);
+    expect(motor.obtener().imagenesAprendidas.m1).toBeUndefined(); // la imagen del león no es la suya
+  });
+
+  it('si activa a otra, sus regalos pasan a esa; otra persona no suma', () => {
+    const motor = motorCq(1);
+    motor.alEvento(ana);
+    motor.alEvento({ ...ana, giftId: '5780', nombre: 'Bouquet', diamantes: 10 });
+    motor.alEvento(leon);
+    expect(motor.obtener().puntos.m2).toBe(110);
+    motor.alEvento({ ...leon, uid: '222', usuario: 'Bea' });
+    expect(motor.obtener().puntos.m2).toBe(110);
+  });
+
+  it('sin `cq` solo cuenta el activador; con recarga de OBS se recuerda quién está con quién', () => {
+    const sin = motorCq();
+    sin.alEvento(ana);
+    sin.alEvento(leon);
+    expect(puntos(sin)).toBe(1);
+    localStorage.clear();
+    const antes = motorCq(1);
+    antes.alEvento(ana);
+    const despues = motorCq(1);
+    despues.alEvento(leon);
+    expect(despues.obtener().puntos.m1).toBe(101);
+  });
+});

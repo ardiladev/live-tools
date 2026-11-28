@@ -4,7 +4,8 @@
 // Arriba, el reloj de la ronda en una píldora pequeña; abajo, los integrantes en fila (nombre,
 // regalo y puntaje). En el modo activador (`ta`), cada tarjeta está apagada hasta que llega su
 // regalo: entonces se enciende con la cuenta de los segundos que le quedan y una barra que se vacía
-// (con `tm`, cuantas más monedas, más tiempo). Reglas en motor.ts; estilos en marcador.css (portado tal cual; medidas con
+// (con `tm`, cuantas más monedas, más tiempo). Si se publica una versión nueva, la fuente se recarga
+// sola cuando nadie está encendida y no llegan regalos (LIVE Studio no recarga las fuentes). Reglas en motor.ts; estilos en marcador.css (portado tal cual; medidas con
 // --u para caber en cualquier tamaño de fuente).
 // =============================================================================
 
@@ -16,8 +17,10 @@ import { useIntervalo } from '../../hooks/useIntervalo';
 import { useMotor } from '../../hooks/useMotor';
 import { useReiniciarAnimacion } from '../../hooks/useReiniciarAnimacion';
 import { useRondaReloj } from '../../hooks/useRondaReloj';
+import { useVersionNueva } from '../../hooks/useVersionNueva';
 import { useWidget } from '../../hooks/useWidget';
 import { conAlfa } from '../duelo/config';
+import { prueba } from '../../nucleo/juego';
 import { formatoReloj } from '../../nucleo/reloj';
 import type { EstadoReloj } from '../../tipos/reloj';
 import type { IntegranteMarcador } from './config';
@@ -26,6 +29,8 @@ import './marcador.css';
 
 const CONTEO_MS = 600; // duración de la animación del número
 const PASO_ACTIVA_MS = 250; // cada cuánto se repinta la cuenta de las activas
+const REVISAR_VERSION_MS = 5 * 60 * 1000; // cada cuánto se busca una versión nueva publicada
+const CALMA_RECARGA_MS = 20000; // con versión nueva: recarga tras este rato sin regalos ni activas
 const ESTADOS: Record<EstadoReloj, string> = { listo: 'Lista', corre: '', pausa: 'En pausa', fin: 'Final' };
 const formato = new Intl.NumberFormat('es-CO');
 
@@ -42,6 +47,16 @@ export function Marcador() {
   const hayActivas = activador && Object.values(estado.activas).some((fin) => fin > ahora);
   useEffect(() => { setAhora(Date.now()); }, [estado.activas]);
   useIntervalo(() => setAhora(Date.now()), hayActivas ? PASO_ACTIVA_MS : null);
+
+  // Versión nueva publicada: se recarga sola en un momento tranquilo (los puntos, las activas y
+  // quién está con quién quedan guardados). Cada regalo vuelve a empezar la espera.
+  const versionNueva = useVersionNueva(REVISAR_VERSION_MS) && !prueba;
+  const totalGolpes = Object.values(estado.golpes).reduce((a, b) => a + b, 0);
+  useEffect(() => {
+    if (!versionNueva || hayActivas) return undefined;
+    const id = setTimeout(() => location.reload(), CALMA_RECARGA_MS);
+    return () => clearTimeout(id);
+  }, [versionNueva, hayActivas, totalGolpes]);
 
   // Brillo para quien va primero (si hay empate, para todos los que empatan).
   // Sin puntajes a la vista no hay "primero".

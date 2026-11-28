@@ -44,6 +44,11 @@ function textoSegundos(s: number): string {
   return resto ? `${min} min ${resto} s` : `${min} min`;
 }
 
+/** Un regalo que no es el activador de nadie: suma a quien activó antes la persona de la prueba. */
+const otroRegalo = (nombre: string): EventoRegalo => ({
+  tipo: 'regalo', usuario: nombre, giftId: '0', nombre: 'Regalo de prueba', cantidad: 1, diamantes: 10, imagen: '',
+});
+
 const alAzar: Elegir = (lista) => lista[Math.floor(Math.random() * lista.length)];
 
 export function VistaMarcador() {
@@ -60,6 +65,7 @@ export function VistaMarcador() {
     { texto: 'Regalo al azar', evento: regaloDePrueba(integrantes, 1, alAzar) },
     { texto: 'Combo ×10 al azar', evento: regaloDePrueba(integrantes, 10, alAzar) },
     { texto: 'Combo ×50 al primero', evento: regaloDePrueba(integrantes, 50, (lista) => lista[0]) },
+    ...(cfg.cualquierRegalo ? [{ texto: 'Otro regalo de 10 (no activador)', evento: otroRegalo }] : []),
   ];
 
   function elegirBailarina(id: string, si: boolean): void {
@@ -112,17 +118,27 @@ export function VistaMarcador() {
                 <Campo etiqueta="Queda activa (segundos):" tipo="number" valor={cfg.segundosTiempo} min={1} max={MAX_SEGUNDOS_ACTIVA} step={1} alCambiar={(v) => cambiarCfg((a) => { a.segundosTiempo = v; })} />
               </>
             )}
+            <Casilla
+              texto="Después de activarla, cualquier regalo de esa persona le suma"
+              title="Quien envía el regalo de una bailarina queda con ella: sus demás regalos (rosas, leones…) también le suman tiempo y puntos, hasta que active a otra."
+              marcada={cfg.cualquierRegalo}
+              alCambiar={(v) => cambiarCfg((a) => { a.cualquierRegalo = v; })}
+            />
             <Casilla texto="Mostrar el puntaje de cada bailarina" marcada={cfg.mostrarPuntos} alCambiar={(v) => cambiarCfg((a) => { a.mostrarPuntos = v; })} />
             {cfg.modoTiempo === 'fijo' ? (
               <Nota>
                 Cuando alguien envía el regalo de una, ella se enciende {segundosActivaDe(cfg)} s y luego se apaga sola;{' '}
-                si le llega otro mientras sigue encendida, la cuenta vuelve a empezar. El puntaje sigue sumando aunque esté oculto.
+                si le llega otro mientras sigue encendida, la cuenta vuelve a empezar.{' '}
+                {cfg.cualquierRegalo && 'Quien la activó queda con ella: cualquier otro regalo suyo también la enciende. '}
+                El puntaje sigue sumando aunque esté oculto.
               </Nota>
             ) : (
               <Nota>
                 Más monedas, más tiempo: regalo de 10 = {textoSegundos(10 * segundosPorMonedaDe(cfg))},{' '}
                 de 20 = {textoSegundos(20 * segundosPorMonedaDe(cfg))}, combo de 20 rosas = {textoSegundos(20 * segundosPorMonedaDe(cfg))}.{' '}
-                Si le llega otro encendida, se suma al tiempo que le quedaba (máx. 1 hora). El puntaje suma aunque esté oculto.
+                Si le llega otro encendida, se suma al tiempo que le quedaba (máx. 1 hora).{' '}
+                {cfg.cualquierRegalo && 'Quien la activó queda con ella: cualquier otro regalo suyo también le suma. '}
+                El puntaje suma aunque esté oculto.
               </Nota>
             )}
           </>

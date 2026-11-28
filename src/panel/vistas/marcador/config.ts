@@ -5,6 +5,7 @@
 // sin barras ni metas. Cuando llega el regalo de una, queda activa `segundosActiva` segundos y
 // luego se apaga, o (modo «monedas», el de siempre desde 2026-11-28) un tiempo que depende de lo que
 // vale el regalo: `segundosTiempo` por cada `monedasTiempo` monedas, sumado al que le quedaba.
+// Con `cualquierRegalo`, quien activa a una queda con ella y cualquier otro regalo suyo le suma.
 // El puntaje se puede ocultar (`mostrarPuntos`). El reloj de la ronda es el
 // mismo de la carrera. Se registra en sincronizar AL CARGAR; config() y validar() son PURAS.
 // (Port de las secciones 1 y 2 de legado/js/panel/vistas/marcador.js.)
@@ -16,6 +17,7 @@ import type { RelojRonda } from '../../../tipos/reloj';
 import { MAX_INTEGRANTES, MAX_SEGUNDOS_ACTIVA, MAX_SEGUNDOS_POR_MONEDA, type ConfigMarcador } from '../../../widgets/marcador/config';
 import { claveFotos, completarParticipante } from '../../bailarinas';
 import { claveHoraFeliz } from '../../modulos';
+import { preciosDelCatalogo } from '../bailarinas/config';
 import { ajustesDe } from '../../estado/almacen';
 import { registrar } from '../../estado/sincronizar';
 import { acotarDuracion, textoLimpio } from '../../piezas';
@@ -51,6 +53,8 @@ export type AjustesMarcador = {
   /** Modo monedas: cada `monedasTiempo` monedas la encienden `segundosTiempo` segundos. */
   monedasTiempo: number;
   segundosTiempo: number;
+  /** Quien activa a una queda con ella: cualquier otro regalo suyo también le suma tiempo y puntos. */
+  cualquierRegalo: boolean;
   /** Mostrar el puntaje en cada tarjeta. */
   mostrarPuntos: boolean;
   reloj: RelojRonda;
@@ -73,6 +77,7 @@ export const POR_DEFECTO: AjustesMarcador = {
   modoTiempo: 'monedas',
   monedasTiempo: 10,
   segundosTiempo: 5,
+  cualquierRegalo: true,
   mostrarPuntos: true,
   reloj: { e: 'listo', fin: 0, r: 0 },
   ronda: 0,
@@ -119,6 +124,7 @@ export function configMarcador(estado: EstadoPanel): ConfigMarcador {
     s: cfg.sonido ? 1 : 0,
     ta: segundosActivaDe(cfg),
     ...(segundosPorMonedaDe(cfg) ? { tm: segundosPorMonedaDe(cfg) } : {}),
+    ...(cfg.cualquierRegalo ? { cq: 1, pr: preciosDelCatalogo(estado) } : {}),
     ...(cfg.mostrarPuntos ? {} : { ps: 0 }),
   };
 }

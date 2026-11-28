@@ -9,9 +9,14 @@
 //
 // La ceja de la cabecera (categoría · grupo) va en data-ceja y la pinta el CSS: es adorno, no
 // texto de la vista (estilos en src/estilos/panel.css, sección 4).
+//
+// Si se publica una versión nueva mientras el panel está abierto, un aviso fijo abajo pide
+// recargar: un panel viejo seguiría subiendo a OBS configuraciones sin las opciones nuevas.
 // =============================================================================
 
 import { useEffect, useState } from 'react';
+import { useVersionNueva } from '../hooks/useVersionNueva';
+import './avisoVersion.css';
 import { BarraSuperior } from './layout/BarraSuperior';
 import { Menu, Riel } from './layout/Navegacion';
 import { useRuta } from './useRuta';
@@ -21,6 +26,7 @@ export function App() {
   const { categoria, grupo, vista } = ubicacion;
   const [menuAbierto, setMenuAbierto] = useState(false);
   const Vista = vista.Componente;
+  const versionNueva = useVersionNueva(2 * 60 * 1000);
 
   useEffect(() => {
     document.title = `${vista.titulo} — Live Tools`;
@@ -52,6 +58,12 @@ export function App() {
           <Vista key={vista.id} />
         </div>
       </main>
+      {versionNueva && (
+        <div role="alert" className="aviso-version">
+          <span>Hay una versión nueva del panel. Recarga para que los cambios lleguen bien a OBS.</span>
+          <button className="principal" onClick={() => location.reload()}>Recargar ahora</button>
+        </div>
+      )}
     </>
   );
 }
