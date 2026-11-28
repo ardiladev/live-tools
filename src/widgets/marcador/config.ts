@@ -11,6 +11,9 @@
 //        en pausa; con el tiempo terminado nunca suma) · s = sonido (1/0)
 //   ta = segundos que queda ACTIVA una integrante cuando llega su regalo (1 a 3600; sin `ta` =
 //        el marcador de siempre, sin activación) · ps = 0 oculta el puntaje (por defecto se ve)
+//   tm = segundos activa POR MONEDA (p. ej. 0.5: un regalo de 10 monedas = 5 s, un combo de 20
+//        rosas = 10 s). Con `tm` el tiempo depende de lo que vale el regalo y se SUMA al que le
+//        quedaba; sin `tm`, cada regalo la deja `ta` segundos (y `ta` sigue llegando por si acaso)
 // =============================================================================
 
 import { normalizarFotos } from '../../nucleo/fotos';
@@ -40,6 +43,7 @@ export interface ConfigMarcador extends ConfigBase {
   s?: number;
   ta?: number;
   ps?: number;
+  tm?: number;
 }
 
 export const MAX_SEGUNDOS_ACTIVA = 3600;
@@ -48,6 +52,14 @@ export const MAX_SEGUNDOS_ACTIVA = 3600;
 export function segundosActiva(cfg: Pick<ConfigMarcador, 'ta'>): number {
   const n = Math.round(Number(cfg.ta) || 0);
   return n > 0 ? Math.min(MAX_SEGUNDOS_ACTIVA, n) : 0;
+}
+
+export const MAX_SEGUNDOS_POR_MONEDA = 600;
+
+/** Segundos de activación por moneda (0 = tiempo fijo `ta`). Hasta milésimas de segundo. */
+export function segundosPorMoneda(cfg: Pick<ConfigMarcador, 'tm'>): number {
+  const n = Math.round((Number(cfg.tm) || 0) * 1000) / 1000;
+  return n > 0 ? Math.min(MAX_SEGUNDOS_POR_MONEDA, n) : 0;
 }
 
 export interface IntegranteMarcador {

@@ -3,7 +3,8 @@
 //
 // Arriba, el reloj de la ronda en una píldora pequeña; abajo, los integrantes en fila (nombre,
 // regalo y puntaje). En el modo activador (`ta`), cada tarjeta está apagada hasta que llega su
-// regalo: entonces se enciende con la cuenta de los segundos que le quedan y una barra que se vacía. Reglas en motor.ts; estilos en marcador.css (portado tal cual; medidas con
+// regalo: entonces se enciende con la cuenta de los segundos que le quedan y una barra que se vacía
+// (con `tm`, cuantas más monedas, más tiempo). Reglas en motor.ts; estilos en marcador.css (portado tal cual; medidas con
 // --u para caber en cualquier tamaño de fuente).
 // =============================================================================
 
@@ -37,7 +38,7 @@ export function Marcador() {
 
   // Activador: la hora se repinta solo mientras alguna siga encendida.
   const [ahora, setAhora] = useState(Date.now);
-  const activador = estado.segundosActiva > 0;
+  const activador = estado.segundosActiva > 0 || estado.segundosPorMoneda > 0;
   const hayActivas = activador && Object.values(estado.activas).some((fin) => fin > ahora);
   useEffect(() => { setAhora(Date.now()); }, [estado.activas]);
   useIntervalo(() => setAhora(Date.now()), hayActivas ? PASO_ACTIVA_MS : null);
@@ -92,7 +93,9 @@ function TarjetaIntegrante({ j, estado, lider, restanteMs }: { j: IntegranteMarc
   const estilo = j.color
     ? ({ '--color': j.color, '--color-brillo': conAlfa(j.color, 0.55) } as CSSProperties)
     : undefined;
-  const fraccion = activa ? Math.min(1, restanteMs / (estado.segundosActiva * 1000)) : 0;
+  // La barra se llena con cada regalo y se vacía hasta apagarse.
+  const largo = estado.largos[j.id] || estado.segundosActiva * 1000 || restanteMs || 1;
+  const fraccion = activa ? Math.min(1, restanteMs / largo) : 0;
 
   return (
     <article ref={nodo} className={clases} style={estilo}>

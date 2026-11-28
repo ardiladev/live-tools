@@ -2,7 +2,7 @@
 // vistas/marcador/VistaMarcador.tsx — Juegos → Competencias → Activador (antes "Marcador")
 //
 // Configura el widget marcador.html: de 1 a 6 integrantes (color opcional), los segundos que queda
-// activa cada una con su regalo, si se ve el puntaje y el reloj de la ronda (Iniciar, Pausar,
+// activa cada una con su regalo (siempre iguales o según las monedas que vale), si se ve el puntaje y el reloj de la ronda (Iniciar, Pausar,
 // Reiniciar), que llega a OBS al instante.
 // (Port de la sección 3 de legado/js/panel/vistas/marcador.js.)
 // =============================================================================
@@ -19,7 +19,7 @@ import { nombreRegalo, obtener, useAjustesWidget, usarAlmacen } from '../../esta
 import { textoLimpio } from '../../piezas';
 import {
   duracionDe, ID, MAX_INTEGRANTES, MAX_NOMBRE, MAX_SEGUNDOS_ACTIVA, nuevoIntegrante, POR_DEFECTO, problemasRegalos,
-  REGALOS_INICIALES, segundosActivaDe, type AjustesMarcador, type IntegranteMarcadorAjustes,
+  REGALOS_INICIALES, segundosActivaDe, segundosPorMonedaDe, type AjustesMarcador, type IntegranteMarcadorAjustes,
 } from './config';
 
 const LISTA_REGALOS = 'regalos-marcador';
@@ -34,6 +34,16 @@ function regaloDePrueba(lista: readonly IntegranteMarcadorAjustes[], cantidad: n
     };
   };
 }
+const segundos = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 });
+/** «5 s», «1 min 30 s»… para los ejemplos del modo monedas (tope: 1 hora). */
+function textoSegundos(s: number): string {
+  const n = Math.min(MAX_SEGUNDOS_ACTIVA, s);
+  if (n < 60) return `${segundos.format(n)} s`;
+  const min = Math.floor(n / 60);
+  const resto = Math.round(n - min * 60);
+  return resto ? `${min} min ${resto} s` : `${min} min`;
+}
+
 const alAzar: Elegir = (lista) => lista[Math.floor(Math.random() * lista.length)];
 
 export function VistaMarcador() {
@@ -80,19 +90,41 @@ export function VistaMarcador() {
           <>
             <Campo etiqueta="Título junto al reloj (opcional):" valor={cfg.titulo} maxLength={30} alCambiar={(v) => cambiarCfg((a) => { a.titulo = v; })} />
             <Campo
-              etiqueta="Segundos que queda activa con su regalo:"
-              tipo="number"
-              valor={cfg.segundosActiva}
-              min={1}
-              max={MAX_SEGUNDOS_ACTIVA}
-              step={1}
-              alCambiar={(v) => cambiarCfg((a) => { a.segundosActiva = v; })}
+              etiqueta="Tiempo que queda activa:"
+              tipo="select"
+              opciones={[['monedas', 'Por monedas'], ['fijo', 'Fijo']]}
+              valor={cfg.modoTiempo}
+              alCambiar={(v) => cambiarCfg((a) => { a.modoTiempo = v === 'fijo' ? 'fijo' : 'monedas'; })}
             />
+            {cfg.modoTiempo === 'fijo' ? (
+              <Campo
+                etiqueta="Segundos que queda activa con su regalo:"
+                tipo="number"
+                valor={cfg.segundosActiva}
+                min={1}
+                max={MAX_SEGUNDOS_ACTIVA}
+                step={1}
+                alCambiar={(v) => cambiarCfg((a) => { a.segundosActiva = v; })}
+              />
+            ) : (
+              <>
+                <Campo etiqueta="Por cada (monedas):" tipo="number" valor={cfg.monedasTiempo} min={1} step={1} alCambiar={(v) => cambiarCfg((a) => { a.monedasTiempo = v; })} />
+                <Campo etiqueta="Queda activa (segundos):" tipo="number" valor={cfg.segundosTiempo} min={1} max={MAX_SEGUNDOS_ACTIVA} step={1} alCambiar={(v) => cambiarCfg((a) => { a.segundosTiempo = v; })} />
+              </>
+            )}
             <Casilla texto="Mostrar el puntaje de cada bailarina" marcada={cfg.mostrarPuntos} alCambiar={(v) => cambiarCfg((a) => { a.mostrarPuntos = v; })} />
-            <Nota>
-              Cuando alguien envía el regalo de una, ella se enciende {segundosActivaDe(cfg)} s y luego se apaga sola;{' '}
-              si le llega otro mientras sigue encendida, la cuenta vuelve a empezar. El puntaje sigue sumando aunque esté oculto.
-            </Nota>
+            {cfg.modoTiempo === 'fijo' ? (
+              <Nota>
+                Cuando alguien envía el regalo de una, ella se enciende {segundosActivaDe(cfg)} s y luego se apaga sola;{' '}
+                si le llega otro mientras sigue encendida, la cuenta vuelve a empezar. El puntaje sigue sumando aunque esté oculto.
+              </Nota>
+            ) : (
+              <Nota>
+                Más monedas, más tiempo: regalo de 10 = {textoSegundos(10 * segundosPorMonedaDe(cfg))},{' '}
+                de 20 = {textoSegundos(20 * segundosPorMonedaDe(cfg))}, combo de 20 rosas = {textoSegundos(20 * segundosPorMonedaDe(cfg))}.{' '}
+                Si le llega otro encendida, se suma al tiempo que le quedaba (máx. 1 hora). El puntaje suma aunque esté oculto.
+              </Nota>
+            )}
           </>
         )}
         personalizar={(

@@ -131,3 +131,63 @@ describe('activador: el regalo la enciende `ta` segundos', () => {
     expect(otraRonda.obtener().activas).toEqual({});
   });
 });
+
+describe('activador por monedas (`tm`): el tiempo depende de lo que vale el regalo', () => {
+  // 0,5 s por moneda: 10 monedas = 5 s, 20 monedas = 10 s.
+  function porMonedas(tm = 0.5) {
+    const motor = crearMotorMarcador();
+    motor.aplicarConfig({ j: [{ i: 'm1', g: '5655', v: 1 }, { i: 'm2', g: '5780', v: 10 }], t: { e: 'listo', d: 60 }, ro: 1, ta: 30, tm });
+    return motor;
+  }
+  const ramo = (cantidad = 1): EventoRegalo => ({ ...rosa, giftId: '5780', nombre: 'Bouquet', diamantes: 10, cantidad });
+
+  it('un regalo de 10 monedas la enciende 5 s y uno de 20 monedas 10 s', () => {
+    const motor = porMonedas();
+    motor.alEvento(ramo());
+    expect(motor.obtener().activas.m2).toBe(T + 5000);
+    localStorage.clear(); // otro widget, sin lo que guardó el anterior
+    const otro = porMonedas();
+    otro.alEvento({ ...ramo(), diamantes: 20 });
+    expect(otro.obtener().activas.m2).toBe(T + 10000);
+  });
+
+  it('un combo de 20 rosas (1 moneda) la enciende 10 s y suma 20 puntos', () => {
+    const motor = porMonedas();
+    motor.alEvento({ ...rosa, cantidad: 20 });
+    expect(motor.obtener().activas.m1).toBe(T + 10000);
+    expect(puntos(motor)).toBe(20);
+  });
+
+  it('un combo que llega en partes suma lo mismo, y otro regalo se suma a lo que le quedaba', () => {
+    const motor = porMonedas();
+    motor.alEvento({ ...rosa, cantidad: 5 });
+    motor.alEvento({ ...rosa, cantidad: 15 });
+    expect(motor.obtener().activas.m1).toBe(T + 10000);
+    vi.setSystemTime(T + 4000); // le quedan 6 s
+    motor.alEvento(ramo()); // a la otra integrante no le cambia nada
+    motor.alEvento({ ...rosa, cantidad: 10 }); // + 5 s
+    expect(motor.obtener().activas.m1).toBe(T + 15000);
+    expect(motor.obtener().largos.m1).toBe(11000);
+  });
+
+  it('si ya se había apagado, empieza desde ahora; el tope es 1 hora encendida', () => {
+    const motor = porMonedas();
+    motor.alEvento({ ...rosa, cantidad: 2 });
+    vi.setSystemTime(T + 60000);
+    motor.alEvento({ ...rosa, cantidad: 2 });
+    expect(motor.obtener().activas.m1).toBe(T + 61000);
+    motor.alEvento({ ...rosa, diamantes: 30000, cantidad: 1 });
+    expect(motor.obtener().activas.m1).toBe(T + 60000 + 3600000);
+  });
+
+  it('sin precio de TikTok vale lo configurado; sin `tm`, el tiempo fijo de siempre', () => {
+    const motor = porMonedas();
+    motor.alEvento({ ...ramo(3), diamantes: 0 });
+    expect(motor.obtener().activas.m2).toBe(T + 15000);
+    localStorage.clear();
+    const fijo = crearMotorMarcador();
+    fijo.aplicarConfig({ j: [{ i: 'm1', g: '5655' }], t: { e: 'listo', d: 60 }, ro: 1, ta: 30 });
+    fijo.alEvento({ ...rosa, cantidad: 20 });
+    expect(fijo.obtener().activas.m1).toBe(T + 30000);
+  });
+});

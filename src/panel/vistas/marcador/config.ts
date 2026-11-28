@@ -3,7 +3,9 @@
 //
 // De 1 a 6 integrantes, cada uno con su nombre, color (opcional), regalo y monedas por regalo;
 // sin barras ni metas. Cuando llega el regalo de una, queda activa `segundosActiva` segundos y
-// luego se apaga; el puntaje se puede ocultar (`mostrarPuntos`). El reloj de la ronda es el
+// luego se apaga, o (modo «monedas», el de siempre desde 2026-11-28) un tiempo que depende de lo que
+// vale el regalo: `segundosTiempo` por cada `monedasTiempo` monedas, sumado al que le quedaba.
+// El puntaje se puede ocultar (`mostrarPuntos`). El reloj de la ronda es el
 // mismo de la carrera. Se registra en sincronizar AL CARGAR; config() y validar() son PURAS.
 // (Port de las secciones 1 y 2 de legado/js/panel/vistas/marcador.js.)
 // =============================================================================
@@ -11,7 +13,7 @@
 import { idAleatorio } from '../../../nucleo/nube';
 import type { EstadoPanel } from '../../../tipos/panel';
 import type { RelojRonda } from '../../../tipos/reloj';
-import { MAX_INTEGRANTES, MAX_SEGUNDOS_ACTIVA, type ConfigMarcador } from '../../../widgets/marcador/config';
+import { MAX_INTEGRANTES, MAX_SEGUNDOS_ACTIVA, MAX_SEGUNDOS_POR_MONEDA, type ConfigMarcador } from '../../../widgets/marcador/config';
 import { claveFotos, completarParticipante } from '../../bailarinas';
 import { claveHoraFeliz } from '../../modulos';
 import { ajustesDe } from '../../estado/almacen';
@@ -44,6 +46,11 @@ export type AjustesMarcador = {
   sonido: boolean;
   /** Segundos que queda activa una integrante cuando llega su regalo. */
   segundosActiva: number;
+  /** 'monedas' = el tiempo depende de lo que vale el regalo; 'fijo' = siempre `segundosActiva`. */
+  modoTiempo: 'monedas' | 'fijo';
+  /** Modo monedas: cada `monedasTiempo` monedas la encienden `segundosTiempo` segundos. */
+  monedasTiempo: number;
+  segundosTiempo: number;
   /** Mostrar el puntaje en cada tarjeta. */
   mostrarPuntos: boolean;
   reloj: RelojRonda;
@@ -63,6 +70,9 @@ export const POR_DEFECTO: AjustesMarcador = {
   soloConReloj: false,
   sonido: true,
   segundosActiva: 30,
+  modoTiempo: 'monedas',
+  monedasTiempo: 10,
+  segundosTiempo: 5,
   mostrarPuntos: true,
   reloj: { e: 'listo', fin: 0, r: 0 },
   ronda: 0,
@@ -75,6 +85,14 @@ export const duracionDe = (a: AjustesMarcador): number => acotarDuracion(a.durac
 export function segundosActivaDe(a: AjustesMarcador): number {
   const n = Math.round(Number(a.segundosActiva));
   return n > 0 ? Math.min(MAX_SEGUNDOS_ACTIVA, n) : POR_DEFECTO.segundosActiva;
+}
+
+/** Modo monedas: segundos por cada moneda (0 = tiempo fijo). Vacío o inválido = 10 monedas → 5 s. */
+export function segundosPorMonedaDe(a: AjustesMarcador): number {
+  if (a.modoTiempo === 'fijo') return 0;
+  const monedas = Number(a.monedasTiempo) > 0 ? Number(a.monedasTiempo) : POR_DEFECTO.monedasTiempo;
+  const segundos = Number(a.segundosTiempo) > 0 ? Number(a.segundosTiempo) : POR_DEFECTO.segundosTiempo;
+  return Math.min(MAX_SEGUNDOS_POR_MONEDA, Math.round((segundos / monedas) * 1000) / 1000) || 0.001;
 }
 
 export function configMarcador(estado: EstadoPanel): ConfigMarcador {
@@ -100,6 +118,7 @@ export function configMarcador(estado: EstadoPanel): ConfigMarcador {
     sr: cfg.soloConReloj ? 1 : 0,
     s: cfg.sonido ? 1 : 0,
     ta: segundosActivaDe(cfg),
+    ...(segundosPorMonedaDe(cfg) ? { tm: segundosPorMonedaDe(cfg) } : {}),
     ...(cfg.mostrarPuntos ? {} : { ps: 0 }),
   };
 }
