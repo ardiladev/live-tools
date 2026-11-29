@@ -4,11 +4,16 @@
 // Se registra en sincronizar AL CARGAR; config() y validar() son PURAS. Para alertar un evento
 // nuevo: su plantilla en src/widgets/alertas/motor.ts y su casilla en la vista.
 // (Port de legado/js/panel/vistas/alertas.js.)
+// Lluvia de regalos (fase 5): `lluvia` es OPCIONAL; solo encendida agrega `ll` (con las bailarinas
+// activas, para el color) y `pr` (precios del Buscador). Apagada, la configuración es la de siempre.
 // =============================================================================
 
 import type { EstadoPanel } from '../../../tipos/panel';
 import type { ConfigAlertas } from '../../../widgets/alertas/config';
+import { bailarinasActivas } from '../../bailarinas';
 import { ajustesDe } from '../../estado/almacen';
+import { textoLimpio } from '../../piezas';
+import { preciosDelCatalogo } from '../bailarinas/config';
 import { registrar } from '../../estado/sincronizar';
 
 export const ID = 'alertas';
@@ -20,6 +25,27 @@ export type AjustesAlertas = {
   /** Segundos en pantalla. */
   duracion: number;
   sonido: boolean;
+  /** Lluvia de regalos (sin el campo, apagada). */
+  lluvia?: Partial<AjustesLluvia>;
+};
+
+export type AjustesLluvia = {
+  activa: boolean;
+  /** Monedas desde las que un regalo trae lluvia. */
+  minimo: number;
+  /** Segundos que dura. */
+  segundos: number;
+};
+
+export const POR_DEFECTO_LLUVIA: AjustesLluvia = { activa: false, minimo: 500, segundos: 6 };
+
+export const lluviaDe = (a: AjustesAlertas): AjustesLluvia => {
+  const l = { ...POR_DEFECTO_LLUVIA, ...(a.lluvia || {}) };
+  return {
+    activa: Boolean(l.activa),
+    minimo: Math.max(1, Math.round(Number(l.minimo) || POR_DEFECTO_LLUVIA.minimo)),
+    segundos: Math.min(15, Math.max(3, Number(l.segundos) || POR_DEFECTO_LLUVIA.segundos)),
+  };
 };
 
 export const POR_DEFECTO: AjustesAlertas = {
@@ -36,6 +62,21 @@ export function configAlertas(estado: EstadoPanel): ConfigAlertas {
     min: Math.max(0, Number(cfg.minimo) || 0),
     d: Math.min(15, Math.max(2, Number(cfg.duracion) || 5)),
     s: cfg.sonido ? 1 : 0,
+    ...claveLluvia(estado, cfg),
+  };
+}
+
+/** `ll` y `pr` solo con la lluvia encendida. */
+function claveLluvia(estado: EstadoPanel, cfg: AjustesAlertas): Pick<ConfigAlertas, 'll' | 'pr'> {
+  const l = lluviaDe(cfg);
+  if (!l.activa) return {};
+  return {
+    ll: {
+      m: l.minimo,
+      d: l.segundos,
+      b: bailarinasActivas(estado).map((b) => ({ g: textoLimpio(b.giftId), c: b.color, n: textoLimpio(b.nombre).slice(0, 24) })),
+    },
+    pr: preciosDelCatalogo(estado),
   };
 }
 

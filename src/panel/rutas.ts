@@ -28,10 +28,11 @@ import { cola } from './vistas/cola';
 import { conexion } from './vistas/conexion';
 import { destacado } from './vistas/destacado';
 import { duelo } from './vistas/duelo';
+import { encuesta } from './vistas/encuesta';
 import { jefe } from './vistas/jefe';
 import { marcador } from './vistas/marcador';
 import { metaCompartidos, metaLikes, metaMonedas, metaSeguidores } from './vistas/metas';
-import { creditos, pantalla } from './vistas/pantalla';
+import { creditos, pantalla, pausa } from './vistas/pantalla';
 import { regalos } from './vistas/regalos';
 import { repertorio } from './vistas/repertorio';
 import { resumen } from './vistas/resumen';
@@ -70,6 +71,8 @@ export const CATEGORIAS: Categoria[] = [
       { id: 'retos', titulo: 'Retos del público', vistas: [cola, jefe, boveda, subathon, extensible, repertorio] },
       // Lo que se suma a todos los juegos a la vez (2026-11-24).
       { id: 'potenciadores', titulo: 'Potenciadores', vistas: [horaFeliz] },
+      // Con el chat: encuesta, trivia y sorteo (fase 5).
+      { id: 'chat', titulo: 'Con el chat', vistas: [encuesta] },
     ],
   },
   {
@@ -94,6 +97,8 @@ export const CATEGORIAS: Categoria[] = [
       { id: 'metas', titulo: 'Metas', vistas: [metaLikes, metaSeguidores, metaCompartidos, metaMonedas] },
       { id: 'alertas', titulo: 'Alertas', vistas: [alertas] },
       { id: 'reconocimiento', titulo: 'Reconocimiento', vistas: [destacado, trono] },
+      // Pantallas completas para el LIVE (fase 5).
+      { id: 'escena', titulo: 'Escena', vistas: [pausa] },
     ],
   },
   {

@@ -21,7 +21,7 @@ import { textoLimpio } from './piezas';
 
 export const ID_REGISTRO = 'registro';
 /** Los widgets que muestran lo que anota el registro (vistas/pantalla). */
-export const ID_PANTALLAS = ['pantalla', 'creditos'] as const;
+export const ID_PANTALLAS = ['pantalla', 'creditos', 'pausa'] as const;
 export const MAX_NOMBRE_BAILARINA = 24;
 export const COLORES_BAILARINAS = ['#E8508A', '#3FA9E8', '#D4AF37', '#8FB9A8', '#B388FF', '#FF8A65', '#4FC3F7', '#81C784'];
 

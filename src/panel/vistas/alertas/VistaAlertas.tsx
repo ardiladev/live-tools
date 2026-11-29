@@ -2,6 +2,8 @@
 // vistas/alertas/VistaAlertas.tsx — Superposiciones → Alertas → Alertas de eventos
 //
 // Configura el widget alertas.html: qué eventos se alertan, monedas mínimas, duración y sonido.
+// En Personalizar, la «Lluvia de regalos» (fase 5): confeti y monedas a pantalla completa cuando
+// llega un regalo grande, del color de la bailarina a la que va.
 // (Port de legado/js/panel/vistas/alertas.js.)
 // =============================================================================
 
@@ -9,7 +11,7 @@ import { EditorEstilo } from '../../componentes/EditorEstilo';
 import { TarjetaWidget, type PruebaWidget } from '../../componentes/TarjetaWidget';
 import { Campo, Casilla, Nota } from '../../componentes/ui';
 import { useAjustesWidget } from '../../estado/almacen';
-import { ID, POR_DEFECTO, type AjustesAlertas } from './config';
+import { ID, lluviaDe, POR_DEFECTO, POR_DEFECTO_LLUVIA, type AjustesAlertas, type AjustesLluvia } from './config';
 
 const PRUEBAS: PruebaWidget[] = [
   { texto: 'Regalo', evento: (n) => ({ tipo: 'regalo', usuario: n, giftId: '5655', nombre: 'Rose', cantidad: 5, diamantes: 1, imagen: '' }) },
@@ -21,6 +23,12 @@ export function VistaAlertas() {
   const [cfg, cambiarCfg] = useAjustesWidget(ID, POR_DEFECTO);
   const activar = (tipo: keyof AjustesAlertas['eventos']) => (marcada: boolean): void =>
     cambiarCfg((a) => { a.eventos[tipo] = marcada; });
+  const lluvia = lluviaDe(cfg);
+  const cambiarLluvia = (cambios: Partial<AjustesLluvia>): void => cambiarCfg((a) => { a.lluvia = { ...POR_DEFECTO_LLUVIA, ...(a.lluvia || {}), ...cambios }; });
+  // Con la lluvia encendida, una prueba más: un regalo que la alcanza.
+  const pruebas: PruebaWidget[] = lluvia.activa
+    ? [...PRUEBAS, { texto: `Regalo de ${lluvia.minimo} (lluvia)`, evento: (n) => ({ tipo: 'regalo', usuario: n, giftId: '0', nombre: 'Regalo grande', cantidad: 1, diamantes: lluvia.minimo, imagen: '' }) }]
+    : PRUEBAS;
 
   return (
     <>
@@ -41,10 +49,25 @@ export function VistaAlertas() {
             <Campo etiqueta="Monedas mínimas para alertar un regalo:" tipo="number" valor={cfg.minimo} min={0} alCambiar={(v) => cambiarCfg((a) => { a.minimo = v; })} />
             <Campo etiqueta="Segundos en pantalla:" tipo="number" valor={cfg.duracion} min={2} max={15} alCambiar={(v) => cambiarCfg((a) => { a.duracion = v; })} />
             <Casilla texto="Sonido" marcada={cfg.sonido} alCambiar={(v) => cambiarCfg((a) => { a.sonido = v; })} />
+            <div className="opciones-conteo">
+              <h3 className="subtitulo">Lluvia de regalos</h3>
+              <Casilla texto="Con un regalo grande, llueven confeti y monedas a pantalla completa" marcada={lluvia.activa} alCambiar={(v) => cambiarLluvia({ activa: v })} />
+              {lluvia.activa ? (
+                <div className="campos">
+                  <Campo etiqueta="Desde cuántas monedas:" tipo="number" min={1} step={100} valor={lluvia.minimo} alCambiar={(v) => cambiarLluvia({ minimo: v })} />
+                  <Campo etiqueta="Segundos que dura:" tipo="number" min={3} max={15} valor={lluvia.segundos} alCambiar={(v) => cambiarLluvia({ segundos: v })} />
+                </div>
+              ) : null}
+              <Nota className="sin-margen">
+                El confeti sale del color de la bailarina a la que va el regalo (si es su activador, o si quien lo envía ya la había
+                activado), con el nombre de quien lo envió. Cae aunque las alertas de regalos estén apagadas. Para que cubra la pantalla,
+                la fuente de las alertas debe ocupar toda la escena.
+              </Nota>
+            </div>
             <EditorEstilo id={ID} />
           </>
         )}
-        pruebas={PRUEBAS}
+        pruebas={pruebas}
       />
       <Nota>
         Tamaño recomendado de la fuente en OBS: 1280 × 720. Las alertas hacen fila: se muestran una tras otra.{' '}

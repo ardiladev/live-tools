@@ -3,16 +3,18 @@
 //
 // Una placa de cristal con el ícono (emoji o imagen del regalo), quién y qué hizo. Entra y sale
 // con un desvanecido (clase .visible). Reglas y fila en motor.ts; estilos en alertas.css.
+// Encima, si está encendida, la «Lluvia de regalos» (Lluvia.tsx) cuando llega un regalo grande.
 // =============================================================================
 
 import { PildoraEstado } from '../../componentes/PildoraEstado';
 import { useMotor } from '../../hooks/useMotor';
 import { useWidget } from '../../hooks/useWidget';
+import { Lluvia } from './Lluvia';
 import { crearMotorAlertas } from './motor';
 import './alertas.css';
 
 export function Alertas() {
-  const [{ contenido, visible }, motor] = useMotor(crearMotorAlertas);
+  const [{ contenido, visible, lluvia, duracionLluvia }, motor] = useMotor(crearMotorAlertas);
   const widget = useWidget({ alConfig: motor.aplicarConfig, alEvento: motor.alEvento });
   const icono = contenido?.icono;
 
@@ -31,6 +33,7 @@ export function Alertas() {
           </div>
         </div>
       </main>
+      {lluvia ? <Lluvia key={lluvia.clave} lluvia={lluvia} duracionMs={duracionLluvia} alTerminar={() => motor.quitarLluvia(lluvia.clave)} /> : null}
       <PildoraEstado widget={widget} />
     </>
   );

@@ -19,6 +19,9 @@
 //         (1/0) · om = 1: la que más lleva va primero · di = 'v' columna · 'h' fila · s = sonido
 //   Créditos: ti = título · fi = texto final · vc = velocidad (1 lenta · 2 normal · 3 rápida)
 //         · bu = 1: vuelven a empezar al terminar · ro = al cambiar, empiezan otra vez
+//   Pausa (mo = 'pa', fase 5): «Volvemos en…» con cuenta regresiva hasta `hp` (ms; 0 = sin
+//         empezar; `pi` = cuándo empezó, para el anillo) · tx = título · pd = próxima dinámica
+//         · mx = mensaje · tf / mf = cuántos mejores apoyos del LIVE y con sus monedas
 //   est = estilo visual (lo aplica useWidget)
 // =============================================================================
 
@@ -35,7 +38,12 @@ export interface BailarinaPantallaConfig {
 }
 
 export interface ConfigPantalla extends ConfigBase {
-  mo?: 'ta' | 'cr';
+  mo?: 'ta' | 'cr' | 'pa';
+  hp?: number;
+  pi?: number;
+  tx?: string;
+  pd?: string;
+  mx?: string;
   rg?: string;
   dsd?: number;
   b?: BailarinaPantallaConfig[];
@@ -66,7 +74,7 @@ export interface BailarinaPantalla {
 }
 
 export interface AjustesPantallaWidget {
-  modo: 'tarjetas' | 'creditos';
+  modo: 'tarjetas' | 'creditos' | 'pausa';
   registro: string;
   desde: number;
   bailarinas: BailarinaPantalla[];
@@ -83,6 +91,12 @@ export interface AjustesPantallaWidget {
   velocidad: number;
   bucle: boolean;
   ronda: number;
+  /** Pausa: hasta cuándo (ms; 0 = sin empezar), desde cuándo, título, próxima dinámica y mensaje. */
+  hasta: number;
+  inicio: number;
+  tituloPausa: string;
+  proxima: string;
+  mensaje: string;
 }
 
 export const META_POR_DEFECTO = 1000;
@@ -115,7 +129,7 @@ export function normalizarPantalla(cfg: ConfigPantalla): AjustesPantallaWidget {
     if (bailarinas.length >= MAX_BAILARINAS_PANTALLA) break;
   }
   return {
-    modo: cfg.mo === 'cr' ? 'creditos' : 'tarjetas',
+    modo: cfg.mo === 'cr' ? 'creditos' : cfg.mo === 'pa' ? 'pausa' : 'tarjetas',
     registro: String(cfg.rg || '').trim(),
     desde: Math.max(0, Number(cfg.dsd) || 0),
     bailarinas,
@@ -132,5 +146,10 @@ export function normalizarPantalla(cfg: ConfigPantalla): AjustesPantallaWidget {
     velocidad: entero(cfg.vc, 1, 3, 2),
     bucle: cfg.bu !== 0,
     ronda: Number(cfg.ro) || 0,
+    hasta: Math.max(0, Number(cfg.hp) || 0),
+    inicio: Math.max(0, Number(cfg.pi) || 0),
+    tituloPausa: String(cfg.tx ?? 'Volvemos en').trim().slice(0, 40),
+    proxima: String(cfg.pd ?? '').trim().slice(0, 80),
+    mensaje: String(cfg.mx ?? '').trim().slice(0, 120),
   };
 }

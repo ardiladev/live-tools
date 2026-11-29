@@ -5,7 +5,7 @@
    cuántas tarjetas hay (--n) para que siempre quepan: recomendado 420 × 1200 en columna,
    1920 × 380 en fila y 1080 × 1920 para los créditos. El color de cada bailarina llega en --color.
 
-   Secciones: 1. Avisos de la vista previa · 2. Tarjetas · 3. Créditos · 4. Animaciones
+   Secciones: 1. Avisos de la vista previa · 2. Tarjetas · 3. Créditos · 4. Animaciones · 5. Pausa
    ========================================================================== */
 
 
@@ -277,3 +277,49 @@
 @media (prefers-reduced-motion: reduce) {
   .tarjeta-bailarina.celebra, .cartel-meta { animation: none; }
 }
+
+
+/* ---------- 5. Pantalla de pausa (Pausa.tsx) ---------- */
+.pantalla-pausa {
+  --u: min(1vw, 1vh);
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 3.4);
+  padding: calc(var(--u) * 5);
+  box-sizing: border-box;
+  text-align: center;
+  text-shadow: var(--sombra-texto);
+}
+.pausa-titulo {
+  background: linear-gradient(180deg, #FFF7DA, var(--activo) 55%, #C9992A);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 800;
+  font-size: calc(var(--u) * 7);
+  letter-spacing: .14em;
+  text-transform: var(--mayus);
+  text-shadow: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .6));
+}
+.pausa-reloj { position: relative; display: grid; place-items: center; width: calc(var(--u) * 46); aspect-ratio: 1; }
+.pausa-reloj svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.pausa-fondo, .pausa-lleno { fill: none; stroke-width: 4; }
+.pausa-fondo { stroke: rgba(255, 255, 255, .12); }
+.pausa-lleno { stroke: var(--activo, #F3DFA2); stroke-linecap: round; filter: drop-shadow(0 0 4px rgba(212, 175, 55, .8)); transition: stroke-dashoffset .3s linear; }
+.pausa-tiempo { color: var(--nitido); font-weight: 800; font-size: calc(var(--u) * 11); font-variant-numeric: tabular-nums; }
+.pantalla-pausa[data-estado="lista"] .pausa-titulo { animation: latido-pausa 1.2s ease-in-out infinite; }
+.pantalla-pausa[data-estado="pronto"] .pausa-tiempo { font-size: calc(var(--u) * 8); }
+.pausa-proxima { display: grid; gap: calc(var(--u) * .6); padding: calc(var(--u) * 2) calc(var(--u) * 5); }
+.etiqueta-proxima { color: var(--oro-texto); font-weight: 700; font-size: calc(var(--u) * 2.4); letter-spacing: .22em; text-transform: uppercase; }
+.texto-proxima { color: var(--nitido); font-weight: 800; font-size: calc(var(--u) * 4.4); }
+.pausa-apoyos { display: grid; justify-items: center; gap: calc(var(--u) * 1.2); width: min(90%, calc(var(--u) * 70)); }
+.pausa-apoyos .fans { width: 100%; }
+.pausa-apoyos .fans li { font-size: calc(var(--u) * 3); }
+.pausa-apoyos .fans .puesto { width: calc(var(--u) * 4); font-size: calc(var(--u) * 2.2); }
+.pausa-mensaje { max-width: 90%; color: var(--texto-sec); font-weight: 600; font-size: calc(var(--u) * 3.2); }
+@keyframes latido-pausa { 50% { transform: scale(1.06); } }

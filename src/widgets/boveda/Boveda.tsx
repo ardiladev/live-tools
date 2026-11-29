@@ -5,7 +5,8 @@
 // Al abrirse (data-estado="abierta"), el arco del candado sube y aparece el texto secreto en
 // letras de oro: el secreto NO se escribe en la página hasta entonces.
 // Reglas en motor.ts; estilos en boveda.css (portado tal cual). Con `md: 'mapa'` se ve el «Mapa
-// de aventura» (Mapa.tsx): las mismas monedas mueven una ficha por un camino de casillas.
+// de aventura» (Mapa.tsx): las mismas monedas mueven una ficha por un camino de casillas. Con
+// `md: 'bingo'`, el «Bingo de regalos» (Bingo.tsx): cada regalo sella su casilla del cartón.
 // =============================================================================
 
 import { useRef } from 'react';
@@ -14,6 +15,7 @@ import { useCifraAnimada } from '../../hooks/useCifraAnimada';
 import { useMotor } from '../../hooks/useMotor';
 import { useReiniciarAnimacion } from '../../hooks/useReiniciarAnimacion';
 import { useWidget } from '../../hooks/useWidget';
+import { Bingo } from './Bingo';
 import { Mapa } from './Mapa';
 import { crearMotorBoveda } from './motor';
 import './boveda.css';
@@ -30,6 +32,15 @@ export function Boveda() {
 
   const porcentaje = estado.abierta ? 100 : Math.min(100, Math.floor((estado.monedas / estado.meta) * 100));
   const clases = ['boveda', 'cristal', estado.abriendo && 'abriendo', estado.golpes > 0 && 'golpe'].filter(Boolean).join(' ');
+
+  if (estado.modo === 'bingo') {
+    return (
+      <>
+        <Bingo estado={estado} alQuitarLinea={motor.quitarLinea} />
+        <PildoraEstado widget={widget} />
+      </>
+    );
+  }
 
   if (estado.modo === 'mapa') {
     return (

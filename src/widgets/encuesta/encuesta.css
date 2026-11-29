@@ -1,0 +1,114 @@
+/* ==========================================================================
+   encuesta.css — Widget "Encuesta, trivia y sorteo" (encuesta.html → Encuesta.tsx)
+   Encuesta y trivia: cabecera (etiqueta y reloj), la pregunta, una placa con una fila por opción
+   y el pie (cómo votar, el último voto y el total). Sorteo: la cuenta de inscritos, cómo entrar y
+   los últimos nombres; al sortear, la tarjeta del ganador. Medidas en --u (1 % del lado menor):
+   recomendado 1080 × 1080 o 1200 × 800. El color de cada opción llega en --color (sin
+   color-mix() con variables: en el navegador viejo de algunas versiones de OBS queda negro).
+
+   Secciones: 1. Escena · 2. Opciones · 3. Fin · 4. Sorteo · 5. Animaciones
+   ========================================================================== */
+
+
+/* ---------- 1. Escena ---------- */
+.encuesta-escena,
+.sorteo-escena {
+  --u: min(1vw, 1vh);
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(var(--u) * 2);
+  padding: calc(var(--u) * 4);
+  box-sizing: border-box;
+  text-shadow: var(--sombra-texto);
+}
+.encuesta-cabecera { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 2); }
+.encuesta-etiqueta { color: var(--oro-texto); font-weight: 800; font-size: calc(var(--u) * 3.4); letter-spacing: .2em; text-transform: uppercase; }
+.encuesta-reloj { display: flex; align-items: baseline; gap: calc(var(--u) * 1.2); padding: calc(var(--u) * .8) calc(var(--u) * 2.2); border-radius: 999px; }
+.encuesta-reloj .tiempo { color: var(--nitido); font-weight: 800; font-size: calc(var(--u) * 4); font-variant-numeric: tabular-nums; }
+.encuesta-reloj .estado-reloj { color: var(--texto-sec); font-weight: 600; font-size: calc(var(--u) * 1.8); text-transform: uppercase; letter-spacing: .1em; }
+.encuesta-reloj.urgente .tiempo { color: var(--mal); animation: latido-encuesta 1s ease-in-out infinite; }
+.pregunta { margin: 0; color: var(--nitido); font-weight: 800; font-size: calc(var(--u) * 5.6); line-height: 1.15; }
+
+
+/* ---------- 2. Opciones ---------- */
+.opciones-encuesta { display: grid; gap: calc(var(--u) * 1.6); margin: 0; padding: calc(var(--u) * 2.4); list-style: none; }
+.opcion-encuesta {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 7) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(var(--u) * 2);
+  transition: opacity .4s;
+}
+.opcion-encuesta .letra {
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 7);
+  aspect-ratio: 1;
+  border-radius: calc(var(--u) * 1.6);
+  background: var(--color);
+  color: #15110A;
+  font-weight: 800;
+  font-size: calc(var(--u) * 4);
+  text-shadow: none;
+}
+.cuerpo-opcion { display: grid; gap: calc(var(--u) * .8); min-width: 0; }
+.texto-opcion { overflow: hidden; color: var(--nitido); font-weight: 700; font-size: calc(var(--u) * 3.4); text-overflow: ellipsis; white-space: nowrap; }
+.barra-opcion { height: calc(var(--u) * 2); overflow: hidden; border-radius: 999px; background: rgba(255, 255, 255, .12); }
+.relleno-opcion { display: block; height: 100%; border-radius: inherit; background: var(--color); box-shadow: 0 0 calc(var(--u) * 1.4) var(--color); transition: width .6s cubic-bezier(.2, .9, .3, 1); }
+.cifras-opcion { display: grid; justify-items: end; min-width: calc(var(--u) * 12); }
+.porcentaje-opcion { color: var(--nitido); font-weight: 800; font-size: calc(var(--u) * 4); font-variant-numeric: tabular-nums; }
+.votos-opcion { color: var(--texto-sec); font-weight: 600; font-size: calc(var(--u) * 1.8); }
+.opcion-encuesta.lider .letra { box-shadow: 0 0 0 calc(var(--u) * .4) #fff, 0 0 calc(var(--u) * 3) var(--color); }
+
+
+/* ---------- 3. Fin ---------- */
+.opcion-encuesta.gana { animation: ganar-opcion 1.2s ease-in-out 3; }
+.opcion-encuesta.gana .letra { box-shadow: 0 0 0 calc(var(--u) * .5) #fff, 0 0 calc(var(--u) * 4) var(--color); }
+.opcion-encuesta.correcta { --color: #6EE7A0; }
+.opcion-encuesta.correcta .letra { box-shadow: 0 0 0 calc(var(--u) * .5) #fff, 0 0 calc(var(--u) * 4) #6EE7A0; }
+.opcion-encuesta.incorrecta { opacity: .38; }
+.encuesta-pie { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: calc(var(--u) * 1) calc(var(--u) * 3); }
+.como-votar, .acertaron { color: var(--oro-texto); font-weight: 700; font-size: calc(var(--u) * 3); }
+.total-votos { color: var(--texto-sec); font-weight: 600; font-size: calc(var(--u) * 2.2); }
+.aviso-voto { color: var(--nitido); font-weight: 600; font-size: calc(var(--u) * 2.2); animation: aviso-voto 2.4s ease-out both; }
+
+
+/* ---------- 4. Sorteo ---------- */
+.sorteo-escena { align-items: center; text-align: center; }
+.cuenta-sorteo { display: grid; justify-items: center; gap: calc(var(--u) * .6); padding: calc(var(--u) * 3) calc(var(--u) * 6); }
+.cifra-sorteo { color: var(--nitido); font-weight: 800; font-size: calc(var(--u) * 14); line-height: 1; font-variant-numeric: tabular-nums; }
+.texto-sorteo { color: var(--oro-texto); font-weight: 700; font-size: calc(var(--u) * 3); text-transform: uppercase; letter-spacing: .14em; }
+.boletos-sorteo { color: var(--texto-sec); font-weight: 600; font-size: calc(var(--u) * 2.2); }
+.como-sorteo { color: var(--nitido); font-weight: 700; font-size: calc(var(--u) * 3.6); }
+.ultimos-sorteo { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u) * 1); max-width: 90%; margin: 0; padding: 0; list-style: none; }
+.ultimos-sorteo li {
+  padding: calc(var(--u) * .5) calc(var(--u) * 1.6);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .1);
+  color: var(--texto-sec);
+  font-weight: 600;
+  font-size: calc(var(--u) * 2.2);
+}
+.ultimos-sorteo li:first-child { background: rgba(212, 175, 55, .3); color: var(--nitido); animation: aparece-nombre .5s ease-out; }
+.tarjeta-ganador { display: grid; justify-items: center; gap: calc(var(--u) * 1); min-width: min(80vw, calc(var(--u) * 70)); padding: calc(var(--u) * 4) calc(var(--u) * 6); }
+.etiqueta-ganador { color: var(--oro-texto); font-weight: 700; font-size: calc(var(--u) * 3); letter-spacing: .24em; text-transform: uppercase; }
+.nombre-ganador { color: var(--nitido); font-weight: 800; font-size: calc(var(--u) * 9); line-height: 1.1; overflow-wrap: anywhere; }
+.boletos-ganador { color: var(--texto-sec); font-weight: 600; font-size: calc(var(--u) * 2.4); }
+.tarjeta-ganador.girando .nombre-ganador { opacity: .85; filter: blur(.4px); }
+.tarjeta-ganador.ganado { box-shadow: 0 0 0 calc(var(--u) * .4) var(--activo), 0 0 calc(var(--u) * 6) rgba(212, 175, 55, .7); animation: ganador 1s cubic-bezier(.2, 1.4, .4, 1) both; }
+.tarjeta-ganador.ganado .nombre-ganador { background: linear-gradient(180deg, #FFF7DA, var(--activo) 55%, #C9992A); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; }
+
+
+/* ---------- 5. Animaciones ---------- */
+@keyframes latido-encuesta { 50% { transform: scale(1.06); } }
+@keyframes ganar-opcion { 50% { transform: scale(1.025); } }
+@keyframes aviso-voto { 0% { opacity: 0; transform: translateY(40%); } 12%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes aparece-nombre { from { opacity: 0; transform: scale(.7); } }
+@keyframes ganador { from { transform: scale(.7); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .encuesta-reloj.urgente .tiempo, .opcion-encuesta.gana, .aviso-voto, .tarjeta-ganador.ganado { animation: none; }
+}

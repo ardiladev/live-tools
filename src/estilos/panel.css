@@ -1624,6 +1624,14 @@
   .lista-castigos .texto-fila:last-child { margin-bottom: 0; }
   /* Mapa de aventura: tipo de casilla · texto · quitar. */
   .texto-fila.casilla-mapa { grid-template-columns: 130px minmax(0, 1fr) 38px; }
+  /* Trivia: la correcta · la opción · quitar. */
+  .texto-fila.opcion-trivia { grid-template-columns: 22px minmax(0, 1fr) 38px; align-items: center; }
+  /* Bingo: el cartón de 3 × 3 en el panel. */
+  .carton-panel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .casilla-panel { display: grid; gap: 4px; padding: 10px; border: 1px solid var(--borde); border-radius: 12px; background: rgba(0, 0, 0, .22); }
+  .casilla-panel > span { color: var(--suave); font-size: 11.5px; font-weight: 500; }
+  .casilla-panel small { overflow: hidden; color: var(--suave); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 560px) { .carton-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .opciones-conteo > button.enlace { justify-self: start; }
 
   /* Torneo por llaves: una columna por ronda con sus cruces. */

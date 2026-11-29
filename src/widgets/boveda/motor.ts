@@ -9,6 +9,9 @@
 // (una cada `pc` monedas); la meta es llegar al tesoro, después de la última casilla. Al caer en
 // una casilla, `llegada` la muestra unos segundos y, con `rc`, los retos y trampas van a la Cola
 // de retos (una vez por casilla y ronda).
+// Bingo de regalos (`md: 'bingo'`): cada regalo marca su casilla del cartón de 3 × 3 (`bn` de ese
+// regalo por casilla); cada línea nueva muestra el premio de la línea (y va a la Cola con `rc`) y
+// el cartón lleno abre el premio mayor. Las marcas se guardan con lo demás (`b`).
 // (Port de legado/js/widgets/boveda.js.)
 // =============================================================================
 
@@ -18,7 +21,7 @@ import { unaVezPorRonda } from '../../nucleo/final';
 import { escribirGuardado, leerGuardado, mandarReto } from '../../nucleo/juego';
 import { sonar } from '../../nucleo/sonido';
 import type { EventoLive, EventoRegalo } from '../../tipos/eventos';
-import { normalizarCasillas, type Casilla, type ConfigBoveda } from './config';
+import { LINEAS_BINGO, normalizarBingo, normalizarCasillas, type Casilla, type CasillaBingo, type ConfigBoveda } from './config';
 
 export const CLAVE_GUARDADO = 'live-tools:boveda:';
 
@@ -37,8 +40,15 @@ export interface EstadoBoveda {
   animarCifras: boolean;
   /** Cuántos regalos (reinicia la animación "golpe"). */
   golpes: number;
-  /** 'mapa' = Mapa de aventura. */
-  modo: 'boveda' | 'mapa';
+  /** 'mapa' = Mapa de aventura · 'bingo' = Bingo de regalos. */
+  modo: 'boveda' | 'mapa' | 'bingo';
+  /** Bingo: las 9 casillas, cuántas veces se marcó cada una, cuántas hacen falta y el premio de línea. */
+  bingo: CasillaBingo[];
+  marcas: number[];
+  porCasillaBingo: number;
+  premioLinea: string;
+  /** Bingo: la última línea completada (`clave` reinicia el cartel) o null. */
+  linea: { cuantas: number; clave: number } | null;
   casillas: Casilla[];
   /** Monedas por casilla (mapa). */
   porCasilla: number;
@@ -47,6 +57,14 @@ export interface EstadoBoveda {
 }
 
 /** En qué casilla va la ficha: 0 = salida, 1 … n = casillas, n + 1 = tesoro. */
+/** Bingo: ¿la casilla i está completa? (sin regalo, ya viene marcada). */
+export const marcada = (e: Pick<EstadoBoveda, 'bingo' | 'marcas' | 'porCasillaBingo'>, i: number): boolean =>
+  !e.bingo[i]?.giftId || (e.marcas[i] ?? 0) >= e.porCasillaBingo;
+
+/** Bingo: las líneas completas (índices de LINEAS_BINGO). */
+export const lineasCompletas = (e: Pick<EstadoBoveda, 'bingo' | 'marcas' | 'porCasillaBingo'>): number[] =>
+  LINEAS_BINGO.map((l, i) => (l.every((c) => marcada(e, c)) ? i : -1)).filter((i) => i >= 0);
+
 export const casillaDe = (e: Pick<EstadoBoveda, 'monedas' | 'porCasilla' | 'casillas' | 'abierta'>): number =>
   (e.abierta ? e.casillas.length + 1 : Math.min(e.casillas.length + 1, Math.floor(e.monedas / Math.max(1, e.porCasilla))));
 
@@ -55,13 +73,17 @@ export interface MotorBoveda extends Observable<EstadoBoveda> {
   alEvento(evento: EventoLive): void;
   /** El cartel de la casilla ya se mostró. */
   quitarLlegada(clave: number): void;
+  /** El cartel de la línea del bingo ya se mostró. */
+  quitarLinea(clave: number): void;
 }
 
 export function crearMotorBoveda(): MotorBoveda {
   const estado = crearEstadoObservable<EstadoBoveda>({
     titulo: '', pista: '', secreto: '', meta: 1000, ronda: null, monedas: 0, abierta: false,
     abriendo: false, animarCifras: false, golpes: 0, modo: 'boveda', casillas: [], porCasilla: 100, llegada: null,
+    bingo: normalizarBingo([]), marcas: Array(9).fill(0), porCasillaBingo: 1, premioLinea: '', linea: null,
   });
+  let siguienteLinea = 1;
   let siguienteLlegada = 1;
   let cola = '';
   let widgetId = '';
@@ -69,7 +91,9 @@ export function crearMotorBoveda(): MotorBoveda {
   let sonido = true;
   let claveGuardado = '';
 
-  const guardar = (e: EstadoBoveda): void => escribirGuardado(claveGuardado, { ro: e.ronda, m: e.monedas, a: e.abierta ? 1 : 0 });
+  const guardar = (e: EstadoBoveda): void => escribirGuardado(claveGuardado, {
+    ro: e.ronda, m: e.monedas, a: e.abierta ? 1 : 0, ...(e.modo === 'bingo' ? { b: e.marcas } : {}),
+  });
 
   /** Abre la bóveda (siempre con animación y, con sonido, dos tonos). */
   function abrir(e: EstadoBoveda): EstadoBoveda {
@@ -93,6 +117,7 @@ export function crearMotorBoveda(): MotorBoveda {
     cola = String(cfg.rc || '');
     widgetId = String(cfg.w || '');
     const mapa = cfg.md === 'mapa';
+    const bingo = cfg.md === 'bingo';
     const casillas = mapa ? normalizarCasillas(cfg.cs) : [];
     const porCasilla = Math.max(1, Math.round(Number(cfg.pc) || 100));
     let e: EstadoBoveda = {
@@ -101,28 +126,63 @@ export function crearMotorBoveda(): MotorBoveda {
       pista: String(cfg.pi ?? 'Premio secreto').slice(0, 60),
       secreto: String(cfg.sec || '').slice(0, 80),
       // En el mapa, la meta es llegar al tesoro: una casilla más que las del camino.
-      meta: mapa ? (casillas.length + 1) * porCasilla : Math.max(1, Math.round(Number(cfg.o) || 1000)),
+      // En el bingo las monedas no abren nada: lo abre el cartón lleno.
+      meta: bingo ? Number.MAX_SAFE_INTEGER : mapa ? (casillas.length + 1) * porCasilla : Math.max(1, Math.round(Number(cfg.o) || 1000)),
       animarCifras: false,
-      modo: mapa ? 'mapa' : 'boveda',
+      modo: bingo ? 'bingo' : mapa ? 'mapa' : 'boveda',
       casillas,
       porCasilla,
+      bingo: normalizarBingo(cfg.bg),
+      porCasillaBingo: Math.min(100, Math.max(1, Math.round(Number(cfg.bn) || 1))),
+      premioLinea: String(cfg.bp ?? '').trim().slice(0, 80),
     };
     // Ronda nueva (el panel pulsó "Cerrar y reiniciar"): bóveda cerrada y progreso en 0.
     const nuevaRonda = Number(cfg.ro) || 0;
     if (nuevaRonda !== e.ronda) {
-      const guardado = leerGuardado<{ ro: number; m: unknown; a: number }>(claveGuardado);
+      const guardado = leerGuardado<{ ro: number; m: unknown; a: number; b?: unknown }>(claveGuardado);
       const deEstaRonda = guardado?.ro === nuevaRonda;
+      const marcas = deEstaRonda && Array.isArray(guardado.b) ? guardado.b : [];
       e = {
         ...e,
         ronda: nuevaRonda,
         monedas: deEstaRonda ? Math.max(0, Number(guardado.m) || 0) : 0,
         abierta: deEstaRonda ? guardado.a === 1 : false,
+        marcas: Array.from({ length: 9 }, (_, i) => Math.max(0, Number(marcas[i]) || 0)),
+        linea: null,
       };
     }
     // "Abrir ahora" del panel, o una meta que bajó hasta lo que ya se juntó.
     if (!e.abierta && (cfg.ab === 1 || e.monedas >= e.meta)) e = abrir(e);
     else if (!e.abierta) e = { ...e, abriendo: false };
     estado.fijar(e);
+  }
+
+  /** Bingo: el regalo marca su casilla (y las siguientes del mismo regalo, si sobra). */
+  function marcarBingo(e: EstadoBoveda, giftId: string, cantidad: number, usuario: string): EstadoBoveda {
+    const marcas = [...e.marcas];
+    let queda = cantidad;
+    e.bingo.forEach((c, i) => {
+      if (!queda || !c.giftId || c.giftId !== giftId) return;
+      const falta = Math.max(0, e.porCasillaBingo - (marcas[i] ?? 0));
+      const pone = Math.min(falta, queda);
+      marcas[i] = (marcas[i] ?? 0) + pone;
+      queda -= pone;
+    });
+    if (queda === cantidad) return e; // este regalo no está en el cartón (o ya está marcado)
+    const antes = lineasCompletas(e).length;
+    let nuevo: EstadoBoveda = { ...e, marcas };
+    const despues = lineasCompletas(nuevo).length;
+    if (nuevo.bingo.every((_, i) => marcada(nuevo, i))) return abrir(nuevo);
+    if (despues > antes) {
+      nuevo = { ...nuevo, linea: { cuantas: despues, clave: siguienteLinea++ } };
+      if (sonido) [659, 784, 988].forEach((f, k) => setTimeout(() => sonar({ frecuencia: f, duracion: 0.3, volumen: 0.1, onda: 'triangle', subida: 1 }), k * 110));
+      if (cola && nuevo.premioLinea) {
+        unaVezPorRonda(`bingo${despues}`, widgetId, Number(nuevo.ronda) || 0, () => {
+          void mandarReto(cola, { texto: `Línea de bingo: ${nuevo.premioLinea}`, usuario, origen: 'Bingo de regalos' });
+        });
+      }
+    } else if (sonido) sonar({ frecuencia: 880, duracion: 0.12, volumen: 0.07, onda: 'triangle', subida: 1.2 });
+    return nuevo;
   }
 
   function alRegalo(evento: EventoRegalo): void {
@@ -133,6 +193,12 @@ export function crearMotorBoveda(): MotorBoveda {
     if (!suma) return;
     const antes = casillaDe(e);
     e = { ...e, monedas: e.monedas + suma, animarCifras: true, golpes: e.golpes + 1 };
+    if (e.modo === 'bingo') {
+      e = marcarBingo(e, String(evento.giftId), Math.max(1, Number(evento.cantidad) || 1), evento.usuario || '');
+      guardar(e);
+      estado.fijar(e);
+      return;
+    }
     guardar(e);
     // Mapa: ¿cayó en una casilla nueva del camino?
     const ahora = casillaDe(e);
@@ -160,6 +226,9 @@ export function crearMotorBoveda(): MotorBoveda {
     },
     quitarLlegada(clave) {
       estado.fijar((e) => (e.llegada?.clave === clave ? { ...e, llegada: null } : e));
+    },
+    quitarLinea(clave) {
+      estado.fijar((e) => (e.linea?.clave === clave ? { ...e, linea: null } : e));
     },
   };
 }

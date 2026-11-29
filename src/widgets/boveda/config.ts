@@ -12,6 +12,11 @@
 //        ficha del público avanza una casilla; al caer en una se muestra lo que trae (y, con `rc`,
 //        los retos y trampas van a la Cola de retos). Después de la última está el tesoro: el
 //        texto secreto `sec` (la meta `o` no se usa: es (casillas + 1) × pc).
+//   md = 'bingo': BINGO DE REGALOS (2026-11-24, fase 5; Bingo.tsx): un cartón de 3 × 3 con un
+//        regalo en cada casilla `bg` = [{ g: id, n: nombre, i: imagen }] (9). Cada regalo marca
+//        su casilla (hacen falta `bn` de ese regalo; por defecto 1). Cada línea completa (3 filas,
+//        3 columnas y 2 diagonales) muestra `bp`, el premio de la línea (y, con `rc`, va a la Cola
+//        de retos); el cartón lleno abre el premio mayor: el texto secreto `sec`.
 // =============================================================================
 
 import type { ConfigBase } from '../../tipos/widgets';
@@ -25,7 +30,10 @@ export interface ConfigBoveda extends ConfigBase {
   ro?: number;
   ab?: number;
   s?: number;
-  md?: 'mapa';
+  md?: 'mapa' | 'bingo';
+  bg?: { g?: string; n?: string; i?: string }[];
+  bn?: number;
+  bp?: string;
   cs?: { t?: string; k?: string }[];
   pc?: number;
   rc?: string;
@@ -37,6 +45,28 @@ export interface Casilla {
   tipo: TipoCasilla;
 }
 export const MAX_CASILLAS = 12;
+
+/** Una casilla del bingo ya normalizada (sin regalo = libre: ya viene marcada). */
+export interface CasillaBingo {
+  giftId: string;
+  nombre: string;
+  imagen: string;
+}
+
+export const normalizarBingo = (bg: unknown): CasillaBingo[] => Array.from({ length: 9 }, (_, i) => {
+  const c = (Array.isArray(bg) ? bg[i] : null) as { g?: unknown; n?: unknown; i?: unknown } | null;
+  const imagen = String(c?.i ?? '');
+  return {
+    giftId: String(c?.g ?? '').trim(),
+    nombre: String(c?.n ?? '').trim().slice(0, 30),
+    imagen: /^https?:\/\//i.test(imagen) ? imagen : '',
+  };
+});
+
+/** Las 8 líneas del cartón (filas, columnas y diagonales), como índices de casillas. */
+export const LINEAS_BINGO: readonly (readonly number[])[] = [
+  [0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6],
+];
 
 export const normalizarCasillas = (cs: unknown): Casilla[] => (Array.isArray(cs) ? cs : [])
   .map((c: { t?: unknown; k?: unknown } | null) => ({

@@ -1,0 +1,22 @@
+<!doctype html>
+<!--
+  encuesta.html — Widget "Encuesta, trivia y sorteo" para OBS / TikTok LIVE Studio (1080 × 1080).
+  Tres modos con el chat: encuesta (el chat vota escribiendo la letra), trivia (con respuesta
+  correcta y quién acertó primero) y sorteo (quien escribe la palabra clave o envía un regalo
+  entra; «Sortear» del panel elige al ganador). Lo maneja el panel (index.html → Juegos → Con el
+  chat → Encuesta, trivia y sorteo).
+  Código (React + TypeScript): src/widgets/encuesta/ · se compila con Vite (ver vite.config.ts).
+-->
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Encuesta, trivia y sorteo — overlay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500;600;700;800&display=swap">
+</head>
+<body>
+  <div id="raiz"></div>
+  <script type="module" src="/src/widgets/encuesta/main.tsx"></script>
+</body>
+</html>

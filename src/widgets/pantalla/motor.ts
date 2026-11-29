@@ -149,6 +149,24 @@ export function armarCreditos(cfg: AjustesPantallaWidget, live: LiveEnPantalla):
 
 
 // -----------------------------------------------------------------------------
+// 5b. Pausa: los mejores apoyos de todo el LIVE (sumando lo que dio a cada bailarina)
+// -----------------------------------------------------------------------------
+
+/** Los `cuantos` mayores apoyos del LIVE, juntando a la misma persona (por su apodo) entre bailarinas. */
+export function mejoresApoyos(live: LiveEnPantalla, cuantos: number): [string, number][] {
+  const suma = new Map<string, [string, number]>();
+  for (const b of live.bailarinas) {
+    for (const [apodo, m] of b.f) {
+      const clave = apodo.trim().toLowerCase();
+      const antes = suma.get(clave);
+      suma.set(clave, [antes?.[0] ?? apodo, (antes?.[1] ?? 0) + m]);
+    }
+  }
+  return [...suma.values()].map(([a, m]) => [a, monedas(m)] as [string, number]).sort((x, y) => y[1] - x[1]).slice(0, cuantos);
+}
+
+
+// -----------------------------------------------------------------------------
 // 6. Vista previa del panel: datos de ejemplo y pruebas
 // -----------------------------------------------------------------------------
 

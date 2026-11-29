@@ -15,6 +15,7 @@ import { useWidget } from '../../hooks/useWidget';
 import { leerPantalla, nubeActiva, type LiveEnPantalla } from '../../nucleo/nube';
 import { normalizarPantalla, type AjustesPantallaWidget, type ConfigPantalla } from './config';
 import { Creditos } from './Creditos';
+import { Pausa } from './Pausa';
 import {
   CREDITOS_VENCIDOS_MS, LEER_CREDITOS_MS, LEER_TARJETAS_MS, LIVE_VACIO, LIVE_VENCIDO_MS, liveDeEjemplo,
   normalizarLive, PERSONAS_CREDITOS, sumarPrueba, vigente,
@@ -94,9 +95,11 @@ export function Pantalla() {
   });
 
   const creditos = cfg.modo === 'creditos';
+  const pausa = cfg.modo === 'pausa';
   const lectura = useLecturaRegistro(
-    cfg.registro,
-    creditos ? PERSONAS_CREDITOS : cfg.fans,
+    // La pausa sin apoyos no necesita leer el registro.
+    pausa && !cfg.fans ? '' : cfg.registro,
+    creditos ? PERSONAS_CREDITOS : pausa ? 10 : cfg.fans,
     creditos ? LEER_CREDITOS_MS : LEER_TARJETAS_MS,
   );
   const real = vigente(lectura.live, cfg.desde, creditos ? CREDITOS_VENCIDOS_MS : LIVE_VENCIDO_MS);
@@ -111,13 +114,13 @@ export function Pantalla() {
 
   const avisoPrevia = !widget.vistaPrevia ? ''
     : !nubeActiva() ? 'Este widget necesita los cambios en vivo (Supabase).'
-      : !cfg.registro ? 'Primero copia la URL del Registro de bailarinas (Bailarinas → Registro) y pégala en LIVE Studio.'
+      : !cfg.registro ? (pausa ? '' : 'Primero copia la URL del Registro de bailarinas (Bailarinas → Registro) y pégala en LIVE Studio.')
         : lectura.error || (ejemplo ? 'Vista previa con datos de ejemplo: en el LIVE se ve lo que anota el Registro de bailarinas.' : '');
 
   return (
     <>
-      {creditos ? <Creditos cfg={cfg} live={live} /> : <Tarjetas cfg={cfg} live={live} />}
-      {!cfg.bailarinas.length && widget.vistaPrevia ? (
+      {pausa ? <Pausa cfg={cfg} live={live} /> : creditos ? <Creditos cfg={cfg} live={live} /> : <Tarjetas cfg={cfg} live={live} />}
+      {!pausa && !cfg.bailarinas.length && widget.vistaPrevia ? (
         <p className="vacio-pantalla">Registra a las bailarinas en el panel (Bailarinas → Registro).</p>
       ) : null}
       {avisoPrevia ? <p className="aviso-pantalla">{avisoPrevia}</p> : null}

@@ -1,0 +1,76 @@
+/* ==========================================================================
+   lluvia.css — «Lluvia de regalos» de las Alertas (Lluvia.tsx)
+   Una capa a pantalla completa encima de la placa: piezas que caen girando y bamboleándose
+   (--giro, --vaiven) y el cartel en el centro, que entra, se queda y sale con la lluvia
+   (--duracion-lluvia). Para que cubra la pantalla, la fuente de las alertas debe ocupar toda
+   la escena (1080 × 1920 o 1920 × 1080).
+   ========================================================================== */
+
+.lluvia { position: fixed; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; }
+
+/* ---------- Piezas ---------- */
+.pieza {
+  position: absolute;
+  top: -8vmin;
+  border-radius: 2px;
+  opacity: 0;
+  animation-name: caer;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+  will-change: transform;
+}
+.moneda-lluvia {
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #FFF4C2, #E4C257 45%, #8A6A16);
+  box-shadow: inset 0 0 0 .35vmin #B8891F, 0 0 1.4vmin rgba(255, 215, 106, .6);
+}
+
+/* ---------- Cartel ---------- */
+.cartel-lluvia {
+  position: absolute;
+  top: 30%;                 /* arriba de la placa de la alerta, que va en el centro */
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 1vmin;
+  max-width: 86vw;
+  padding: 3vmin 6vmin;
+  border-radius: 4vmin;
+  background: rgba(10, 10, 13, .7);
+  box-shadow: 0 0 0 .4vmin var(--color), 0 0 6vmin var(--color-brillo);
+  text-align: center;
+  text-shadow: var(--sombra-texto);
+  transform: translate(-50%, -50%);
+  animation: cartel-lluvia var(--duracion-lluvia, 6s) ease-out both;
+}
+.titulo-lluvia {
+  background: linear-gradient(180deg, #FFF7DA, var(--activo, #F3DFA2) 55%, #C9992A);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 800;
+  font-size: 7vmin;
+  line-height: 1.05;
+  text-shadow: none;
+}
+.quien-lluvia { color: var(--nitido); font-weight: 800; font-size: 6vmin; overflow-wrap: anywhere; }
+.detalle-lluvia { color: var(--texto-sec); font-weight: 600; font-size: 3.4vmin; }
+.detalle-lluvia b { color: var(--color); filter: brightness(1.25); }
+
+@keyframes caer {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  50% { transform: translate(var(--vaiven), 55vh) rotate(calc(var(--giro) / 2)); }
+  90% { opacity: 1; }
+  100% { opacity: 0; transform: translate(0, 112vh) rotate(var(--giro)); }
+}
+@keyframes cartel-lluvia {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.5); }
+  8% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
+  12%, 85% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(.95); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pieza { display: none; }
+  .cartel-lluvia { animation: none; }
+}

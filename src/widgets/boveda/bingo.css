@@ -1,0 +1,120 @@
+/* ==========================================================================
+   bingo.css — Modo «Bingo de regalos» de la Bóveda (Bingo.tsx)
+   El cartón de 3 × 3 (cuadrado, tan alto como deje la fuente) a la izquierda y, a la derecha,
+   el título, las cifras y el cartel de la línea o del bingo. En una fuente angosta, uno debajo
+   del otro. Medidas en --u (1 % del lado menor): recomendado 1200 × 700 o 1080 × 1080.
+
+   Secciones: 1. Escena · 2. Cartón · 3. Sello · 4. Lado · 5. Animaciones
+   ========================================================================== */
+
+
+/* ---------- 1. Escena ---------- */
+.bingo-escena {
+  --u: min(1vw, 1vh);
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 5);
+  padding: calc(var(--u) * 4);
+  box-sizing: border-box;
+  text-shadow: var(--sombra-texto);
+}
+@media (max-aspect-ratio: 1/1) { .bingo-escena { flex-direction: column; } }
+
+
+/* ---------- 2. Cartón ---------- */
+.carton {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: calc(var(--u) * 1.4);
+  width: min(calc(var(--u) * 78), 70vw);
+  aspect-ratio: 1;
+  padding: calc(var(--u) * 2);
+  box-sizing: border-box;
+}
+.casilla-bingo {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  align-items: center;
+  padding: calc(var(--u) * 1.2);
+  overflow: hidden;
+  border-radius: calc(var(--u) * 2);
+  background: rgba(255, 255, 255, .07);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12);
+  transition: box-shadow .4s, background .4s;
+}
+.casilla-bingo img { width: 62%; height: 62%; object-fit: contain; }
+.inicial-bingo { color: var(--oro-texto); font-weight: 800; font-size: calc(var(--u) * 8); }
+.nombre-bingo {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--nitido);
+  font-weight: 700;
+  font-size: calc(var(--u) * 2.2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cuenta-bingo {
+  position: absolute;
+  top: calc(var(--u) * .8);
+  right: calc(var(--u) * 1);
+  color: var(--oro-texto);
+  font-weight: 800;
+  font-size: calc(var(--u) * 2);
+}
+.casilla-bingo.libre { opacity: .6; }
+.casilla-bingo.en-linea { background: rgba(212, 175, 55, .22); box-shadow: inset 0 0 0 calc(var(--u) * .35) var(--activo, #F3DFA2), 0 0 calc(var(--u) * 2.4) rgba(212, 175, 55, .55); }
+
+
+/* ---------- 3. Sello (círculo de oro sobre la casilla marcada) ---------- */
+.sello {
+  position: absolute;
+  inset: 14%;
+  border: calc(var(--u) * .9) solid rgba(228, 194, 87, .92);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 224, 102, .28), rgba(228, 194, 87, .1) 70%);
+  opacity: 0;
+  transform: scale(1.6) rotate(-20deg);
+  pointer-events: none;
+}
+.casilla-bingo.sellada:not(.libre) .sello { animation: sellar .45s cubic-bezier(.3, 1.6, .5, 1) forwards; }
+.casilla-bingo.sellada:not(.libre) img,
+.casilla-bingo.sellada:not(.libre) .inicial-bingo { filter: brightness(1.15) saturate(1.2); }
+
+
+/* ---------- 4. Lado ---------- */
+.bingo-lado { display: grid; gap: calc(var(--u) * 2.4); justify-items: start; max-width: calc(var(--u) * 60); }
+.bingo-titulo { color: var(--oro-texto); font-weight: 800; font-size: calc(var(--u) * 5); letter-spacing: .12em; text-transform: var(--mayus); }
+.bingo-cifras { display: grid; gap: calc(var(--u) * .6); color: var(--texto-sec); font-weight: 600; font-size: calc(var(--u) * 3); }
+.bingo-cifras b { color: var(--nitido); font-weight: 800; font-size: 1.3em; margin-right: .3em; }
+.bingo-pista { color: var(--texto-sec); font-weight: 600; font-size: calc(var(--u) * 2.6); }
+.bingo-linea, .bingo-premio { display: grid; gap: calc(var(--u) * .6); padding: calc(var(--u) * 2) calc(var(--u) * 3); }
+.bingo-linea { animation: linea-bingo 5s ease-out both; box-shadow: 0 0 0 calc(var(--u) * .3) var(--activo, #F3DFA2); }
+.bingo-premio { animation: premio-bingo .8s cubic-bezier(.2, 1.4, .4, 1) both; box-shadow: 0 0 0 calc(var(--u) * .4) #D4AF37, 0 0 calc(var(--u) * 5) rgba(212, 175, 55, .7); }
+.etiqueta-bingo {
+  background: linear-gradient(180deg, #FFF7DA, var(--activo) 55%, #C9992A);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 800;
+  font-size: calc(var(--u) * 7);
+  line-height: 1;
+  text-shadow: none;
+}
+.texto-bingo { color: var(--nitido); font-weight: 800; font-size: calc(var(--u) * 3.6); }
+
+
+/* ---------- 5. Animaciones ---------- */
+@keyframes sellar { to { opacity: 1; transform: scale(1) rotate(-8deg); } }
+@keyframes linea-bingo { 0% { opacity: 0; transform: scale(.7); } 8%, 90% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes premio-bingo { from { opacity: 0; transform: scale(.6); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .casilla-bingo.sellada:not(.libre) .sello { animation: none; opacity: 1; transform: none; }
+  .bingo-premio { animation: none; }
+  .bingo-linea { animation-duration: .01s; animation-delay: 4.9s; }
+}
