@@ -3,7 +3,8 @@
 //
 // Configura el widget marcador.html: de 1 a 6 integrantes (color opcional), los segundos que queda
 // activa cada una con su regalo (siempre iguales o según las monedas que vale), si se ve el puntaje y el reloj de la ronda (Iniciar, Pausar,
-// Reiniciar), que llega a OBS al instante.
+// Reiniciar), que llega a OBS al instante. Desde el 2026-11-29: «Cómo se encienden» (todas a la vez o
+// una a la vez, con fila) y cómo se ven las inactivas (opacidad y gris).
 // (Port de la sección 3 de legado/js/panel/vistas/marcador.js.)
 // =============================================================================
 
@@ -12,13 +13,13 @@ import type { EventoRegalo } from '../../../tipos/eventos';
 import { EditorEstilo } from '../../componentes/EditorEstilo';
 import { BotonesReloj, CampoDuracion, ListaRegalos, PanelReloj, useRelojDeRonda } from '../../componentes/piezasJuego';
 import { TarjetaWidget, type PruebaWidget } from '../../componentes/TarjetaWidget';
-import { Campo, Casilla, EntradaNumero, Nota, Tarjeta, useAviso } from '../../componentes/ui';
+import { Campo, Casilla, Deslizador, EntradaNumero, Nota, Tarjeta, useAviso } from '../../componentes/ui';
 import { completarParticipante, elegirIntegrante, type Bailarina } from '../../bailarinas';
 import { FotoBailarina, SelectorBailarinas } from '../../componentes/Bailarinas';
 import { nombreRegalo, obtener, useAjustesWidget, usarAlmacen } from '../../estado/almacen';
 import { textoLimpio } from '../../piezas';
 import {
-  duracionDe, ID, MAX_INTEGRANTES, MAX_NOMBRE, MAX_SEGUNDOS_ACTIVA, nuevoIntegrante, POR_DEFECTO, problemasRegalos,
+  duracionDe, ID, MAX_INTEGRANTES, MAX_NOMBRE, MAX_SEGUNDOS_ACTIVA, nuevoIntegrante, opacidadDe, POR_DEFECTO, problemasRegalos,
   REGALOS_INICIALES, segundosActivaDe, segundosPorMonedaDe, type AjustesMarcador, type IntegranteMarcadorAjustes,
 } from './config';
 
@@ -152,6 +153,36 @@ export function VistaMarcador() {
         )}
         pruebas={pruebas}
       />
+
+      <Tarjeta titulo="Cómo se encienden y cómo se ven las inactivas" ancha>
+        <div className="campos">
+          <Campo
+            etiqueta="Cómo se encienden:"
+            tipo="select"
+            opciones={[['todas', 'Todas a la vez (como siempre)'], ['turnos', 'Una a la vez (las demás esperan turno)']]}
+            valor={cfg.unaALaVez ? 'turnos' : 'todas'}
+            alCambiar={(v) => cambiarCfg((a) => { a.unaALaVez = v === 'turnos'; })}
+          />
+          <Deslizador
+            etiqueta="Opacidad de las inactivas:"
+            valor={opacidadDe(cfg)}
+            min={10}
+            max={100}
+            paso={5}
+            formato={(v) => `${v} %`}
+            alCambiar={(v) => cambiarCfg((a) => { a.opacidadInactiva = v; })}
+          />
+        </div>
+        <div className="separado-arriba">
+          <Casilla texto="Inactivas en blanco y negro" marcada={cfg.inactivasGris} alCambiar={(v) => cambiarCfg((a) => { a.inactivasGris = v; })} />
+        </div>
+        <Nota>
+          {cfg.unaALaVez
+            ? 'Una a la vez: mientras una está encendida, los regalos de las demás suman sus puntos, pero su tiempo queda en espera: entran a la fila en el orden en que les llegó el regalo («En espera · 1.ª») y siguen juntando tiempo. La encendida puede seguir sumando tiempo; cuando se apaga, se enciende sola la primera de la fila con todo su tiempo.'
+            : 'Todas a la vez: cada una se enciende con su regalo, aunque haya otras encendidas. Con «Una a la vez», solo se enciende una y las demás esperan turno.'}
+          {' '}Con 100 % de opacidad y sin blanco y negro, las inactivas se ven casi como las encendidas (sin el brillo).
+        </Nota>
+      </Tarjeta>
 
       <Tarjeta titulo="Reloj de la ronda" ancha>
         <PanelReloj reloj={reloj} />

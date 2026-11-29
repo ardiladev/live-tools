@@ -41,7 +41,7 @@ import { historial } from './vistas/historial';
 import { horaFeliz } from './vistas/horaFeliz';
 import { bomba, extensible, subathon } from './vistas/subathon';
 import type { DefinicionVista } from './vistas/tipos';
-import { tragamonedas } from './vistas/tragamonedas';
+import { dado, tragamonedas } from './vistas/tragamonedas';
 import { torneo } from './vistas/torneo';
 import { trono } from './vistas/trono';
 
@@ -66,7 +66,7 @@ export const CATEGORIAS: Categoria[] = [
     corto: 'Juegos',
     icono: 'juegos',
     grupos: [
-      { id: 'sorteos', titulo: 'Sorteos', vistas: [ruletaNormal, ruletaPremium, tragamonedas] },
+      { id: 'sorteos', titulo: 'Sorteos', vistas: [ruletaNormal, ruletaPremium, tragamonedas, dado] },
       { id: 'competencias', titulo: 'Competencias', vistas: [carrera, marcador, batalla, activacion, subasta, duelo, torneo] },
       // Desde el 2026-11-29 cada modo de juego es su propia vista (antes, «Modo de juego» en Personalizar).
       { id: 'retos', titulo: 'Retos del público', vistas: [cola, jefe, mascota, boveda, mapa, bingo, subathon, extensible, bomba, repertorio] },

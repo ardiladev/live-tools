@@ -20,6 +20,11 @@
 //   - Cualquier regalo (`cq` = 1, solo con activación): quien envía el regalo de una integrante
 //     queda con ella (por su cuenta de TikTok); desde ahí CUALQUIER regalo suyo le suma a ella
 //     puntos y tiempo, hasta que envíe el regalo de otra. Se guardan con la ronda ({ …, s }).
+//   - Una a la vez (`ut` = 1, 2026-11-29): solo una encendida. El regalo de otra mientras tanto
+//     suma sus puntos al instante, pero su tiempo queda EN ESPERA (guardado y sumándose con más
+//     regalos) y ella entra a la fila en el orden en que le llegó el primero. La encendida puede
+//     seguir sumando tiempo; cuando se apaga, sale la primera de la fila con todo su tiempo (sin
+//     huecos: empieza donde terminó la anterior). Fila y tiempos se guardan ({ …, c, e }).
 // (Port de legado/js/widgets/marcador.js.)
 // =============================================================================
 
@@ -30,11 +35,16 @@ import { leerReloj } from '../../nucleo/reloj';
 import { sonar } from '../../nucleo/sonido';
 import type { EventoLive, EventoRegalo } from '../../tipos/eventos';
 import type { LecturaReloj, RelojRonda } from '../../tipos/reloj';
-import { MAX_INTEGRANTES, MAX_SEGUNDOS_ACTIVA, normalizarIntegrante, segundosActiva, segundosPorMoneda, type ConfigMarcador, type IntegranteMarcador } from './config';
+import {
+  MAX_INTEGRANTES, MAX_SEGUNDOS_ACTIVA, normalizarIntegrante, opacidadInactiva, segundosActiva, segundosPorMoneda, type ConfigMarcador,
+  type IntegranteMarcador,
+} from './config';
 
 export const CLAVE_PUNTOS = 'live-tools:marcador:';
 /** Personas recordadas por ronda (con `cq`); pasado el tope se olvidan las más antiguas. */
 export const MAX_SEGUIDORES = 3000;
+/** Una a la vez: la siguiente empieza donde terminó la anterior si no pasó más que esto. */
+const HUECO_MAXIMO_MS = 5000;
 
 export interface EstadoMarcador {
   titulo: string;
@@ -55,6 +65,15 @@ export interface EstadoMarcador {
   seguidores: Record<string, string>;
   /** Con `cq`: cualquier regalo de quien ya activó a una integrante le suma a ella. */
   cualquierRegalo: boolean;
+  /** Una a la vez (`ut`): solo una encendida; las demás esperan en fila. */
+  unaALaVez: boolean;
+  /** Ids en espera, en orden (con `ut`). */
+  fila: string[];
+  /** id → tiempo (ms) que tendrá encendida cuando le toque (con `ut`). */
+  espera: Record<string, number>;
+  /** Opacidad de las inactivas (`oi`) y si van en gris (`gi`). */
+  opacidadInactiva: number;
+  inactivasGris: boolean;
   /** id → cuánto duraba (ms) la activación cuando se encendió o sumó por última vez (para la barra). */
   largos: Record<string, number>;
   imagenesAprendidas: Record<string, string>;
@@ -71,19 +90,24 @@ export interface MotorMarcador extends Observable<EstadoMarcador> {
   aplicarConfig(cfg: ConfigMarcador): void;
   alEvento(evento: EventoLive): void;
   alPintarReloj(lectura: LecturaReloj): void;
+  /** Con `ut`: revisa si ya le toca a la siguiente de la fila (lo llama el componente). */
+  alTic(): void;
 }
 
 export function crearMotorMarcador(): MotorMarcador {
   const estado = crearEstadoObservable<EstadoMarcador>({
     titulo: '', integrantes: [], reloj: { e: 'listo', d: 300 }, soloConReloj: false, sonido: true,
     segundosActiva: 0, segundosPorMoneda: 0, mostrarPuntos: true, ronda: null, puntos: {}, activas: {}, largos: {}, seguidores: {}, cualquierRegalo: false, imagenesAprendidas: {}, animarPuntos: false, pintadas: 0, golpes: {},
+    unaALaVez: false, fila: [], espera: {}, opacidadInactiva: 0.45, inactivasGris: true,
   });
   let claveGuardado = '';
   let estadoAnterior: LecturaReloj['estado'] | null = null;
 
-  function restaurar(ronda: number): Pick<EstadoMarcador, 'puntos' | 'activas' | 'largos' | 'seguidores'> {
-    const guardado = leerGuardado<{ ro: number; p: Record<string, unknown>; a?: Record<string, unknown>; s?: Record<string, unknown> }>(claveGuardado);
-    if (guardado?.ro !== ronda) return { puntos: {}, activas: {}, largos: {}, seguidores: {} };
+  function restaurar(ronda: number): Pick<EstadoMarcador, 'puntos' | 'activas' | 'largos' | 'seguidores' | 'fila' | 'espera'> {
+    const guardado = leerGuardado<{
+      ro: number; p: Record<string, unknown>; a?: Record<string, unknown>; s?: Record<string, unknown>; c?: unknown; e?: Record<string, unknown>;
+    }>(claveGuardado);
+    if (guardado?.ro !== ronda) return { puntos: {}, activas: {}, largos: {}, seguidores: {}, fila: [], espera: {} };
     const puntos: Record<string, number> = {};
     for (const [id, valor] of Object.entries(guardado.p || {})) puntos[id] = Math.max(0, Number(valor) || 0);
     const activas: Record<string, number> = {};
@@ -94,15 +118,52 @@ export function crearMotorMarcador(): MotorMarcador {
     }
     const seguidores: Record<string, string> = {};
     for (const [persona, id] of Object.entries(guardado.s || {})) if (typeof id === 'string') seguidores[persona] = id;
-    return { puntos, activas, largos, seguidores };
+    const espera: Record<string, number> = {};
+    for (const [id, ms] of Object.entries(guardado.e || {})) if (Number(ms) > 0) espera[id] = Number(ms);
+    const fila = (Array.isArray(guardado.c) ? guardado.c : []).map(String).filter((id) => espera[id]);
+    return { puntos, activas, largos, seguidores, fila, espera };
   }
 
   /** Guarda puntos y activaciones (estas solo en el modo activador y solo las que siguen vigentes). */
-  function guardar(e: Pick<EstadoMarcador, 'ronda' | 'puntos' | 'activas' | 'seguidores' | 'segundosActiva' | 'segundosPorMoneda'>): void {
+  function guardar(e: Pick<EstadoMarcador, 'ronda' | 'puntos' | 'activas' | 'seguidores' | 'segundosActiva' | 'segundosPorMoneda' | 'fila' | 'espera'>): void {
     if (!e.segundosActiva && !e.segundosPorMoneda) { escribirGuardado(claveGuardado, { ro: e.ronda, p: e.puntos }); return; }
     const ahora = Date.now();
     const a = Object.fromEntries(Object.entries(e.activas).filter(([, fin]) => fin > ahora));
-    escribirGuardado(claveGuardado, { ro: e.ronda, p: e.puntos, a, ...(Object.keys(e.seguidores).length ? { s: e.seguidores } : {}) });
+    escribirGuardado(claveGuardado, {
+      ro: e.ronda, p: e.puntos, a,
+      ...(Object.keys(e.seguidores).length ? { s: e.seguidores } : {}),
+      ...(e.fila.length ? { c: e.fila, e: e.espera } : {}),
+    });
+  }
+
+  /** La que está encendida ahora (con `ut` hay una como mucho). */
+  function encendida(e: EstadoMarcador, ahora: number): string | undefined {
+    let mejor: string | undefined;
+    for (const [id, fin] of Object.entries(e.activas)) if (fin > ahora && (!mejor || fin > (e.activas[mejor] || 0))) mejor = id;
+    return mejor;
+  }
+
+  /** Con `ut`: si nadie está encendida, sale la primera de la fila (empieza donde terminó la
+   *  anterior, para no dejar huecos; si hace rato que nadie estaba, desde ahora). */
+  function avanzar(e: EstadoMarcador, ahora: number = Date.now()): EstadoMarcador {
+    if (!e.unaALaVez || !e.fila.length || encendida(e, ahora)) return e;
+    const fila = [...e.fila];
+    const espera = { ...e.espera };
+    const activas = { ...e.activas };
+    const largos = { ...e.largos };
+    const ultimo = Math.max(0, ...Object.values(e.activas));
+    let desde = ultimo && ahora - ultimo <= HUECO_MAXIMO_MS ? ultimo : ahora;
+    while (fila.length) {
+      const id = fila.shift() ?? '';
+      const largo = Math.min(MAX_SEGUNDOS_ACTIVA * 1000, espera[id] || 0);
+      delete espera[id];
+      if (largo <= 0 || !e.integrantes.some((x) => x.id === id)) continue;
+      activas[id] = desde + largo;
+      largos[id] = largo;
+      if (desde + largo > ahora) break;
+      desde += largo; // ya se le acabó (la fuente estuvo cerrada): sigue la próxima
+    }
+    return { ...e, fila, espera, activas, largos };
   }
 
   let horaFeliz: HoraFeliz | undefined; // la Hora feliz que manda el panel (cfg.hf)
@@ -125,9 +186,14 @@ export function crearMotorMarcador(): MotorMarcador {
         segundosPorMoneda: segundosPorMoneda(cfg),
         mostrarPuntos: cfg.ps !== 0,
         cualquierRegalo: cfg.cq === 1,
+        unaALaVez: cfg.ut === 1,
+        opacidadInactiva: opacidadInactiva(cfg),
+        inactivasGris: cfg.gi !== 0,
         titulo: String(cfg.ti || ''),
         ronda: rondaNueva ? nuevaRonda : e.ronda,
-        ...(rondaNueva ? restaurar(nuevaRonda) : { puntos: e.puntos, activas: e.activas, largos: e.largos, seguidores: e.seguidores }),
+        ...(rondaNueva ? restaurar(nuevaRonda) : { puntos: e.puntos, activas: e.activas, largos: e.largos, seguidores: e.seguidores, fila: e.fila, espera: e.espera }),
+        // Sin «una a la vez», nadie espera (las que esperaban pierden la fila, no sus puntos).
+        ...(cfg.ut === 1 ? {} : { fila: [], espera: {} }),
         animarPuntos: false,
         pintadas: e.pintadas + 1,
       };
@@ -163,7 +229,7 @@ export function crearMotorMarcador(): MotorMarcador {
   }
 
   function alRegalo(evento: EventoRegalo): void {
-    const e = estado.obtener();
+    const e = avanzar(estado.obtener());
     const persona = personaDe(evento);
     const propia = buscarPorRegalo(e.integrantes, evento); // el regalo es el activador de una
     const j = propia || suIntegrante(e, persona);
@@ -187,12 +253,27 @@ export function crearMotorMarcador(): MotorMarcador {
     const monedas = precio * Math.max(1, Number(evento.cantidad) || 1);
     const suma = monedas * multiplicador(horaFeliz); // Hora feliz: x veces
     const puntos = { ...e.puntos, [j.id]: (e.puntos[j.id] || 0) + suma };
-    const fin = finActivacion(e, j.id, monedas);
-    const activas = fin ? { ...e.activas, [j.id]: fin } : e.activas;
-    const largos = fin ? { ...e.largos, [j.id]: fin - Date.now() } : e.largos;
-    guardar({ ...e, puntos, activas, seguidores });
+    // Una a la vez: si otra está encendida, el tiempo de esta queda en espera y ella entra a la fila.
+    const otra = e.unaALaVez && (e.segundosActiva || e.segundosPorMoneda) ? encendida(e, Date.now()) : undefined;
+    let { fila, espera } = e;
+    let activas = e.activas;
+    let largos = e.largos;
+    if (otra && otra !== j.id) {
+      const tiempo = e.segundosPorMoneda
+        ? Math.min(MAX_SEGUNDOS_ACTIVA * 1000, Math.round((espera[j.id] || 0) + monedas * e.segundosPorMoneda * 1000))
+        : e.segundosActiva * 1000;
+      espera = { ...espera, [j.id]: tiempo };
+      if (!fila.includes(j.id)) fila = [...fila, j.id];
+    } else {
+      const fin = finActivacion(e, j.id, monedas);
+      if (fin) {
+        activas = { ...e.activas, [j.id]: fin };
+        largos = { ...e.largos, [j.id]: fin - Date.now() };
+      }
+    }
+    guardar({ ...e, puntos, activas, seguidores, fila, espera });
     estado.fijar({
-      ...e, puntos, activas, largos, seguidores, imagenesAprendidas, animarPuntos: true,
+      ...e, puntos, activas, largos, seguidores, fila, espera, imagenesAprendidas, animarPuntos: true,
       // Con una imagen nueva, el original repinta todas las tarjetas.
       pintadas: imagenesAprendidas !== e.imagenesAprendidas ? e.pintadas + 1 : e.pintadas,
       golpes: { ...e.golpes, [j.id]: (e.golpes[j.id] || 0) + 1 },
@@ -205,6 +286,13 @@ export function crearMotorMarcador(): MotorMarcador {
     aplicarConfig,
     alEvento(evento) {
       if (evento.tipo === 'regalo') alRegalo(evento);
+    },
+    alTic() {
+      const e = estado.obtener();
+      const siguiente = avanzar(e);
+      if (siguiente === e) return;
+      guardar(siguiente);
+      estado.fijar(siguiente);
     },
     alPintarReloj({ estado: estadoReloj }) {
       document.body.classList.toggle('final', estadoReloj === 'fin');

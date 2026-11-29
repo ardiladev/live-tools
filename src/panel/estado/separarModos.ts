@@ -20,6 +20,7 @@ import type { EstadoPanel } from '../../tipos/panel';
 
 /** [id de siempre, modo guardado, id de la vista nueva, título de fábrica que vuelve a lo de siempre]. */
 export const SEPARADOS: ReadonlyArray<{ de: string; modo: string; a: string; titulos?: Record<string, string> }> = [
+  { de: 'tragamonedas', modo: 'dado', a: 'dado' },
   { de: 'activacion', modo: 'subasta', a: 'subasta' },
   { de: 'jefe', modo: 'mascota', a: 'mascota' },
   { de: 'boveda', modo: 'mapa', a: 'mapa', titulos: { 'Mapa de aventura': 'Bóveda dorada', 'Cada regalo nos acerca al tesoro': 'Premio secreto' } },

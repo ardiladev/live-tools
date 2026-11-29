@@ -159,7 +159,7 @@
 /* ---------- 6. Activador ---------- */
 .integrante { --color-brillo: rgba(212, 175, 55, .55); }
 .integrante.apagada {
-  opacity: .45;
+  opacity: var(--opacidad-inactiva, .45); /* `oi` en la config */
   filter: grayscale(.85) brightness(.8);
   transition: opacity .6s ease, filter .6s ease, box-shadow .5s ease;
 }
@@ -169,6 +169,9 @@
   transition: opacity .25s ease, filter .25s ease;
   animation: latido 1.6s ease-in-out infinite;
 }
+.sin-gris .integrante.apagada { filter: none; } /* `gi` = 0 */
+/* Una a la vez: las que esperan turno muestran su lugar en la fila en su color. */
+.integrante.en-espera .estado-activa { color: var(--color); }
 .integrante.activa::after { inset: 0 8% auto; height: 3px; }
 .integrante.activa.golpe { animation: golpe .5s ease-out, latido 1.6s ease-in-out infinite; }
 .activacion {

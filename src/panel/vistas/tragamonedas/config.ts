@@ -3,8 +3,8 @@
 //
 // Se registra en sincronizar AL CARGAR; config() y validar() son PURAS (el id de la cola se lee
 // con idColaDe). (Port de las secciones 1 y 2 de legado/js/panel/vistas/tragamonedas.js.)
-// Dado del reto (fase 4): `modo: 'dado'` y sus caras en `dado` (OPCIONALES: sin tocarlos, la
-// configuración queda igual que siempre).
+// Dado del reto (fase 4; desde el 2026-11-29 una vista propia, #/dado, con el mismo
+// tragamonedas.html y `md: 'dado'`): sus caras van en `dado`.
 // =============================================================================
 
 import type { EstadoPanel } from '../../../tipos/panel';
@@ -15,6 +15,8 @@ import { textoLimpio } from '../../piezas';
 import { idColaDe } from '../cola/compartido';
 
 export const ID = 'tragamonedas';
+export const ID_DADO = 'dado';
+export type IdTragamonedas = typeof ID | typeof ID_DADO;
 export const MAX_TEXTOS = 20;
 export const MAX_TEXTO = 40;
 
@@ -41,8 +43,7 @@ export type AjustesTragamonedas = {
   /** Mandar cada resultado a la Cola de retos. */
   aCola: boolean;
   rodillos: RodilloAjustes[];
-  /** 'dado' = Dado del reto (sin el campo, la máquina de siempre). */
-  modo?: 'maquina' | 'dado';
+  /** Título y caras del Dado del reto (solo la vista #/dado). */
   dado?: Partial<AjustesDado>;
 };
 
@@ -64,7 +65,7 @@ export const POR_DEFECTO: AjustesTragamonedas = {
 export const textosValidos = (rodillo: RodilloAjustes): string[] =>
   rodillo.textos.map((t) => textoLimpio(t).slice(0, MAX_TEXTO)).filter(Boolean);
 
-export const esDado = (a: AjustesTragamonedas): boolean => a.modo === 'dado';
+export const esDado = (id: IdTragamonedas): boolean => id === ID_DADO;
 
 /** El dado completo: título y exactamente seis caras. */
 export function dadoDe(a: AjustesTragamonedas): AjustesDado {
@@ -74,9 +75,9 @@ export function dadoDe(a: AjustesTragamonedas): AjustesDado {
   return { titulo: String(d.titulo ?? ''), caras };
 }
 
-export function configTragamonedas(estado: EstadoPanel): ConfigTragamonedas {
-  const cfg = ajustesDe(estado, ID, POR_DEFECTO);
-  if (esDado(cfg)) {
+export function configTragamonedas(estado: EstadoPanel, id: IdTragamonedas = ID): ConfigTragamonedas {
+  const cfg = ajustesDe(estado, id, POR_DEFECTO);
+  if (esDado(id)) {
     const d = dadoDe(cfg);
     return {
       md: 'dado',
@@ -102,11 +103,13 @@ export function configTragamonedas(estado: EstadoPanel): ConfigTragamonedas {
   };
 }
 
-export function validarTragamonedas(estado: EstadoPanel): string {
-  const cfg = ajustesDe(estado, ID, POR_DEFECTO);
-  if (esDado(cfg)) return dadoDe(cfg).caras.filter((t) => textoLimpio(t)).length >= 2 ? '' : 'El dado necesita al menos dos caras con texto.';
+export function validarTragamonedas(estado: EstadoPanel, id: IdTragamonedas = ID): string {
+  const cfg = ajustesDe(estado, id, POR_DEFECTO);
+  if (esDado(id)) return dadoDe(cfg).caras.filter((t) => textoLimpio(t)).length >= 2 ? '' : 'El dado necesita al menos dos caras con texto.';
   const vacio = cfg.rodillos.findIndex((r) => !textosValidos(r).length);
   return vacio >= 0 ? `El rodillo ${vacio + 1} necesita al menos un texto.` : '';
 }
 
-registrar(ID, { config: configTragamonedas, validar: validarTragamonedas });
+for (const id of [ID, ID_DADO] as const) {
+  registrar(id, { config: (estado) => configTragamonedas(estado, id), validar: (estado) => validarTragamonedas(estado, id) });
+}

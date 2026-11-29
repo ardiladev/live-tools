@@ -4,8 +4,8 @@
 // Configura el widget tragamonedas.html: tres rodillos con sus textos, el regalo que lo activa,
 // "Probar en OBS" (orden que se sube a Supabase sin la espera habitual) y la Cola de retos.
 // (Port de la sección 3 de legado/js/panel/vistas/tragamonedas.js.)
-// Modo «Dado del reto» (fase 4, en Personalizar): el mismo widget, pero un dado que rueda y elige
-// una de seis opciones (estilo, canción o dificultad del siguiente baile).
+// La misma vista sirve al «Dado del reto» (#/dado, fase 4; vista propia desde el 2026-11-29): el mismo
+// widget, pero un dado que rueda y elige una de seis opciones. Cada uno con sus ajustes y su URL.
 // =============================================================================
 
 import type { Draft } from 'immer';
@@ -14,24 +14,22 @@ import { nubeActiva } from '../../../nucleo/nube';
 import type { EventoRegalo } from '../../../tipos/eventos';
 import { EditorEstilo } from '../../componentes/EditorEstilo';
 import { TarjetaWidget, type PruebaWidget } from '../../componentes/TarjetaWidget';
-import { Aviso, Campo, Casilla, Nota, Segmentado, Tarjeta, useAviso } from '../../componentes/ui';
+import { Aviso, Campo, Casilla, Nota, Tarjeta, useAviso } from '../../componentes/ui';
 import { obtener, useAjustesWidget } from '../../estado/almacen';
 import { subir } from '../../estado/sincronizar';
 import { textoLimpio } from '../../piezas';
 import { asegurarCola, idColaDe } from '../cola/compartido';
 import {
-  dadoDe, esDado, ID, MAX_TEXTO, MAX_TEXTOS, POR_DEFECTO, POR_DEFECTO_DADO, type AjustesDado, type AjustesTragamonedas,
-  type RodilloAjustes,
+  dadoDe, esDado, MAX_TEXTO, MAX_TEXTOS, POR_DEFECTO, POR_DEFECTO_DADO, type AjustesDado, type AjustesTragamonedas,
+  type IdTragamonedas, type RodilloAjustes,
 } from './config';
-
-const MODOS = [['maquina', 'Tragamonedas'], ['dado', 'Dado del reto']] as const;
 
 type CambiarTragamonedas = (receta: (a: Draft<AjustesTragamonedas>) => void) => void;
 
-export function VistaTragamonedas() {
-  const [cfg, cambiarCfg] = useAjustesWidget(ID, POR_DEFECTO);
+export function VistaTragamonedas({ id }: { id: IdTragamonedas }) {
+  const [cfg, cambiarCfg] = useAjustesWidget(id, POR_DEFECTO);
   const [aviso, avisar] = useAviso();
-  const dado = esDado(cfg);
+  const dado = esDado(id);
   const d = dadoDe(cfg);
   const cambiarDado = (cambios: Partial<AjustesDado>): void => cambiarCfg((a) => { a.dado = { ...POR_DEFECTO_DADO, ...(a.dado || {}), ...cambios }; });
 
@@ -50,14 +48,14 @@ export function VistaTragamonedas() {
 
   function probarEnObs(): void {
     cambiarCfg((a) => { a.probar = Date.now(); });
-    void subir(ID); // sin la espera habitual
+    void subir(id); // sin la espera habitual
     avisar('Giro de prueba enviado a OBS.');
   }
 
   return (
     <>
       <TarjetaWidget
-        id={ID}
+        id={id}
         titulo={dado ? 'Dado del reto' : 'Tragamonedas'}
         archivo="tragamonedas.html"
         forma="horizontal"
@@ -65,20 +63,6 @@ export function VistaTragamonedas() {
         sinRecargar={['pr']}
         personalizar={(
           <>
-            <div className="opciones-conteo">
-              <h3 className="subtitulo">Modo de juego</h3>
-              <Segmentado
-                etiqueta="Cómo se juega:"
-                opciones={MODOS}
-                valor={dado ? 'dado' : 'maquina'}
-                alCambiar={(v) => cambiarCfg((a) => { a.modo = v; })}
-              />
-              <Nota className="sin-margen">
-                {dado
-                  ? 'Dado del reto: un dado grande que rueda con el regalo y elige una de seis opciones (estilo, canción o dificultad del siguiente baile).'
-                  : 'Tragamonedas: tres rodillos que se detienen uno tras otro. Prueba el «Dado del reto»: el mismo widget con un dado de seis opciones.'}
-              </Nota>
-            </div>
             <Casilla
               texto="Mandar cada resultado a la Cola de retos (para hacerlos con calma)"
               marcada={cfg.aCola}
@@ -89,7 +73,7 @@ export function VistaTragamonedas() {
             />
             <Casilla texto="Ocultar la máquina cuando no hay giros" marcada={cfg.ocultar} alCambiar={(v) => cambiarCfg((a) => { a.ocultar = v; })} />
             <Casilla texto="Sonidos (cada rodillo al frenar y el resultado)" marcada={cfg.sonido} alCambiar={(v) => cambiarCfg((a) => { a.sonido = v; })} />
-            <EditorEstilo id={ID} />
+            <EditorEstilo id={id} />
           </>
         )}
         pruebas={pruebas}

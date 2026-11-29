@@ -239,3 +239,74 @@ describe('cualquier regalo (`cq`): quien activa a una queda con ella', () => {
     expect(despues.obtener().puntos.m1).toBe(101);
   });
 });
+
+describe('activador una a la vez (`ut`): las demás esperan turno', () => {
+  const dos = { ti: '', ro: 7, s: 0, t: { e: 'corre', d: 600, fin: T + 600000 } as RelojRonda, ta: 30, tm: 0.5, ut: 1, j: [
+    { i: 'a', n: 'Tenshi', g: '1', gn: 'Uno', v: 10 },
+    { i: 'b', n: 'Bea', g: '2', gn: 'Dos', v: 10 },
+    { i: 'c', n: 'Cami', g: '3', gn: 'Tres', v: 10 },
+  ] } satisfies ConfigMarcador;
+  const regalo = (g: string, diamantes = 10, usuario = 'X'): EventoRegalo => ({ tipo: 'regalo', usuario, giftId: g, nombre: '', cantidad: 1, diamantes, imagen: '' });
+  const nuevo = (cfg: ConfigMarcador = dos) => { const m = crearMotorMarcador(); m.aplicarConfig(cfg); return m; };
+
+  it('si Tenshi está encendida, Bea suma puntos pero espera en fila con su tiempo', () => {
+    const m = nuevo();
+    m.alEvento(regalo('1')); // Tenshi: 10 monedas × 0,5 = 5 s
+    m.alEvento(regalo('2', 20)); // Bea: 10 s, en espera
+    const e = m.obtener();
+    expect(e.activas).toEqual({ a: T + 5000 });
+    expect(e.fila).toEqual(['b']);
+    expect(e.espera.b).toBe(10000);
+    expect(e.puntos.b).toBe(20);
+  });
+
+  it('la encendida sigue sumando tiempo y las de la fila juntan el suyo, en orden de llegada', () => {
+    const m = nuevo();
+    m.alEvento(regalo('1'));
+    m.alEvento(regalo('3'));
+    m.alEvento(regalo('2'));
+    m.alEvento(regalo('3', 20));
+    m.alEvento(regalo('1', 20)); // Tenshi: 5 s + 10 s
+    const e = m.obtener();
+    expect(e.activas.a).toBe(T + 15000);
+    expect(e.fila).toEqual(['c', 'b']);
+    expect(e.espera).toEqual({ c: 15000, b: 5000 });
+  });
+
+  it('cuando se apaga, sale la primera de la fila sin huecos, y después la siguiente', () => {
+    const m = nuevo();
+    m.alEvento(regalo('1'));
+    m.alEvento(regalo('2', 20));
+    m.alEvento(regalo('3'));
+    vi.setSystemTime(T + 5200);
+    m.alTic();
+    expect(m.obtener().activas.b).toBe(T + 5000 + 10000);
+    expect(m.obtener().fila).toEqual(['c']);
+    vi.setSystemTime(T + 15100);
+    m.alTic();
+    expect(m.obtener().activas.c).toBe(T + 15000 + 5000);
+    expect(m.obtener().fila).toEqual([]);
+  });
+
+  it('sin nadie encendida, el regalo la enciende al instante; la fila se guarda si OBS recarga', () => {
+    const m = nuevo();
+    m.alEvento(regalo('2'));
+    expect(m.obtener().activas.b).toBe(T + 5000);
+    m.alEvento(regalo('1'));
+    const otro = nuevo();
+    expect(otro.obtener().fila).toEqual(['a']);
+    expect(otro.obtener().espera.a).toBe(5000);
+  });
+
+  it('sin `ut` todas a la vez, como siempre; `oi` y `gi` llegan al estado', () => {
+    const m = nuevo({ ...dos, ut: 0, oi: 0.8, gi: 0 });
+    m.alEvento(regalo('1'));
+    m.alEvento(regalo('2'));
+    const e = m.obtener();
+    expect(Object.keys(e.activas).sort()).toEqual(['a', 'b']);
+    expect(e.fila).toEqual([]);
+    expect(e.opacidadInactiva).toBe(0.8);
+    expect(e.inactivasGris).toBe(false);
+    expect(nuevo({ ...dos, oi: 5 }).obtener().opacidadInactiva).toBe(1);
+  });
+});

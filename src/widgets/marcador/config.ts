@@ -17,6 +17,10 @@
 //   cq = 1: quien la activa con su regalo queda con ella, y CUALQUIER otro regalo suyo también le
 //        suma (puntos y tiempo) hasta que active a otra · pr = precios del Buscador { giftId:
 //        monedas }, para esos otros regalos cuando TikTok no manda el precio (si no está, vale 1)
+//   ut = 1: UNA A LA VEZ (2026-11-29): solo una encendida; los regalos de las demás las ponen en
+//        fila con su tiempo guardado y, cuando se apaga la encendida, sale la siguiente de la fila
+//        (sin `ut`, todas a la vez, como siempre)
+//   oi = opacidad de las inactivas (0.1 a 1; sin `oi` = 0.45) · gi = 0: las inactivas sin gris
 // =============================================================================
 
 import { normalizarFotos } from '../../nucleo/fotos';
@@ -49,6 +53,17 @@ export interface ConfigMarcador extends ConfigBase {
   tm?: number;
   cq?: number;
   pr?: Record<string, number>;
+  ut?: number;
+  oi?: number;
+  gi?: number;
+}
+
+export const OPACIDAD_INACTIVA = 0.45;
+
+/** Opacidad de las inactivas (entre 0.1 y 1; sin `oi`, la de siempre). */
+export function opacidadInactiva(cfg: Pick<ConfigMarcador, 'oi'>): number {
+  const n = Number(cfg.oi);
+  return Number.isFinite(n) && n > 0 ? Math.min(1, Math.max(0.1, Math.round(n * 100) / 100)) : OPACIDAD_INACTIVA;
 }
 
 export const MAX_SEGUNDOS_ACTIVA = 3600;

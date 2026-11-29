@@ -28,6 +28,7 @@ describe('separarModos', () => {
   it('separa cada familia y deja tal cual lo que ya estaba en su modo clásico', () => {
     const antes = con({
       widgets: {
+        tragamonedas: { modo: 'dado', dado: { titulo: 'Baile' } },
         activacion: { modo: 'subasta', tituloSubasta: 'Pujas' },
         jefe: { modo: 'mascota', mascota: { nombre: 'Kiki' } },
         subathon: { modo: 'bomba', titulo: 'Bomba de tiempo' },
@@ -37,6 +38,8 @@ describe('separarModos', () => {
       nube: { secreto: '', ids: { subathon: 'W9' } },
     });
     const e = produce(antes, separarModos);
+    expect(e.widgets.dado).toEqual({ dado: { titulo: 'Baile' } });
+    expect(e.widgets.tragamonedas).toEqual({ dado: { titulo: 'Baile' } }); // lo demás se queda (no estorba)
     expect(e.widgets.subasta).toEqual({ tituloSubasta: 'Pujas' });
     expect(e.widgets.mascota).toEqual({ mascota: { nombre: 'Kiki' } });
     expect(e.widgets.bomba).toEqual({ titulo: 'Bomba de tiempo' });

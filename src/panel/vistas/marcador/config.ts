@@ -6,7 +6,9 @@
 // luego se apaga, o (modo «monedas», el de siempre desde 2026-11-28) un tiempo que depende de lo que
 // vale el regalo: `segundosTiempo` por cada `monedasTiempo` monedas, sumado al que le quedaba.
 // Con `cualquierRegalo`, quien activa a una queda con ella y cualquier otro regalo suyo le suma.
-// El puntaje se puede ocultar (`mostrarPuntos`). El reloj de la ronda es el
+// El puntaje se puede ocultar (`mostrarPuntos`). Con `unaALaVez` solo se enciende una: las demás
+// esperan turno en fila con su tiempo guardado. `opacidadInactiva` (%) y `inactivasGris` regulan
+// cómo se ven las apagadas (2026-11-29). El reloj de la ronda es el
 // mismo de la carrera. Se registra en sincronizar AL CARGAR; config() y validar() son PURAS.
 // (Port de las secciones 1 y 2 de legado/js/panel/vistas/marcador.js.)
 // =============================================================================
@@ -14,7 +16,9 @@
 import { idAleatorio } from '../../../nucleo/nube';
 import type { EstadoPanel } from '../../../tipos/panel';
 import type { RelojRonda } from '../../../tipos/reloj';
-import { MAX_INTEGRANTES, MAX_SEGUNDOS_ACTIVA, MAX_SEGUNDOS_POR_MONEDA, type ConfigMarcador } from '../../../widgets/marcador/config';
+import {
+  MAX_INTEGRANTES, MAX_SEGUNDOS_ACTIVA, MAX_SEGUNDOS_POR_MONEDA, OPACIDAD_INACTIVA, type ConfigMarcador,
+} from '../../../widgets/marcador/config';
 import { claveFotos, completarParticipante } from '../../bailarinas';
 import { claveHoraFeliz } from '../../modulos';
 import { preciosDelCatalogo } from '../bailarinas/config';
@@ -57,6 +61,12 @@ export type AjustesMarcador = {
   cualquierRegalo: boolean;
   /** Mostrar el puntaje en cada tarjeta. */
   mostrarPuntos: boolean;
+  /** Solo una encendida: las demás esperan turno (false = todas a la vez, como siempre). */
+  unaALaVez: boolean;
+  /** Opacidad de las inactivas, en % (10 a 100). */
+  opacidadInactiva: number;
+  /** Las inactivas en blanco y negro. */
+  inactivasGris: boolean;
   reloj: RelojRonda;
   ronda: number;
   integrantes: IntegranteMarcadorAjustes[];
@@ -79,6 +89,9 @@ export const POR_DEFECTO: AjustesMarcador = {
   segundosTiempo: 5,
   cualquierRegalo: true,
   mostrarPuntos: true,
+  unaALaVez: false,
+  opacidadInactiva: 70, // antes fijo en 45 %: el usuario las veía muy apagadas
+  inactivasGris: true,
   reloj: { e: 'listo', fin: 0, r: 0 },
   ronda: 0,
   integrantes: [0, 1, 2, 3].map((i) => nuevoIntegrante(i, `m${i + 1}`)),
@@ -98,6 +111,12 @@ export function segundosPorMonedaDe(a: AjustesMarcador): number {
   const monedas = Number(a.monedasTiempo) > 0 ? Number(a.monedasTiempo) : POR_DEFECTO.monedasTiempo;
   const segundos = Number(a.segundosTiempo) > 0 ? Number(a.segundosTiempo) : POR_DEFECTO.segundosTiempo;
   return Math.min(MAX_SEGUNDOS_POR_MONEDA, Math.round((segundos / monedas) * 1000) / 1000) || 0.001;
+}
+
+/** Opacidad de las inactivas (%) entre 10 y 100 (vacío o inválido = el valor por defecto). */
+export function opacidadDe(a: AjustesMarcador): number {
+  const n = Math.round(Number(a.opacidadInactiva));
+  return n > 0 ? Math.min(100, Math.max(10, n)) : POR_DEFECTO.opacidadInactiva;
 }
 
 export function configMarcador(estado: EstadoPanel): ConfigMarcador {
@@ -126,6 +145,9 @@ export function configMarcador(estado: EstadoPanel): ConfigMarcador {
     ...(segundosPorMonedaDe(cfg) ? { tm: segundosPorMonedaDe(cfg) } : {}),
     ...(cfg.cualquierRegalo ? { cq: 1, pr: preciosDelCatalogo(estado) } : {}),
     ...(cfg.mostrarPuntos ? {} : { ps: 0 }),
+    ...(cfg.unaALaVez ? { ut: 1 } : {}),
+    ...(opacidadDe(cfg) / 100 !== OPACIDAD_INACTIVA ? { oi: opacidadDe(cfg) / 100 } : {}),
+    ...(cfg.inactivasGris ? {} : { gi: 0 }),
   };
 }
 

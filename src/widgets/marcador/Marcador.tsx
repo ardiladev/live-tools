@@ -4,7 +4,8 @@
 // Arriba, el reloj de la ronda en una píldora pequeña; abajo, los integrantes en fila (nombre,
 // regalo y puntaje). En el modo activador (`ta`), cada tarjeta está apagada hasta que llega su
 // regalo: entonces se enciende con la cuenta de los segundos que le quedan y una barra que se vacía
-// (con `tm`, cuantas más monedas, más tiempo). Si se publica una versión nueva, la fuente se recarga
+// (con `tm`, cuantas más monedas, más tiempo). Con `ut` (una a la vez) las demás esperan en fila
+// («En espera · 1.ª») y salen solas cuando se apaga la encendida. Si se publica una versión nueva, la fuente se recarga
 // sola cuando nadie está encendida y no llegan regalos (LIVE Studio no recarga las fuentes). Reglas en motor.ts; estilos en marcador.css (portado tal cual; medidas con
 // --u para caber en cualquier tamaño de fuente).
 // =============================================================================
@@ -33,6 +34,8 @@ const REVISAR_VERSION_MS = 5 * 60 * 1000; // cada cuánto se busca una versión 
 const CALMA_RECARGA_MS = 20000; // con versión nueva: recarga tras este rato sin regalos ni activas
 const ESTADOS: Record<EstadoReloj, string> = { listo: 'Lista', corre: '', pausa: 'En pausa', fin: 'Final' };
 const formato = new Intl.NumberFormat('es-CO');
+/** «25 s» o, desde un minuto, «01:30». */
+const textoTiempo = (ms: number): string => (ms >= 60000 ? formatoReloj(ms) : `${Math.ceil(ms / 1000)} s`);
 
 export function Marcador() {
   const [estado, motor] = useMotor(crearMotorMarcador);
@@ -44,9 +47,9 @@ export function Marcador() {
   // Activador: la hora se repinta solo mientras alguna siga encendida.
   const [ahora, setAhora] = useState(Date.now);
   const activador = estado.segundosActiva > 0 || estado.segundosPorMoneda > 0;
-  const hayActivas = activador && Object.values(estado.activas).some((fin) => fin > ahora);
+  const hayActivas = activador && (Object.values(estado.activas).some((fin) => fin > ahora) || estado.fila.length > 0);
   useEffect(() => { setAhora(Date.now()); }, [estado.activas]);
-  useIntervalo(() => setAhora(Date.now()), hayActivas ? PASO_ACTIVA_MS : null);
+  useIntervalo(() => { motor.alTic(); setAhora(Date.now()); }, hayActivas ? PASO_ACTIVA_MS : null);
 
   // Versión nueva publicada: se recarga sola en un momento tranquilo (los puntos, las activas y
   // quién está con quién quedan guardados). Cada regalo vuelve a empezar la espera.
@@ -65,7 +68,10 @@ export function Marcador() {
 
   return (
     <>
-      <main className="escena">
+      <main
+        className={estado.inactivasGris ? 'escena' : 'escena sin-gris'}
+        style={{ '--opacidad-inactiva': estado.opacidadInactiva } as CSSProperties}
+      >
         {/* Arriba: el reloj, en una píldora pequeña */}
         <div className={urgente ? 'reloj cristal urgente' : 'reloj cristal'} id="reloj" data-estado={lectura.estado}>
           <span className="titulo" id="titulo">{estado.titulo}</span>
@@ -99,9 +105,10 @@ function TarjetaIntegrante({ j, estado, lider, restanteMs }: { j: IntegranteMarc
   useReiniciarAnimacion(nodo, 'golpe', golpes);
   const imagen = j.imagen || estado.imagenesAprendidas[j.id] || '';
   const activa = restanteMs !== null && restanteMs > 0;
+  const turno = activa ? -1 : estado.fila.indexOf(j.id); // con «una a la vez»: su lugar en la fila
   const clases = [
     'integrante', 'cristal', 'filo-oro', lider && 'lider', golpes > 0 && 'golpe',
-    restanteMs !== null && (activa ? 'activa' : 'apagada'),
+    restanteMs !== null && (activa ? 'activa' : 'apagada'), turno >= 0 && 'en-espera',
   ].filter(Boolean).join(' ');
   // Color propio opcional: si no hay, la tarjeta usa el acento del estilo (marcador.css). El brillo
   // de la activa va calculado (sin color-mix(): en el navegador viejo de algunos OBS queda negro).
@@ -123,7 +130,9 @@ function TarjetaIntegrante({ j, estado, lider, restanteMs }: { j: IntegranteMarc
       {estado.mostrarPuntos && <div className="puntos">{formato.format(mostrado)}</div>}
       {restanteMs !== null && (
         <div className="activacion" aria-live="polite">
-          <span className="estado-activa">{activa ? `Activa · ${restanteMs >= 60000 ? formatoReloj(restanteMs) : `${Math.ceil(restanteMs / 1000)} s`}` : 'Inactiva'}</span>
+          <span className="estado-activa">
+            {activa ? `Activa · ${textoTiempo(restanteMs)}` : turno >= 0 ? `En espera · ${turno + 1}.ª · ${textoTiempo(estado.espera[j.id] || 0)}` : 'Inactiva'}
+          </span>
           <span className="carga" aria-hidden="true"><span style={{ transform: `scaleX(${fraccion})` }} /></span>
         </div>
       )}
