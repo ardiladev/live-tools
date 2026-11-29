@@ -1,7 +1,7 @@
 // =============================================================================
-// vistas/encuesta/VistaEncuesta.tsx — Juegos → Con el chat → Encuesta, trivia y sorteo
+// vistas/encuesta/VistaEncuesta.tsx — Juegos → Con el chat → Encuesta · Trivia · Sorteo
 //
-// Un widget (encuesta.html) con tres modos, elegidos arriba:
+// Un widget (encuesta.html) con tres modos; cada modo es una vista con sus ajustes y su URL:
 //   - Encuesta: pregunta, opciones (2 a 6) y reloj de la votación; opcional, regalos = votos.
 //   - Trivia: lo mismo con la respuesta correcta marcada (se revela al terminar).
 //   - Sorteo: cómo se entra (palabra clave y/o regalo), boletos extra por regalos, abrir o
@@ -20,11 +20,12 @@ import { Aviso, Campo, Casilla, Nota, Segmentado, Tarjeta, useAviso } from '../.
 import { nombreRegalo, useAjustesWidget, usarAlmacen } from '../../estado/almacen';
 import { subir } from '../../estado/sincronizar';
 import type { TextosReloj } from '../../piezas';
-import { duracionDe, ID, POR_DEFECTO, type AjustesEncuesta } from './config';
+import { duracionDe, POR_DEFECTO_DE, type AjustesEncuesta, type IdEncuesta } from './config';
 
 type Cambiar = (receta: (a: Draft<AjustesEncuesta>) => void) => void;
+type Props = { id: IdEncuesta; cfg: AjustesEncuesta; cambiarCfg: Cambiar };
 
-const MODOS = [['encuesta', 'Encuesta'], ['trivia', 'Trivia'], ['sorteo', 'Sorteo']] as const;
+const TITULOS: Record<IdEncuesta, string> = { encuesta: 'Encuesta', trivia: 'Trivia', sorteo: 'Sorteo' };
 const LISTA_REGALOS = 'regalos-encuesta';
 const TEXTOS: TextosReloj = {
   listo: ['Lista: todavía no se vota', 'Abrir votación'],
@@ -41,9 +42,9 @@ const chat = (texto: string) => (usuario: string): EventoChat => ({ tipo: 'chat'
 // 1. Vista
 // -----------------------------------------------------------------------------
 
-export function VistaEncuesta() {
-  const [cfg, cambiarCfg] = useAjustesWidget(ID, POR_DEFECTO);
-  const sorteo = cfg.modo === 'sorteo';
+export function VistaEncuesta({ id }: { id: IdEncuesta }) {
+  const [cfg, cambiarCfg] = useAjustesWidget(id, POR_DEFECTO_DE[id]);
+  const sorteo = id === 'sorteo';
 
   const pruebas: PruebaWidget[] = sorteo ? [
     { texto: 'Alguien entra (chat)', evento: chat(cfg.palabra || '!sorteo') },
@@ -55,37 +56,23 @@ export function VistaEncuesta() {
 
   return (
     <>
-      <Tarjeta titulo="Modo" ancha>
-        <Segmentado
-          etiqueta="Qué se juega:"
-          opciones={MODOS}
-          valor={cfg.modo}
-          alCambiar={(v) => { cambiarCfg((a) => { a.modo = v; a.ronda = Date.now(); a.reloj = { e: 'listo', fin: 0, r: 0 }; }); void subir(ID); }}
-        />
-        <Nota>
-          {cfg.modo === 'encuesta' ? 'Encuesta: el chat vota escribiendo la letra de una opción (A, B, C…), su número o la opción misma, y las barras crecen en vivo. Sirve para que el público decida algo.'
-            : cfg.modo === 'trivia' ? 'Trivia: como la encuesta, con una respuesta correcta. Al cerrar la votación se revela y se ve quién acertó primero. En la trivia vale la primera respuesta de cada persona.'
-              : 'Sorteo: quien escribe la palabra clave (o envía el regalo elegido) entra; «Sortear» elige al ganador con una animación. Cada persona entra una sola vez.'}
-        </Nota>
-      </Tarjeta>
-
       <TarjetaWidget
-        id={ID}
-        titulo="Encuesta, trivia y sorteo"
+        id={id}
+        titulo={TITULOS[id]}
         archivo="encuesta.html"
         forma="cuadrado"
         sinRecargar={['t', 'ro', 'ab', 'sr', 'pq', 'op', 'ok', 'cv', 'vr', 'pc', 'pg', 'tb', 'ti']}
-        campos={<Campo etiqueta="Título (arriba; vacío = «Encuesta», «Trivia» o «Sorteo»):" valor={cfg.titulo} maxLength={40} alCambiar={(v) => cambiarCfg((a) => { a.titulo = v; })} />}
+        campos={<Campo etiqueta={`Título (arriba; vacío = «${TITULOS[id]}»):`} valor={cfg.titulo} maxLength={40} alCambiar={(v) => cambiarCfg((a) => { a.titulo = v; })} />}
         personalizar={(
           <>
             <Casilla texto="Sonidos (votos, inscripciones y el sorteo)" marcada={cfg.sonido} alCambiar={(v) => cambiarCfg((a) => { a.sonido = v; })} />
-            <EditorEstilo id={ID} />
+            <EditorEstilo id={id} />
           </>
         )}
         pruebas={pruebas}
       />
 
-      {sorteo ? <OpcionesSorteo cfg={cfg} cambiarCfg={cambiarCfg} /> : <OpcionesVotacion cfg={cfg} cambiarCfg={cambiarCfg} />}
+      {sorteo ? <OpcionesSorteo id={id} cfg={cfg} cambiarCfg={cambiarCfg} /> : <OpcionesVotacion id={id} cfg={cfg} cambiarCfg={cambiarCfg} />}
 
       <Nota>Tamaño recomendado de la fuente en OBS: 1080 × 1080 (o 1200 × 800). Los votos y los inscritos los cuenta el widget en OBS y se conservan si OBS recarga la fuente.</Nota>
     </>
@@ -97,9 +84,9 @@ export function VistaEncuesta() {
 // 2. Encuesta y trivia: pregunta, opciones y reloj
 // -----------------------------------------------------------------------------
 
-function OpcionesVotacion({ cfg, cambiarCfg }: { cfg: AjustesEncuesta; cambiarCfg: Cambiar }) {
-  const reloj = useRelojDeRonda({ id: ID, ajustes: cfg, cambiarAjustes: cambiarCfg, duracionS: duracionDe(cfg), textos: TEXTOS });
-  const trivia = cfg.modo === 'trivia';
+function OpcionesVotacion({ id, cfg, cambiarCfg }: Props) {
+  const reloj = useRelojDeRonda({ id, ajustes: cfg, cambiarAjustes: cambiarCfg, duracionS: duracionDe(cfg), textos: TEXTOS });
+  const trivia = id === 'trivia';
   return (
     <>
       <Tarjeta titulo="Votación" ancha>
@@ -158,13 +145,13 @@ function OpcionesVotacion({ cfg, cambiarCfg }: { cfg: AjustesEncuesta; cambiarCf
 // 3. Sorteo: cómo se entra, boletos y «Sortear»
 // -----------------------------------------------------------------------------
 
-function OpcionesSorteo({ cfg, cambiarCfg }: { cfg: AjustesEncuesta; cambiarCfg: Cambiar }) {
+function OpcionesSorteo({ id, cfg, cambiarCfg }: Props) {
   const [aviso, avisar] = useAviso();
   const catalogo = usarAlmacen((e) => e.regalos);
   const modoRegalo = cfg.regalo === '*' ? 'cualquiera' : cfg.regalo ? 'uno' : 'no';
   const ordenar = (receta: (a: Draft<AjustesEncuesta>) => void, mensaje: string): void => {
     cambiarCfg(receta);
-    void subir(ID);
+    void subir(id);
     avisar(mensaje);
   };
 

@@ -26,6 +26,7 @@ import { idAleatorio } from '../../nucleo/nube';
 import { normalizarTema } from '../../nucleo/tema';
 import type { AjustesWidget, EstadoPanel, Regalo } from '../../tipos/panel';
 import type { Tema } from '../../tipos/tema';
+import { separarModos } from './separarModos';
 
 export const CLAVE = 'panel-live';
 /** Las ruletas del panel (ids de widget) y su nombre para los avisos. Ver vistas/ruleta. */
@@ -97,6 +98,13 @@ export function cargar(): void {
   const guardado = leer(CLAVE);
   if (guardado && typeof guardado === 'object') {
     usarAlmacen.setState({ ...estadoInicial(), ...(guardado as Partial<EstadoPanel>) }, true);
+    // Los modos de juego que pasaron a ser vistas propias (separarModos.ts); solo guarda si cambió algo.
+    const antes = obtener();
+    const despues = produce(antes, separarModos);
+    if (despues !== antes) {
+      usarAlmacen.setState(despues, true);
+      guardar();
+    }
     return;
   }
   const viejo = leer(CLAVE_VIEJA) as Record<string, unknown> | null;
@@ -130,6 +138,7 @@ export function tomarDeOtraPestana(otro: Partial<EstadoPanel>): void {
       secreto: nube?.secreto || b.nube.secreto,
       ids: { ...b.nube.ids, ...nube?.ids },
     };
+    separarModos(b); // otra pestaña con el código anterior pudo traer un modo o un identificador repetido
   }), true);
 }
 

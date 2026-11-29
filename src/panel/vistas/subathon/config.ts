@@ -5,9 +5,9 @@
 // suma el público) y `extraPanel`, el total agregado con «+5 min» en la ronda. Se registran en
 // sincronizar AL CARGAR; config() es PURA. Nada bloquea el envío: si bloqueara, el reloj tampoco
 // llegaría a OBS. (Port de las secciones 1 a 3 de legado/js/panel/vistas/subathon.js.)
-// Bomba de tiempo (fase 4, solo el Subathon): `modo: 'bomba'` y sus ajustes en `bomba` (ambos
-// OPCIONALES: sin tocarlos, la configuración queda igual que siempre). La mecha completa es el
-// tiempo inicial y también el tope.
+// Bomba de tiempo (fase 4; desde el 2026-11-29 una vista propia, #/bomba, con el mismo
+// subathon.html y `md: 'bomba'`): sus ajustes van en `bomba`. La mecha completa es el tiempo
+// inicial y también el tope.
 // =============================================================================
 
 import type { EstadoPanel } from '../../../tipos/panel';
@@ -25,7 +25,7 @@ export const MINUTOS_MAX = 7 * 24 * 60; // una semana
 export const CINCO_MINUTOS_MS = 5 * 60000;
 export const META_MAX = 10000000;
 
-export type IdSubathon = 'subathon' | 'extensible';
+export type IdSubathon = 'subathon' | 'extensible' | 'bomba';
 
 export interface Variante {
   titulo: string;
@@ -52,6 +52,14 @@ export const VARIANTES: Record<IdSubathon, Variante> = {
     tamano: '900 × 400',
     forma: 'cuadrado',      // vista previa 16:9: la barra de la meta lo hace más alto
     descripcion: 'El subathon con una meta: el público primero junta monedas (por ejemplo 1.000) y, desde que la cumple, cada regalo y cada tap extienden el reloj.',
+  },
+  bomba: {
+    titulo: 'Bomba de tiempo',
+    archivo: 'subathon.html',
+    conMeta: false,
+    tamano: '600 × 600',
+    forma: 'cuadrado',
+    descripcion: 'Una bomba con la mecha encendida: cada regalo le quita segundos y los likes la enfrían. Si llega a 0, explota y sale un reto para la bailarina.',
   },
 };
 
@@ -101,8 +109,7 @@ export type AjustesSubathon = {
   extraPanel: number;
   /** Cambia al reiniciar: el widget borra lo sumado (y la meta). */
   ronda: number;
-  /** 'bomba' = Bomba de tiempo (solo el Subathon; sin el campo, el subathon de siempre). */
-  modo?: 'subathon' | 'bomba';
+  /** Ajustes de la Bomba de tiempo (solo la vista #/bomba). */
   bomba?: Partial<AjustesBomba>;
 };
 
@@ -120,12 +127,12 @@ const porDefecto = (id: IdSubathon): AjustesSubathon => ({
   ronda: 0,
 });
 
-export const POR_DEFECTO: Record<IdSubathon, AjustesSubathon> = { subathon: porDefecto('subathon'), extensible: porDefecto('extensible') };
+export const POR_DEFECTO: Record<IdSubathon, AjustesSubathon> = { subathon: porDefecto('subathon'), extensible: porDefecto('extensible'), bomba: porDefecto('bomba') };
 
 const entre = (v: unknown, min: number, max: number, porDefectoValor: number): number => Math.min(max, Math.max(min, Number(v) || porDefectoValor));
 
-/** ¿Es la Bomba de tiempo? (solo el Subathon puede serlo). */
-export const esBomba = (id: IdSubathon, a: AjustesSubathon): boolean => id === 'subathon' && a.modo === 'bomba';
+/** ¿Es la Bomba de tiempo? */
+export const esBomba = (id: IdSubathon): boolean => id === 'bomba';
 
 /** Los ajustes de la bomba, completos y acotados. */
 export function bombaDe(a: AjustesSubathon): AjustesBomba {
@@ -140,9 +147,9 @@ export function bombaDe(a: AjustesSubathon): AjustesBomba {
 }
 
 export const minutosInicio = (id: IdSubathon, a: AjustesSubathon): number =>
-  (esBomba(id, a) ? bombaDe(a).segundos / 60 : entre(a.minutos, MINUTOS_MIN, MINUTOS_MAX, POR_DEFECTO[id].minutos));
+  (esBomba(id) ? bombaDe(a).segundos / 60 : entre(a.minutos, MINUTOS_MIN, MINUTOS_MAX, POR_DEFECTO[id].minutos));
 export const minutosTope = (id: IdSubathon, a: AjustesSubathon): number =>
-  (esBomba(id, a) ? bombaDe(a).segundos / 60 : entre(a.tope, MINUTOS_MIN, MINUTOS_MAX, POR_DEFECTO[id].tope));
+  (esBomba(id) ? bombaDe(a).segundos / 60 : entre(a.tope, MINUTOS_MIN, MINUTOS_MAX, POR_DEFECTO[id].tope));
 export const monedasMeta = (id: IdSubathon, a: AjustesSubathon): number =>
   (VARIANTES[id].conMeta ? Math.round(entre(a.meta, 1, META_MAX, POR_DEFECTO[id].meta ?? 1000)) : 0);
 
@@ -155,7 +162,7 @@ export function baseMs(t: RelojRonda, minutosInicioValor: number, ahora: number 
 
 export function configSubathon(id: IdSubathon, estado: EstadoPanel): ConfigSubathon {
   const cfg = ajustesDe(estado, id, POR_DEFECTO[id]);
-  if (esBomba(id, cfg)) {
+  if (esBomba(id)) {
     const b = bombaDe(cfg);
     const retos = b.retos.map((t) => textoLimpio(t).slice(0, 80)).filter(Boolean).slice(0, MAX_RETOS_BOMBA);
     const cola = b.aCola && retos.length ? idColaDe(estado) : '';
@@ -188,6 +195,6 @@ export function configSubathon(id: IdSubathon, estado: EstadoPanel): ConfigSubat
   };
 }
 
-for (const id of ['subathon', 'extensible'] as const) {
+for (const id of ['subathon', 'extensible', 'bomba'] as const) {
   registrar(id, { config: (estado) => ({ ...configSubathon(id, estado), ...claveHoraFeliz(estado) }) }); // + Hora feliz (panel/modulos.ts)
 }

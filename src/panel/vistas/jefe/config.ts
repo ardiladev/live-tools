@@ -3,8 +3,8 @@
 //
 // Se registra en sincronizar AL CARGAR; config() es PURA. Nada bloquea el envío: si bloqueara,
 // el reloj tampoco llegaría a OBS. (Port de las secciones 1 y 2 de legado/js/panel/vistas/jefe.js.)
-// Mascota del LIVE (fase 4): `modo: 'mascota'` y sus ajustes en `mascota` (ambos OPCIONALES: sin
-// tocarlos, la configuración queda igual que siempre). Claves en src/widgets/jefe/config.ts.
+// Mascota del LIVE (fase 4; desde el 2026-11-29 una vista propia, #/mascota, con el mismo jefe.html
+// y `md: 'mascota'`): sus ajustes van en `mascota`. Claves en src/widgets/jefe/config.ts.
 // =============================================================================
 
 import type { EstadoPanel } from '../../../tipos/panel';
@@ -18,6 +18,8 @@ import { registrar } from '../../estado/sincronizar';
 import { textoLimpio } from '../../piezas';
 
 export const ID = 'jefe';
+export const ID_MASCOTA = 'mascota';
+export type IdJefe = typeof ID | typeof ID_MASCOTA;
 export const MINUTOS_MIN = 0.5;
 export const MINUTOS_MAX = 180;
 
@@ -43,8 +45,7 @@ export type AjustesJefe = {
   forma: FormaJefe;
   /** Cuál de los cinco monstruos se ve (monstruos/catalogo.ts). Solo cambia el dibujo. */
   monstruo: TipoMonstruo;
-  /** 'mascota' = Mascota del LIVE (sin el campo, el jefe de siempre). */
-  modo?: 'jefe' | 'mascota';
+  /** Ajustes de la Mascota del LIVE (solo la vista #/mascota). */
   mascota?: Partial<AjustesMascota>;
 };
 
@@ -89,7 +90,7 @@ export const POR_DEFECTO: AjustesJefe = {
 
 export const minutosDe = (a: AjustesJefe): number => Math.min(MINUTOS_MAX, Math.max(MINUTOS_MIN, Number(a.minutos) || POR_DEFECTO.minutos));
 
-export const esMascota = (a: AjustesJefe): boolean => a.modo === 'mascota';
+export const esMascota = (id: IdJefe): boolean => id === ID_MASCOTA;
 
 /** Los ajustes de la mascota, completos y acotados. */
 export function mascotaDe(a: AjustesJefe): AjustesMascota {
@@ -104,9 +105,9 @@ export function mascotaDe(a: AjustesJefe): AjustesMascota {
   };
 }
 
-export function configJefe(estado: EstadoPanel): ConfigJefe {
-  const cfg = ajustesDe(estado, ID, POR_DEFECTO);
-  if (esMascota(cfg)) {
+export function configJefe(estado: EstadoPanel, id: IdJefe = ID): ConfigJefe {
+  const cfg = ajustesDe(estado, id, POR_DEFECTO);
+  if (esMascota(id)) {
     const m = mascotaDe(cfg);
     return {
       md: 'mascota', ti: m.nombre, mc: m.color, hp: m.puntosNivel, dl: m.porLike, dr: m.porMoneda, zz: m.sueno,
@@ -129,4 +130,6 @@ export function configJefe(estado: EstadoPanel): ConfigJefe {
   };
 }
 
-registrar(ID, { config: (estado) => ({ ...configJefe(estado), ...claveHoraFeliz(estado) }) /* + Hora feliz (panel/modulos.ts) */ });
+for (const id of [ID, ID_MASCOTA] as const) {
+  registrar(id, { config: (estado) => ({ ...configJefe(estado, id), ...claveHoraFeliz(estado) }) }); // + Hora feliz (panel/modulos.ts)
+}

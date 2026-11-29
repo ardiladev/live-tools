@@ -29,7 +29,7 @@ export function preciosDelCatalogo(estado: EstadoPanel): Record<string, number> 
   return precios;
 }
 
-/** Los equipos de varias bailarinas de los juegos (barra de activación, duelo y batalla). */
+/** Los equipos de varias bailarinas de los juegos (barra de activación, subasta, duelo y batalla). */
 export function equiposDeVarias(estado: EstadoPanel): EquipoConfigRegistro[] {
   const lista: EquipoConfigRegistro[] = [];
   const agregar = (e: { giftId: string; valor: number; bailarinas?: string[] }, t: EquipoConfigRegistro['t'], sr: number): void => {
@@ -39,9 +39,12 @@ export function equiposDeVarias(estado: EstadoPanel): EquipoConfigRegistro[] {
     lista.push({ g, v: Math.max(0, Number(e.valor) || 0), b: miembros.map((b) => b.id), t, sr });
   };
 
-  const act = ajustesDe(estado, activacion.ID, activacion.POR_DEFECTO);
-  const tAct = { ...act.reloj, d: activacion.duracionDe(act) };
-  activacion.enJuego(act).forEach((e) => agregar(e, tAct, 1));
+  for (const id of [activacion.ID, activacion.ID_SUBASTA] as const) {
+    if (id !== activacion.ID && !estado.widgets[id]) continue; // la subasta, solo si se usa
+    const act = ajustesDe(estado, id, activacion.POR_DEFECTO_DE[id]);
+    const tAct = { ...act.reloj, d: activacion.duracionDe(act) };
+    activacion.enJuego(act).forEach((e) => agregar(e, tAct, 1));
+  }
 
   const due = ajustesDe(estado, duelo.ID, duelo.POR_DEFECTO);
   const tDue = { ...due.reloj, d: duelo.duracionDe(due) };

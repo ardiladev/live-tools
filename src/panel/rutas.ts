@@ -17,19 +17,19 @@
 // =============================================================================
 
 import type { NombreIcono } from './componentes/ui';
-import { activacion } from './vistas/activacion';
+import { activacion, subasta } from './vistas/activacion';
 import { actividad } from './vistas/actividad';
 import { alertas } from './vistas/alertas';
 import { bailarinas } from './vistas/bailarinas';
 import { batalla } from './vistas/batalla';
-import { boveda } from './vistas/boveda';
+import { bingo, boveda, mapa } from './vistas/boveda';
 import { carrera } from './vistas/carrera';
 import { cola } from './vistas/cola';
 import { conexion } from './vistas/conexion';
 import { destacado } from './vistas/destacado';
 import { duelo } from './vistas/duelo';
-import { encuesta } from './vistas/encuesta';
-import { jefe } from './vistas/jefe';
+import { encuesta, sorteo, trivia } from './vistas/encuesta';
+import { jefe, mascota } from './vistas/jefe';
 import { marcador } from './vistas/marcador';
 import { metaCompartidos, metaLikes, metaMonedas, metaSeguidores } from './vistas/metas';
 import { creditos, pantalla, pausa } from './vistas/pantalla';
@@ -39,7 +39,7 @@ import { resumen } from './vistas/resumen';
 import { ruletaNormal, ruletaPremium } from './vistas/ruleta';
 import { historial } from './vistas/historial';
 import { horaFeliz } from './vistas/horaFeliz';
-import { extensible, subathon } from './vistas/subathon';
+import { bomba, extensible, subathon } from './vistas/subathon';
 import type { DefinicionVista } from './vistas/tipos';
 import { tragamonedas } from './vistas/tragamonedas';
 import { torneo } from './vistas/torneo';
@@ -67,12 +67,13 @@ export const CATEGORIAS: Categoria[] = [
     icono: 'juegos',
     grupos: [
       { id: 'sorteos', titulo: 'Sorteos', vistas: [ruletaNormal, ruletaPremium, tragamonedas] },
-      { id: 'competencias', titulo: 'Competencias', vistas: [carrera, marcador, batalla, activacion, duelo, torneo] },
-      { id: 'retos', titulo: 'Retos del público', vistas: [cola, jefe, boveda, subathon, extensible, repertorio] },
+      { id: 'competencias', titulo: 'Competencias', vistas: [carrera, marcador, batalla, activacion, subasta, duelo, torneo] },
+      // Desde el 2026-11-29 cada modo de juego es su propia vista (antes, «Modo de juego» en Personalizar).
+      { id: 'retos', titulo: 'Retos del público', vistas: [cola, jefe, mascota, boveda, mapa, bingo, subathon, extensible, bomba, repertorio] },
       // Lo que se suma a todos los juegos a la vez (2026-11-24).
       { id: 'potenciadores', titulo: 'Potenciadores', vistas: [horaFeliz] },
-      // Con el chat: encuesta, trivia y sorteo (fase 5).
-      { id: 'chat', titulo: 'Con el chat', vistas: [encuesta] },
+      // Con el chat: encuesta, trivia y sorteo (fase 5; vistas separadas el 2026-11-29).
+      { id: 'chat', titulo: 'Con el chat', vistas: [encuesta, trivia, sorteo] },
     ],
   },
   {

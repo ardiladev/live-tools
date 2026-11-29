@@ -3,8 +3,9 @@
 //
 // Se registra en sincronizar AL CARGAR; config() es PURA. Nada bloquea el envío: si bloqueara,
 // las órdenes tampoco llegarían a OBS. (Port de las secciones 1 y 2 de legado/js/panel/vistas/boveda.js.)
-// Mapa de aventura (fase 4) y Bingo de regalos (fase 5): `modo: 'mapa' | 'bingo'` y sus ajustes en
-// `mapa` o `bingo` (OPCIONALES: sin tocarlos, la configuración queda igual que siempre).
+// Mapa de aventura (fase 4) y Bingo de regalos (fase 5): desde el 2026-11-29 son vistas propias
+// (#/mapa y #/bingo) con el mismo boveda.html (`md: 'mapa' | 'bingo'`); sus ajustes van en `mapa`
+// o `bingo`. La Bóveda de siempre (#/boveda) queda igual que siempre.
 // =============================================================================
 
 import type { EstadoPanel } from '../../../tipos/panel';
@@ -16,6 +17,7 @@ import { registrar } from '../../estado/sincronizar';
 import { textoLimpio } from '../../piezas';
 
 export const ID = 'boveda';
+export type IdBoveda = 'boveda' | 'mapa' | 'bingo';
 
 export type AjustesBoveda = {
   titulo: string;
@@ -30,8 +32,7 @@ export type AjustesBoveda = {
   abierta: boolean;
   /** Cambia al cerrar y reiniciar: el widget vuelve a 0. */
   ronda: number;
-  /** 'mapa' = Mapa de aventura · 'bingo' = Bingo de regalos (sin el campo, la bóveda de siempre). */
-  modo?: 'boveda' | 'mapa' | 'bingo';
+  /** Ajustes del Mapa de aventura (#/mapa) y del Bingo de regalos (#/bingo). */
   mapa?: Partial<AjustesMapa>;
   bingo?: Partial<AjustesBingo>;
 };
@@ -54,7 +55,7 @@ export const POR_DEFECTO_BINGO: AjustesBingo = {
   aCola: false,
 };
 
-export const esBingo = (a: AjustesBoveda): boolean => a.modo === 'bingo';
+export const esBingo = (id: IdBoveda): boolean => id === 'bingo';
 
 export function bingoDe(a: AjustesBoveda): AjustesBingo {
   const b = { ...POR_DEFECTO_BINGO, ...(a.bingo || {}) };
@@ -93,7 +94,7 @@ export const POR_DEFECTO_MAPA: AjustesMapa = {
 };
 
 export const MAX_CASILLAS_MAPA = MAX_CASILLAS;
-export const esMapa = (a: AjustesBoveda): boolean => a.modo === 'mapa';
+export const esMapa = (id: IdBoveda): boolean => id === 'mapa';
 
 export function mapaDe(a: AjustesBoveda): AjustesMapa {
   const m = { ...POR_DEFECTO_MAPA, ...(a.mapa || {}) };
@@ -115,9 +116,16 @@ export const POR_DEFECTO: AjustesBoveda = {
   ronda: 0,
 };
 
-export function configBoveda(estado: EstadoPanel): ConfigBoveda {
-  const cfg = ajustesDe(estado, ID, POR_DEFECTO);
-  if (esBingo(cfg)) {
+/** Los ajustes de fábrica de cada vista (cambian el título y la pista). */
+export const POR_DEFECTO_DE: Record<IdBoveda, AjustesBoveda> = {
+  boveda: POR_DEFECTO,
+  mapa: { ...POR_DEFECTO, titulo: 'Mapa de aventura', pista: 'Cada regalo nos acerca al tesoro' },
+  bingo: { ...POR_DEFECTO, titulo: 'Bingo de regalos', pista: 'Cada regalo sella su casilla' },
+};
+
+export function configBoveda(estado: EstadoPanel, id: IdBoveda = ID): ConfigBoveda {
+  const cfg = ajustesDe(estado, id, POR_DEFECTO_DE[id]);
+  if (esBingo(id)) {
     const b = bingoDe(cfg);
     const premio = textoLimpio(b.premioLinea).slice(0, 80);
     const cola = b.aCola && premio ? idColaDe(estado) : '';
@@ -141,7 +149,7 @@ export function configBoveda(estado: EstadoPanel): ConfigBoveda {
       ...(cola ? { rc: cola } : {}),
     };
   }
-  if (esMapa(cfg)) {
+  if (esMapa(id)) {
     const m = mapaDe(cfg);
     const cs = m.casillas
       .map((c) => ({ t: textoLimpio(c.texto).slice(0, 60), k: ['p', 'r', 't'].includes(c.tipo) ? c.tipo : 'p' }))
@@ -174,4 +182,6 @@ export function configBoveda(estado: EstadoPanel): ConfigBoveda {
   };
 }
 
-registrar(ID, { config: (estado) => ({ ...configBoveda(estado), ...claveHoraFeliz(estado) }) /* + Hora feliz (panel/modulos.ts) */ });
+for (const id of ['boveda', 'mapa', 'bingo'] as const) {
+  registrar(id, { config: (estado) => ({ ...configBoveda(estado, id), ...claveHoraFeliz(estado) }) }); // + Hora feliz (panel/modulos.ts)
+}

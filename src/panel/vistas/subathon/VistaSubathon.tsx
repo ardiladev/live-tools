@@ -5,8 +5,8 @@
 // extensible) la meta. El reloj BASE se maneja aquí (Iniciar / Pausar / +5 min / Reiniciar) y
 // llega a OBS al instante; lo que suma el chat lo lleva el widget (el panel no lo ve).
 // (Port de la sección 3 de legado/js/panel/vistas/subathon.js.)
-// El Subathon tiene además el modo «Bomba de tiempo» (fase 4): la misma mecánica, pero los
-// regalos le quitan tiempo, los likes la enfrían y al llegar a 0 explota con un reto.
+// La «Bomba de tiempo» (fase 4; vista propia #/bomba desde el 2026-11-29) es la misma mecánica,
+// pero los regalos le quitan tiempo, los likes la enfrían y al llegar a 0 explota con un reto.
 // =============================================================================
 
 import { useState } from 'react';
@@ -16,7 +16,7 @@ import type { RelojRonda } from '../../../tipos/reloj';
 import { EditorEstilo } from '../../componentes/EditorEstilo';
 import { ListaTextos } from '../../componentes/ListaTextos';
 import { TarjetaWidget, type PruebaWidget } from '../../componentes/TarjetaWidget';
-import { Aviso, Campo, Casilla, Nota, numero, Segmentado, Tarjeta, useAviso } from '../../componentes/ui';
+import { Aviso, Campo, Casilla, Nota, numero, Tarjeta, useAviso } from '../../componentes/ui';
 import { useAjustesWidget } from '../../estado/almacen';
 import { subir } from '../../estado/sincronizar';
 import { asegurarCola } from '../cola/compartido';
@@ -27,7 +27,6 @@ import {
   type AjustesBomba, type IdSubathon,
 } from './config';
 
-const MODOS = [['subathon', 'Subathon'], ['bomba', 'Bomba de tiempo']] as const;
 const EJEMPLOS_RETOS = ['Bailar 30 s con los ojos cerrados', 'Hacer 10 sentadillas', 'Cantar el coro de una canción', 'Bailar en cámara lenta'];
 
 const TEXTOS = { listo: ['Listo para empezar', 'Iniciar'], corre: ['En marcha', 'Iniciar'], pausa: ['En pausa', 'Reanudar'] } as const;
@@ -43,7 +42,7 @@ export function VistaSubathon({ id }: { id: IdSubathon }) {
   const [, setTic] = useState(0);
   useIntervalo(() => setTic((n) => (n + 1) % 1_000_000), 250);
 
-  const bomba = esBomba(id, cfg);
+  const bomba = esBomba(id);
   const b = bombaDe(cfg);
   const cambiarBomba = (cambios: Partial<AjustesBomba>): void => cambiarCfg((a) => { a.bomba = { ...POR_DEFECTO_BOMBA, ...(a.bomba || {}), ...cambios }; });
   const inicio = minutosInicio(id, cfg);
@@ -85,9 +84,9 @@ export function VistaSubathon({ id }: { id: IdSubathon }) {
     <>
       <TarjetaWidget
         id={id}
-        titulo={bomba ? 'Bomba de tiempo' : TITULO}
+        titulo={TITULO}
         archivo={archivo}
-        forma={bomba ? 'cuadrado' : forma}
+        forma={forma}
         // El reloj, la ronda y "+5 min" cambian sin reiniciar la vista previa.
         sinRecargar={['t', 'ro', 'ex']}
         campos={bomba ? (
@@ -104,30 +103,6 @@ export function VistaSubathon({ id }: { id: IdSubathon }) {
         )}
         personalizar={(
           <>
-            {id === 'subathon' ? (
-              <div className="opciones-conteo">
-                <h3 className="subtitulo">Modo de juego</h3>
-                <Segmentado
-                  etiqueta="Cómo se juega:"
-                  opciones={MODOS}
-                  valor={bomba ? 'bomba' : 'subathon'}
-                  alCambiar={(v) => {
-                    cambiarCfg((a) => {
-                      // El título de fábrica acompaña al modo («Subathon» ↔ «Bomba de tiempo»); uno propio se respeta.
-                      if (v === 'bomba' && a.titulo.trim() === VARIANTES.subathon.titulo) a.titulo = 'Bomba de tiempo';
-                      if (v === 'subathon' && a.titulo.trim() === 'Bomba de tiempo') a.titulo = VARIANTES.subathon.titulo;
-                      a.modo = v; a.reloj = { e: 'listo', fin: 0, r: 0 }; a.ronda = Date.now(); a.extraPanel = 0;
-                    });
-                    void subir(id);
-                  }}
-                />
-                <Nota>
-                  {bomba
-                    ? 'Bomba de tiempo: una bomba con la mecha encendida. Cada regalo le quita segundos y los likes la enfrían; si llega a 0, explota y sale un reto para la bailarina. Al cambiar de modo, el reloj se reinicia.'
-                    : 'Subathon: el público le suma tiempo al reloj con likes y regalos. Prueba la «Bomba de tiempo»: el mismo widget, pero los regalos la aceleran. Al cambiar de modo, el reloj se reinicia.'}
-                </Nota>
-              </div>
-            ) : null}
             <Casilla texto="Sonidos (regalos que suman tiempo y final)" marcada={cfg.sonido} alCambiar={(v) => cambiarCfg((a) => { a.sonido = v; })} />
             <EditorEstilo id={id} />
           </>
@@ -231,7 +206,7 @@ export function VistaSubathon({ id }: { id: IdSubathon }) {
         </Nota>
       </Tarjeta>
 
-      <Nota>{`Tamaño recomendado de la fuente en OBS: ${bomba ? '600 × 600' : tamano}. Lo sumado se conserva si OBS recarga la fuente.`}</Nota>
+      <Nota>{`Tamaño recomendado de la fuente en OBS: ${tamano}. Lo sumado se conserva si OBS recarga la fuente.`}</Nota>
     </>
   );
 }

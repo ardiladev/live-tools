@@ -5,8 +5,8 @@
 // (la clave se llama `barras` desde la primera versión); al widget van solo los que están en
 // juego. Nada bloquea el envío: si bloqueara, el reloj tampoco llegaría a OBS. Los problemas se
 // avisan en la vista. (Port de las secciones 1 y 2 de legado/js/panel/vistas/activacion.js.)
-// Subasta de canciones (fase 4): `modo: 'subasta'` y `tituloSubasta` (OPCIONALES: sin tocarlos,
-// la configuración queda igual que siempre). Cada equipo es una canción.
+// Subasta de canciones (fase 4; desde el 2026-11-29 una vista propia, #/subasta, con el mismo
+// activacion.html y `md: 'subasta'`): cada equipo es una canción; su título va en `tituloSubasta`.
 // =============================================================================
 
 import type { EstadoPanel } from '../../../tipos/panel';
@@ -22,6 +22,8 @@ import { registrar } from '../../estado/sincronizar';
 import { acotarDuracion, textoLimpio } from '../../piezas';
 
 export const ID = 'activacion';
+export const ID_SUBASTA = 'subasta';
+export type IdActivacion = typeof ID | typeof ID_SUBASTA;
 export const MAX_NOMBRE = 24;
 export const CANTIDADES = [2, 3, 4] as const;
 
@@ -49,13 +51,12 @@ export type AjustesActivacion = {
   reloj: RelojRonda;
   /** Los 4 equipos. */
   barras: EquipoAjustes[];
-  /** 'subasta' = Subasta de canciones (sin el campo, la barra de siempre). */
-  modo?: 'barra' | 'subasta';
+  /** Título del tablero (solo la Subasta de canciones). */
   tituloSubasta?: string;
 } & AjustesConteo & AjustesFinal;
 
 export const TITULO_SUBASTA = 'Subasta de canciones';
-export const esSubasta = (a: AjustesActivacion): boolean => a.modo === 'subasta';
+export const esSubasta = (id: IdActivacion): boolean => id === ID_SUBASTA;
 
 export const POR_DEFECTO: AjustesActivacion = {
   sonido: true,
@@ -70,6 +71,15 @@ export const POR_DEFECTO: AjustesActivacion = {
     { nombre: 'Capibaras', giftId: '17490', regalo: 'Capybara', valor: 0, color: '#8FB9A8' },
   ],
 };
+
+/** La Subasta de canciones empieza con canciones en vez de equipos de regalos. */
+export const POR_DEFECTO_SUBASTA: AjustesActivacion = {
+  ...POR_DEFECTO,
+  barras: POR_DEFECTO.barras.map((b, i) => ({ ...b, nombre: ['Salsa', 'Bachata', 'Reggaetón', 'Merengue'][i] ?? b.nombre })),
+};
+
+/** Los ajustes de fábrica de cada vista. */
+export const POR_DEFECTO_DE: Record<IdActivacion, AjustesActivacion> = { activacion: POR_DEFECTO, subasta: POR_DEFECTO_SUBASTA };
 
 /** Cuántos equipos están en juego (lo guardado, si es 2, 3 o 4). */
 export const cantidadDe = (a: AjustesActivacion): number =>
@@ -90,8 +100,8 @@ function preciosDelCatalogo(estado: EstadoPanel): Record<string, number> {
   return precios;
 }
 
-export function configActivacion(estado: EstadoPanel): ConfigActivacion {
-  const cfg = ajustesDe(estado, ID, POR_DEFECTO);
+export function configActivacion(estado: EstadoPanel, id: IdActivacion = ID): ConfigActivacion {
+  const cfg = ajustesDe(estado, id, POR_DEFECTO_DE[id]);
   const catalogo = estado.regalos;
   const eq = enJuego(cfg).map((equipo, i) => {
     const b = completarParticipante(estado, equipo, equipo.bailarinas);
@@ -109,7 +119,7 @@ export function configActivacion(estado: EstadoPanel): ConfigActivacion {
     eq, pr: preciosDelCatalogo(estado), ro: cfg.ronda, s: cfg.sonido ? 1 : 0, t: { ...cfg.reloj, d: duracionDe(cfg) },
     ...claveConteo(cfg), // módulos: solo si se cambiaron
     ...claveFinal(cfg, cfg.castigoACola ? idColaDe(estado) : ''),
-    ...(esSubasta(cfg) ? { md: 'subasta' as const, ti: textoLimpio(cfg.tituloSubasta ?? TITULO_SUBASTA).slice(0, 40) } : {}),
+    ...(esSubasta(id) ? { md: 'subasta' as const, ti: textoLimpio(cfg.tituloSubasta ?? TITULO_SUBASTA).slice(0, 40) } : {}),
   };
 }
 
@@ -127,4 +137,6 @@ export function problemas(a: AjustesActivacion, estado?: EstadoPanel): string[] 
   return lista;
 }
 
-registrar(ID, { config: (estado) => ({ ...configActivacion(estado), ...claveHoraFeliz(estado) }) /* + Hora feliz (panel/modulos.ts) */ });
+for (const id of [ID, ID_SUBASTA] as const) {
+  registrar(id, { config: (estado) => ({ ...configActivacion(estado, id), ...claveHoraFeliz(estado) }) }); // + Hora feliz (panel/modulos.ts)
+}

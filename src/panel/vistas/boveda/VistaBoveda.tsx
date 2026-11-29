@@ -4,10 +4,10 @@
 // Configura el widget boveda.html: meta, texto secreto, título y pista, con las órdenes
 // "Cerrar y reiniciar" y "Abrir ahora" (llegan a OBS al instante).
 // (Port de la sección 3 de legado/js/panel/vistas/boveda.js.)
-// Modo «Mapa de aventura» (fase 4, en Personalizar): las mismas monedas mueven una ficha por un
-// camino de casillas (premio, reto o trampa) hasta el tesoro (el texto secreto). Modo «Bingo de
-// regalos» (fase 5): un cartón de 3 × 3 con un regalo por casilla; cada línea tiene premio y el
-// cartón lleno abre el texto secreto.
+// La misma vista sirve al «Mapa de aventura» (#/mapa, fase 4): las mismas monedas mueven una ficha
+// por un camino de casillas (premio, reto o trampa) hasta el tesoro (el texto secreto), y al «Bingo
+// de regalos» (#/bingo, fase 5): un cartón de 3 × 3 con un regalo por casilla; cada línea tiene
+// premio y el cartón lleno abre el texto secreto. Cada una con sus ajustes y su URL.
 // =============================================================================
 
 import type { Draft } from 'immer';
@@ -15,19 +15,16 @@ import { nubeActiva } from '../../../nucleo/nube';
 import type { TipoCasilla } from '../../../widgets/boveda/config';
 import { EditorEstilo } from '../../componentes/EditorEstilo';
 import { TarjetaWidget, type PruebaWidget } from '../../componentes/TarjetaWidget';
-import { Aviso, Campo, Casilla, Nota, numero, Segmentado, Tarjeta, useAviso } from '../../componentes/ui';
+import { Aviso, Campo, Casilla, Nota, numero, Tarjeta, useAviso } from '../../componentes/ui';
 import { ListaRegalos } from '../../componentes/piezasJuego';
 import { nombreRegalo, useAjustesWidget, usarAlmacen } from '../../estado/almacen';
 import { subir } from '../../estado/sincronizar';
 import { asegurarCola } from '../cola/compartido';
 import {
-  bingoDe, esBingo, esMapa, ID, mapaDe, MAX_CASILLAS_MAPA, POR_DEFECTO, POR_DEFECTO_BINGO, POR_DEFECTO_MAPA, type AjustesBingo,
-  type AjustesBoveda, type AjustesMapa,
+  bingoDe, esBingo, esMapa, mapaDe, MAX_CASILLAS_MAPA, POR_DEFECTO_BINGO, POR_DEFECTO_DE, POR_DEFECTO_MAPA, type AjustesBingo,
+  type AjustesBoveda, type AjustesMapa, type IdBoveda,
 } from './config';
 
-const MODOS = [['boveda', 'Bóveda dorada'], ['mapa', 'Mapa de aventura'], ['bingo', 'Bingo de regalos']] as const;
-const TITULOS_MODO: Record<string, string> = { boveda: POR_DEFECTO.titulo, mapa: 'Mapa de aventura', bingo: 'Bingo de regalos' };
-const PISTAS_MODO: Record<string, string> = { boveda: POR_DEFECTO.pista, mapa: 'Cada regalo nos acerca al tesoro', bingo: 'Cada regalo sella su casilla' };
 const LISTA_BINGO = 'regalos-bingo';
 const TIPOS: ReadonlyArray<readonly [TipoCasilla, string]> = [['p', '🎁 Premio'], ['r', '🔥 Reto'], ['t', '⚠️ Trampa']];
 
@@ -37,11 +34,11 @@ const PRUEBAS: PruebaWidget[] = [
   { texto: 'Regalo de 1.000', evento: (n) => ({ tipo: 'regalo', usuario: n, giftId: '0', nombre: 'Regalo', cantidad: 1, diamantes: 1000, imagen: '' }) },
 ];
 
-export function VistaBoveda() {
-  const [cfg, cambiarCfg] = useAjustesWidget(ID, POR_DEFECTO);
+export function VistaBoveda({ id }: { id: IdBoveda }) {
+  const [cfg, cambiarCfg] = useAjustesWidget(id, POR_DEFECTO_DE[id]);
   const [aviso, avisar] = useAviso();
-  const mapa = esMapa(cfg);
-  const bingo = esBingo(cfg);
+  const mapa = esMapa(id);
+  const bingo = esBingo(id);
   const m = mapaDe(cfg);
   const b = bingoDe(cfg);
   const catalogo = usarAlmacen((e) => e.regalos);
@@ -73,7 +70,7 @@ export function VistaBoveda() {
   /** Guarda y manda a OBS de inmediato (sin la espera habitual). */
   function ordenar(cambios: Partial<AjustesBoveda>, mensaje: string): void {
     cambiarCfg((a) => { Object.assign(a, cambios); });
-    void subir(ID);
+    void subir(id);
     avisar(mensaje);
   }
 
@@ -93,7 +90,7 @@ export function VistaBoveda() {
   return (
     <>
       <TarjetaWidget
-        id={ID}
+        id={id}
         titulo={bingo ? 'Bingo de regalos' : mapa ? 'Mapa de aventura' : 'Bóveda dorada'}
         archivo="boveda.html"
         forma={bingo ? 'cuadrado' : 'horizontal'}
@@ -123,33 +120,9 @@ export function VistaBoveda() {
         )}
         personalizar={(
           <>
-            <div className="opciones-conteo">
-              <h3 className="subtitulo">Modo de juego</h3>
-              <Segmentado
-                etiqueta="Cómo se juega:"
-                opciones={MODOS}
-                valor={bingo ? 'bingo' : mapa ? 'mapa' : 'boveda'}
-                alCambiar={(v) => {
-                  cambiarCfg((a) => {
-                    // Los textos de fábrica acompañan al modo; los propios se respetan.
-                    if (Object.values(TITULOS_MODO).includes(a.titulo.trim())) a.titulo = TITULOS_MODO[v] ?? a.titulo;
-                    if (Object.values(PISTAS_MODO).includes(a.pista.trim())) a.pista = PISTAS_MODO[v] ?? a.pista;
-                    a.modo = v; a.ronda = Date.now(); a.abierta = false;
-                  });
-                  void subir(ID);
-                }}
-              />
-              <Nota className="sin-margen">
-                {bingo
-                  ? 'Bingo de regalos: un cartón de 3 × 3 con un regalo en cada casilla; cada regalo sella la suya, cada línea tiene premio y el cartón lleno abre el premio mayor. Al cambiar de modo, empieza desde 0.'
-                  : mapa
-                    ? 'Mapa de aventura: los regalos mueven la ficha del público por un camino de casillas (premio, reto o trampa) hasta el tesoro. Al cambiar de modo, empieza desde 0.'
-                    : 'Bóveda dorada: los regalos llenan una barra hasta abrir el premio secreto. Prueba el «Mapa de aventura» (un camino de casillas hasta el tesoro) o el «Bingo de regalos». Al cambiar de modo, empieza desde 0.'}
-              </Nota>
-            </div>
             <Campo etiqueta="Monedas de un regalo sin precio:" tipo="number" valor={cfg.valorRegalo} min={0} step={1} alCambiar={(v) => cambiarCfg((a) => { a.valorRegalo = v; })} />
             <Casilla texto="Sonido al abrirse" marcada={cfg.sonido} alCambiar={(v) => cambiarCfg((a) => { a.sonido = v; })} />
-            <EditorEstilo id={ID} />
+            <EditorEstilo id={id} />
           </>
         )}
         pruebas={bingo ? pruebasBingo : PRUEBAS}
@@ -241,7 +214,8 @@ export function VistaBoveda() {
 
       <Nota>
         Cada regalo suma precio × cantidad. TikTok casi nunca manda el precio: entonces cuenta como «Monedas de un regalo sin precio»{' '}
-        (en Personalizar). El texto secreto no se muestra en pantalla hasta que la bóveda se abre. Tamaño recomendado de la fuente en OBS: 1200 × 400.
+        (en Personalizar). El texto secreto no se muestra en pantalla hasta que la bóveda se abre.{' '}
+        {`Tamaño recomendado de la fuente en OBS: ${bingo ? '1080 × 1080 (o 1200 × 700)' : '1200 × 400'}.`}
       </Nota>
     </>
   );

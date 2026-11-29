@@ -6,8 +6,8 @@
 // precio) y color. Iniciar/Pausar/Reiniciar cambian el reloj (`t`) o la ronda (`ro`) y se suben
 // a Supabase al instante. Se guardan siempre los 4 equipos; los que no están en juego se ocultan.
 // (Port de la sección 3 de legado/js/panel/vistas/activacion.js.)
-// Modo «Subasta de canciones» (fase 4, en Personalizar): las mismas reglas, pero cada equipo es una
-// canción y el widget se ve como un tablero de subasta.
+// La misma vista sirve a la «Subasta de canciones» (#/subasta, fase 4): las mismas reglas, pero cada
+// equipo es una canción y el widget se ve como un tablero de subasta. Cada una con sus ajustes y su URL.
 // Secciones: 1. Pruebas · 2. Vista · 3. Tarjeta de un equipo
 // =============================================================================
 
@@ -29,13 +29,12 @@ import { MiembrosEquipo, SelectorBailarinas, useBailarinasActivas } from '../../
 import { nombreRegalo, obtener, useAjustesWidget, usarAlmacen } from '../../estado/almacen';
 import { textoLimpio, type TextosReloj } from '../../piezas';
 import {
-  CANTIDADES, cantidadDe, duracionDe, enJuego, ID, MAX_NOMBRE, POR_DEFECTO, problemas,
-  esSubasta, TITULO_SUBASTA, type AjustesActivacion, type EquipoAjustes,
+  CANTIDADES, cantidadDe, duracionDe, enJuego, MAX_NOMBRE, POR_DEFECTO_DE, problemas,
+  esSubasta, TITULO_SUBASTA, type AjustesActivacion, type EquipoAjustes, type IdActivacion,
 } from './config';
 
 const LISTA_REGALOS = 'regalos-activacion';
 const OPCIONES_CANTIDAD = CANTIDADES.map((n) => [n, String(n)] as const);
-const MODOS = [['barra', 'Barra de activación'], ['subasta', 'Subasta de canciones']] as const;
 
 const TEXTOS: TextosReloj = {
   listo: ['Lista: ya se pueden unir, pero los regalos aún no suman', 'Iniciar'],
@@ -65,14 +64,14 @@ const otroRegalo = (cantidad: number, diamantes: number) => (nombre: string): Ev
 // 2. Vista
 // -----------------------------------------------------------------------------
 
-export function VistaActivacion() {
-  const [cfg, cambiarCfg] = useAjustesWidget(ID, POR_DEFECTO);
+export function VistaActivacion({ id }: { id: IdActivacion }) {
+  const [cfg, cambiarCfg] = useAjustesWidget(id, POR_DEFECTO_DE[id]);
   const duracionS = duracionDe(cfg);
-  const reloj = useRelojDeRonda({ id: ID, ajustes: cfg, cambiarAjustes: cambiarCfg, duracionS, textos: TEXTOS });
+  const reloj = useRelojDeRonda({ id, ajustes: cfg, cambiarAjustes: cambiarCfg, duracionS, textos: TEXTOS });
   const [avisoReinicio, avisarReinicio] = useAviso();
   const siguiente = useRef(0); // «Unirme al siguiente equipo» va rotando mientras la vista está abierta
   const cantidad = cantidadDe(cfg);
-  const subasta = esSubasta(cfg);
+  const subasta = esSubasta(id);
   const estado = usarAlmacen((e) => e);
   const registradas = useBailarinasActivas();
   // Con bailarinas, el equipo toma sus datos (los mismos que van al widget).
@@ -115,31 +114,17 @@ export function VistaActivacion() {
   return (
     <>
       <TarjetaWidget
-        id={ID}
+        id={id}
         titulo={subasta ? 'Subasta de canciones' : 'Barra de activación'}
         archivo="activacion.html"
         forma={subasta ? 'cuadrado' : 'horizontal'}
         // El reinicio y el reloj llegan a la vista previa sin recargarla.
         sinRecargar={['ro', 't']}
+        campos={subasta ? (
+          <Campo etiqueta="Título del tablero:" valor={cfg.tituloSubasta ?? TITULO_SUBASTA} maxLength={40} alCambiar={(v) => cambiarCfg((a) => { a.tituloSubasta = v; })} />
+        ) : undefined}
         personalizar={(
           <>
-            <div className="opciones-conteo">
-              <h3 className="subtitulo">Modo de juego</h3>
-              <Segmentado
-                etiqueta="Cómo se ve:"
-                opciones={MODOS}
-                valor={subasta ? 'subasta' : 'barra'}
-                alCambiar={(v) => cambiarCfg((a) => { a.modo = v; })}
-              />
-              {subasta ? (
-                <Campo etiqueta="Título del tablero:" valor={cfg.tituloSubasta ?? TITULO_SUBASTA} maxLength={40} alCambiar={(v) => cambiarCfg((a) => { a.tituloSubasta = v; })} />
-              ) : null}
-              <Nota className="sin-margen">
-                {subasta
-                  ? 'Subasta de canciones: cada equipo es una canción (ponle su nombre). El público puja con regalos (su activador, o escribiendo su nombre si unirse por el chat está encendido) y al acabarse el tiempo gana la que más monedas juntó: «¡Se baila!».'
-                  : 'Barra de activación: una barra repartida entre los equipos. Prueba la «Subasta de canciones»: las mismas reglas, con un tablero de subasta.'}
-              </Nota>
-            </div>
             <Casilla texto="Sonidos (alguien se une, cambia quién va ganando, final)" marcada={cfg.sonido} alCambiar={(v) => cambiarCfg((a) => { a.sonido = v; })} />
             <OpcionesConteo
               ajustes={cfg}
@@ -147,7 +132,7 @@ export function VistaActivacion() {
               palabras={equipos.map((e, i) => ({ equipo: `Equipo ${i + 1}`, lista: palabrasEquipo(i, e.nombre, e.miembros) }))}
             />
             {subasta ? null : <OpcionesFinal ajustes={cfg} cambiar={cambiarCfg} />}
-            <EditorEstilo id={ID} />
+            <EditorEstilo id={id} />
           </>
         )}
         pruebas={pruebas}

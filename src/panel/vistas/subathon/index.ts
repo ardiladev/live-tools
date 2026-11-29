@@ -1,5 +1,5 @@
-// Juegos → Retos del público → Subathon (#/subathon) y Subathon extensible (#/extensible).
-// Las dos salen de la misma fábrica (config.ts y VistaSubathon.tsx).
+// Juegos → Retos del público → Subathon (#/subathon), Subathon extensible (#/extensible) y Bomba de
+// tiempo (#/bomba). Las tres salen de la misma fábrica (config.ts y VistaSubathon.tsx).
 import { createElement } from 'react';
 import type { DefinicionVista } from '../tipos';
 import { VARIANTES, type IdSubathon } from './config';
@@ -12,3 +12,4 @@ function crearVista(id: IdSubathon): DefinicionVista {
 
 export const subathon = crearVista('subathon');
 export const extensible = crearVista('extensible');
+export const bomba = crearVista('bomba');
