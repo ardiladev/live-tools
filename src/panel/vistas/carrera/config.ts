@@ -4,6 +4,8 @@
 // Se registra en sincronizar AL CARGAR el módulo, para que los cambios en vivo funcionen con
 // o sin la vista abierta. config() y validar() son PURAS: solo leen el estado que reciben.
 // Las claves cortas del widget están en src/widgets/carrera/config.ts.
+// Desde el 2026-12-14 va siempre en MODO NÚMERO (panel/numeros.ts): cada integrante lleva el número
+// de su bailarina y el público se une escribiéndolo en el chat; el regalo ya no se manda.
 // (Port de las secciones 1 y 2 de legado/js/panel/vistas/carrera.js.)
 // =============================================================================
 
@@ -13,6 +15,8 @@ import type { RelojRonda } from '../../../tipos/reloj';
 import { MAX_INTEGRANTES, type ConfigCarrera } from '../../../widgets/carrera/config';
 import { claveFotos, completarParticipante } from '../../bailarinas';
 import { claveHoraFeliz } from '../../modulos';
+import { CLAVE_MODO_NUMERO, claveNumeros } from '../../numeros';
+import { preciosDelCatalogo } from '../bailarinas/config';
 import { ajustesDe } from '../../estado/almacen';
 import { registrar } from '../../estado/sincronizar';
 import { acotarDuracion, textoLimpio } from '../../piezas';
@@ -77,26 +81,33 @@ export const POR_DEFECTO: AjustesCarrera = {
 /** La duración de la ronda (segundos), acotada. */
 export const duracionDe = (a: AjustesCarrera): number => acotarDuracion(a.duracion, POR_DEFECTO.duracion);
 
+/** Las integrantes que juegan: las que son una bailarina activa (hasta MAX_INTEGRANTES), con sus datos. */
+export function integrantesEnJuego<T extends { bailarina?: string; nombre: string; giftId: string; regalo: string; valor: number; color: string }>(
+  estado: EstadoPanel, lista: readonly T[],
+) {
+  return lista.map((x) => completarParticipante(estado, x, x.bailarina ? [x.bailarina] : []))
+    .filter((j) => j.miembros.length)
+    .slice(0, MAX_INTEGRANTES);
+}
+
 /** La configuración del widget carrera.html. */
 export function configCarrera(estado: EstadoPanel): ConfigCarrera {
   const cfg = ajustesDe(estado, ID, POR_DEFECTO);
-  const catalogo = estado.regalos;
   return {
     ti: textoLimpio(cfg.titulo).slice(0, 30),
-    j: cfg.integrantes.slice(0, MAX_INTEGRANTES).map((integrante, i) => {
-      const j = completarParticipante(estado, integrante, integrante.bailarina ? [integrante.bailarina] : []);
+    // Con números, solo juegan las integrantes que son bailarinas registradas (las demás no tienen número).
+    j: integrantesEnJuego(estado, cfg.integrantes).map((j, i) => {
       return {
         i: j.id,
         n: textoLimpio(j.nombre).slice(0, MAX_NOMBRE) || `Integrante ${i + 1}`,
         c: j.color,
-        g: textoLimpio(j.giftId),
-        gn: textoLimpio(j.regalo),
-        v: Math.max(0, Number(j.valor) || 0),
         m: Math.max(1, Number(j.meta) || 1),
-        img: catalogo[textoLimpio(j.giftId)]?.imagen || '', // la imagen sale del Buscador de regalos
         ...claveFotos(j.fotos),
+        ...claveNumeros(estado, j.miembros.map((b) => b.id)),
       };
     }),
+    ...CLAVE_MODO_NUMERO,
+    pr: preciosDelCatalogo(estado),
     t: { ...cfg.reloj, d: duracionDe(cfg) },
     ro: cfg.ronda,
     sr: cfg.soloConReloj ? 1 : 0,

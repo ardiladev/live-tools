@@ -16,6 +16,9 @@
 //     escribe una palabra del equipo; con `fu` = 'mixto' o 'likes', suman los likes de quien ya
 //     está en un equipo. Quién está en cada equipo se guarda con los puntos ({ ro, p, per }).
 //     Con Hora feliz (`hf`), todo lo que suma vale x veces.
+//   - Modo número (`nm`, 2026-12-14, src/nucleo/numeros.ts): se une SOLO quien escribe en el chat el
+//     número de una bailarina del equipo (`nu`), con la ronda en curso; ningún regalo une a nadie
+//     y, desde ahí, cualquier regalo suyo le suma a su equipo (como con 'activador').
 // (Port de legado/js/widgets/batalla.js.)
 // =============================================================================
 
@@ -28,6 +31,7 @@ import { normalizarFinal, type Final } from '../../nucleo/final';
 import {
   enGracia, escribirGuardado, leerGuardado, prueba, relojCuenta, urlSegura,
 } from '../../nucleo/juego';
+import { equipoPorNumero, INVITACION_NUMERO, modoNumero, rondaEnCurso } from '../../nucleo/numeros';
 import { leerReloj } from '../../nucleo/reloj';
 import { sonar } from '../../nucleo/sonido';
 import type { EventoChat, EventoLike, EventoLive, EventoRegalo } from '../../tipos/eventos';
@@ -73,6 +77,8 @@ export interface EstadoBatalla {
   final: Final;
   /** El `w` del widget (para anotar el resultado de cada ronda). */
   widget: string;
+  /** Modo número: se unen escribiendo el número de una bailarina (se ve sobre su foto). */
+  modoNumero: boolean;
 }
 
 export interface MotorBatalla extends Observable<EstadoBatalla> {
@@ -104,9 +110,10 @@ export function crearMotorBatalla(): MotorBatalla {
     equipos: [normalizarEquipo(undefined, 0), normalizarEquipo(undefined, 1)],
     sonido: true, conReloj: false, reloj: { e: 'listo', d: 180 }, ronda: null, rondaVictorias: null,
     puntos: [0, 0], resultados: [], animarPuntos: false, pintadas: 0, sumas: [], golpes: [0, 0], estrenas: [0, 0],
-    invitacion: '', final: normalizarFinal(undefined), widget: '',
+    invitacion: '', final: normalizarFinal(undefined), widget: '', modoNumero: false,
   });
   let union: ModoUnion = 'regalo';
+  let numero = false; // modo número (`nm`)
   let conteo: Conteo = normalizarConteo(undefined);
   let horaFeliz: HoraFeliz | undefined;
   let precios: Record<string, unknown> = {};
@@ -161,12 +168,14 @@ export function crearMotorBatalla(): MotorBatalla {
     claveVictorias = `${CLAVE_VICTORIAS}${cfg.w || 'url'}`;
     const equipos: [EquipoBatalla, EquipoBatalla] = [normalizarEquipo(cfg.a, 0), normalizarEquipo(cfg.b, 1)];
     pintarColores(equipos);
-    union = cfg.un === 'activador' ? 'activador' : 'regalo';
+    numero = modoNumero(cfg);
+    union = cfg.un === 'activador' || numero ? 'activador' : 'regalo';
     conteo = normalizarConteo(cfg);
     horaFeliz = cfg.hf;
     precios = cfg.pr && typeof cfg.pr === 'object' ? cfg.pr : {};
     const [palabraA, palabraB] = equipos.map((x, i) => (x.palabras[0] || 'ab'[i] || '').toUpperCase());
-    const invitacion = conteo.fuente === 'likes' ? `Escribe ${palabraA} o ${palabraB} y dale tap tap`
+    const invitacion = numero ? INVITACION_NUMERO
+      : conteo.fuente === 'likes' ? `Escribe ${palabraA} o ${palabraB} y dale tap tap`
       : conteo.chat ? `Escribe ${palabraA} o ${palabraB} para unirte` : '';
     estado.fijar((e) => {
       // Ronda nueva (el panel pulsó "Reiniciar batalla" o "Nueva ronda"): los puntos vuelven a 0.
@@ -190,6 +199,7 @@ export function crearMotorBatalla(): MotorBatalla {
         invitacion,
         final: normalizarFinal(cfg),
         widget: String(cfg.w || ''),
+        modoNumero: numero,
       };
     });
   }
@@ -233,7 +243,8 @@ export function crearMotorBatalla(): MotorBatalla {
 
   function alRegalo(evento: EventoRegalo): void {
     const e = estado.obtener();
-    const i = e.equipos.findIndex((x) => x.giftId && x.giftId === String(evento.giftId ?? ''));
+    // En modo número, ningún regalo une a nadie ni es «del equipo»: solo cuenta a quién se unió.
+    const i = numero ? -1 : e.equipos.findIndex((x) => x.giftId && x.giftId === String(evento.giftId ?? ''));
     const clave = claveDe(evento);
 
     // Con activador (o si la persona ya se unió escribiendo), el regalo del equipo la une a él.
@@ -260,11 +271,16 @@ export function crearMotorBatalla(): MotorBatalla {
     sumar(lado, precio * Math.max(1, Number(evento.cantidad) || 1), equipos === e.equipos ? undefined : equipos);
   }
 
-  /** Unirse escribiendo una palabra del equipo (si el panel lo permite). */
+  /**
+   * Unirse escribiendo una palabra del equipo (si el panel lo permite) o, en modo número, el
+   * número de una de sus bailarinas (solo con la ronda en curso).
+   */
   function alChat(evento: EventoChat): void {
-    if (!conteo.chat) return;
     const e = estado.obtener();
-    const i = equipoPorChat(evento.texto, e.equipos.map((x) => x.palabras));
+    if (numero ? !(prueba || rondaEnCurso(e.reloj)) : !conteo.chat) return;
+    const i = numero
+      ? equipoPorNumero(evento.texto, e.equipos.map((x) => x.numeros))
+      : equipoPorChat(evento.texto, e.equipos.map((x) => x.palabras));
     const clave = claveDe(evento);
     if (i < 0 || personas.get(clave) === i) return;
     if (unirse(clave, i as 0 | 1)) guardarPuntos(e.ronda, e.puntos);

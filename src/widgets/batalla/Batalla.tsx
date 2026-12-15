@@ -11,12 +11,15 @@
 import { useEffect, useRef } from 'react';
 import { FinalJuego } from '../../componentes/FinalJuego';
 import { conFotos, Fotos } from '../../componentes/Fotos';
+import { conNumeros, Numeros } from '../../componentes/Numeros';
 import { PildoraEstado } from '../../componentes/PildoraEstado';
 import { useCifraAnimada } from '../../hooks/useCifraAnimada';
 import { useMotor } from '../../hooks/useMotor';
 import { useReiniciarAnimacion } from '../../hooks/useReiniciarAnimacion';
 import { useRondaReloj } from '../../hooks/useRondaReloj';
 import { useWidget } from '../../hooks/useWidget';
+import { prueba } from '../../nucleo/juego';
+import { numerosVisibles } from '../../nucleo/numeros';
 import { formatoReloj } from '../../nucleo/reloj';
 import type { EstadoReloj } from '../../tipos/reloj';
 import { contarVictorias, crearMotorBatalla, quienGana, type EstadoBatalla, type MotorBatalla } from './motor';
@@ -46,6 +49,7 @@ export function Batalla() {
   const visible = Math.min(100 - MARGEN_MIN, Math.max(MARGEN_MIN, parteA));
   const lider = quienGana(puntos);
   const terminada = conReloj && lectura.estado === 'fin';
+  const verNumeros = numerosVisibles(estado.modoNumero, lectura.estado, prueba);
   const diferencia = formato.format(Math.abs(puntos[0] - puntos[1]));
   const ventaja = terminada
     ? (lider === null ? 'Terminó en empate' : `¡Ganó ${equipos[lider].nombre} por ${diferencia}!`)
@@ -75,7 +79,7 @@ export function Batalla() {
 
         {/* Equipo A · barra · Equipo B */}
         <div className="batalla cristal" id="batalla">
-          <Equipo estado={estado} motor={motor} lado={0} gana={lider === 0} corona={terminada && lider === 0 && estado.final.corona} />
+          <Equipo estado={estado} motor={motor} lado={0} gana={lider === 0} corona={terminada && lider === 0 && estado.final.corona} verNumeros={verNumeros} />
           <div className="cuerda" id="cuerda">
             <div className="lado-a" id="lado-a" style={{ width: `${visible}%` }} />
             <div className="centro" aria-hidden="true" />
@@ -84,7 +88,7 @@ export function Batalla() {
             {/* El frente: la línea dorada donde se encuentran los dos equipos */}
             <div className="frente filo-oro" id="frente" style={{ left: `${visible}%` }} />
           </div>
-          <Equipo estado={estado} motor={motor} lado={1} gana={lider === 1} corona={terminada && lider === 1 && estado.final.corona} />
+          <Equipo estado={estado} motor={motor} lado={1} gana={lider === 1} corona={terminada && lider === 1 && estado.final.corona} verNumeros={verNumeros} />
         </div>
 
         {/* Quién va ganando y por cuánto */}
@@ -129,7 +133,11 @@ function Victorias({ estado, lado }: { estado: EstadoBatalla; lado: 0 | 1 }) {
 // 3. Un equipo: avatar (foto, imagen del regalo o inicial), nombre y puntos
 // -----------------------------------------------------------------------------
 
-function Equipo({ estado, motor, lado, gana, corona = false }: { estado: EstadoBatalla; motor: MotorBatalla; lado: 0 | 1; gana: boolean; corona?: boolean }) {
+function Equipo({ estado, motor, lado, gana, corona = false, verNumeros = false }: {
+  estado: EstadoBatalla; motor: MotorBatalla; lado: 0 | 1; gana: boolean; corona?: boolean;
+  /** Modo número con la ronda en curso: el número de sus bailarinas encima de la foto. */
+  verNumeros?: boolean;
+}) {
   const nodo = useRef<HTMLDivElement>(null);
   const e = estado.equipos[lado];
   const golpes = estado.golpes[lado];
@@ -140,15 +148,17 @@ function Equipo({ estado, motor, lado, gana, corona = false }: { estado: EstadoB
   const bailarinas = conFotos(e.fotos);
   const insignia = e.avatar || bailarinas ? e.imagen : '';
   const clases = ['equipo', lado === 1 && 'b', gana && 'gana', golpes > 0 && 'golpe'].filter(Boolean).join(' ');
+  const numero = verNumeros && !corona && conNumeros(e.numeros);
 
   return (
     <div className={clases} id={`equipo-${'ab'[lado]}`} ref={nodo}>
-      <div className={['avatar', bailarinas && 'con-fotos', corona && 'con-corona'].filter(Boolean).join(' ')}>
+      <div className={['avatar', bailarinas && 'con-fotos', corona && 'con-corona', numero && 'con-numero'].filter(Boolean).join(' ')}>
         <img className="foto" alt="" src={foto || undefined} hidden={!foto} />
         <span className="inicial" aria-hidden="true">{foto ? '' : e.nombre.charAt(0).toUpperCase()}</span>
         <Fotos ids={e.fotos} />
         <img className="insignia" alt="" src={insignia || undefined} hidden={!insignia} />
         {corona ? <span className="corona-final" aria-hidden="true">♛</span> : null}
+        {numero ? <Numeros numeros={e.numeros} /> : null}
       </div>
       <div className="datos">
         <div className="nombre">{e.nombre}</div>

@@ -6,6 +6,9 @@
 // juegos (con su reloj, para que el regalo del equipo deje de unir gente cuando el juego
 // termina), los precios del Buscador de regalos y las órdenes «pausa» (`ac`) y «LIVE nuevo»
 // (`ro`). Las fotos NO van aquí (ver src/nucleo/fotos.ts). Claves en src/widgets/registro/config.ts.
+// Desde el 2026-12-14 va en MODO NÚMERO (panel/numeros.ts): cada bailarina lleva su número del
+// sorteo (`nu`), y van los relojes de las competencias (`cp`) y la hora del sorteo (`so`). Los
+// equipos (`eq`) quedan solo para la Subasta de canciones, que sigue con su regalo.
 // =============================================================================
 
 import type { EstadoPanel } from '../../../tipos/panel';
@@ -13,10 +16,9 @@ import type { ConfigRegistro, EquipoConfigRegistro } from '../../../widgets/regi
 import { bailarinasActivas, bailarinasDe, ID_REGISTRO, POR_DEFECTO_REGISTRO } from '../../bailarinas';
 import { ajustesDe } from '../../estado/almacen';
 import { registrar } from '../../estado/sincronizar';
+import { COMPETENCIAS_CON_NUMERO, horaSorteo, numerosVigentes, relojDe } from '../../numeros';
 import { textoLimpio } from '../../piezas';
 import * as activacion from '../activacion/config';
-import * as batalla from '../batalla/config';
-import * as duelo from '../duelo/config';
 
 export const ID = ID_REGISTRO;
 
@@ -29,61 +31,44 @@ export function preciosDelCatalogo(estado: EstadoPanel): Record<string, number> 
   return precios;
 }
 
-/** Los equipos de varias bailarinas de los juegos (barra de activación, subasta, duelo y batalla). */
+/**
+ * Los equipos con bailarinas de la Subasta de canciones (la única que sigue uniendo con un regalo):
+ * quien envía el regalo de un equipo queda con sus bailarinas. Las demás competencias usan números.
+ */
 export function equiposDeVarias(estado: EstadoPanel): EquipoConfigRegistro[] {
   const lista: EquipoConfigRegistro[] = [];
-  const agregar = (e: { giftId: string; valor: number; bailarinas?: string[] }, t: EquipoConfigRegistro['t'], sr: number): void => {
+  if (!estado.widgets[activacion.ID_SUBASTA]) return lista; // la subasta, solo si se usa
+  const sub = ajustesDe(estado, activacion.ID_SUBASTA, activacion.POR_DEFECTO_SUBASTA);
+  const t = { ...sub.reloj, d: activacion.duracionDe(sub) };
+  for (const e of activacion.enJuego(sub)) {
     const miembros = bailarinasDe(estado, e.bailarinas);
     const g = textoLimpio(e.giftId);
-    if (miembros.length < 2 || !g) return;
-    lista.push({ g, v: Math.max(0, Number(e.valor) || 0), b: miembros.map((b) => b.id), t, sr });
-  };
-
-  for (const id of [activacion.ID, activacion.ID_SUBASTA] as const) {
-    if (id !== activacion.ID && !estado.widgets[id]) continue; // la subasta, solo si se usa
-    const act = ajustesDe(estado, id, activacion.POR_DEFECTO_DE[id]);
-    const tAct = { ...act.reloj, d: activacion.duracionDe(act) };
-    activacion.enJuego(act).forEach((e) => agregar(e, tAct, 1));
+    if (miembros.length && g) lista.push({ g, v: Math.max(0, Number(e.valor) || 0), b: miembros.map((b) => b.id), t, sr: 1 });
   }
-
-  const due = ajustesDe(estado, duelo.ID, duelo.POR_DEFECTO);
-  const tDue = { ...due.reloj, d: duelo.duracionDe(due) };
-  duelo.equiposDe(due).forEach((e) => agregar(e, tDue, 1));
-
-  const bat = ajustesDe(estado, batalla.ID, batalla.POR_DEFECTO);
-  const tBat = { ...bat.reloj, d: batalla.duracionDe(bat) };
-  bat.equipos.forEach((e) => agregar(e, tBat, bat.conReloj ? 1 : 0));
   return lista;
 }
 
 export function configRegistro(estado: EstadoPanel): ConfigRegistro {
   const cfg = ajustesDe(estado, ID, POR_DEFECTO_REGISTRO);
+  const numeros = numerosVigentes(estado);
   return {
     bl: bailarinasActivas(estado).map((b) => ({
       i: b.id, n: textoLimpio(b.nombre).slice(0, 40), g: textoLimpio(b.giftId), v: Math.max(0, Number(b.valor) || 0),
+      ...(numeros[b.id] ? { nu: numeros[b.id] } : {}),
     })),
     eq: equiposDeVarias(estado),
     pr: preciosDelCatalogo(estado),
     ac: cfg.anotando ? 1 : 0,
     ro: cfg.ronda,
+    nm: 1,
+    cp: COMPETENCIAS_CON_NUMERO.map((id) => relojDe(estado, id)),
+    so: horaSorteo(estado),
   };
 }
 
-/** Problemas del registro (no impiden enviarlo). */
-export function problemasRegistro(estado: EstadoPanel): string[] {
-  const lista: string[] = [];
-  const vistos = new Map<string, string>();
-  for (const b of bailarinasActivas(estado)) {
-    const id = textoLimpio(b.giftId);
-    if (!id) {
-      lista.push(`${b.nombre || 'Una bailarina'} no tiene regalo activador: nadie podrá activarla.`);
-      continue;
-    }
-    const otra = vistos.get(id);
-    if (otra) lista.push(`${otra} y ${b.nombre} tienen el mismo activador (${id}): solo funcionará el de ${otra}.`);
-    else vistos.set(id, b.nombre);
-  }
-  return lista;
+/** Problemas del registro (no impiden enviarlo). Con números, el activador ya no hace falta. */
+export function problemasRegistro(_estado: EstadoPanel): string[] {
+  return [];
 }
 
 registrar(ID, { config: configRegistro });

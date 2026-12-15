@@ -3,6 +3,8 @@
 //
 // Se registra en sincronizar AL CARGAR; config() es PURA. Nada bloquea el envío: si bloqueara,
 // el reinicio tampoco llegaría a OBS (los problemas se avisan en la vista).
+// Desde el 2026-12-14 va siempre en MODO NÚMERO (panel/numeros.ts) y con cronómetro: el público se
+// une escribiendo en el chat el número de una bailarina del equipo; el regalo del equipo ya no va.
 // (Port de las secciones 1 y 2 de legado/js/panel/vistas/batalla.js.)
 // =============================================================================
 
@@ -11,8 +13,9 @@ import type { RelojRonda } from '../../../tipos/reloj';
 import type { ConfigBatalla } from '../../../widgets/batalla/config';
 import { claveFotos, completarParticipante } from '../../bailarinas';
 import {
-  claveConteo, claveFinal, claveHoraFeliz, clavePalabras, palabrasEquipo, type AjustesConteo, type AjustesFinal,
+  claveConteo, claveFinal, claveHoraFeliz, type AjustesConteo, type AjustesFinal,
 } from '../../modulos';
+import { CLAVE_MODO_NUMERO, claveNumeros } from '../../numeros';
 import { idColaDe } from '../cola/compartido';
 import { ajustesDe } from '../../estado/almacen';
 import { registrar } from '../../estado/sincronizar';
@@ -79,27 +82,24 @@ export const urlValida = (texto: unknown): boolean => /^https?:\/\/\S+$/i.test(t
 
 export function configBatalla(estado: EstadoPanel): ConfigBatalla {
   const cfg = ajustesDe(estado, ID, POR_DEFECTO);
-  const catalogo = estado.regalos;
   const [a, b] = cfg.equipos.map((equipo, i) => {
     const e = completarParticipante(estado, equipo, equipo.bailarinas);
     return {
       n: textoLimpio(e.nombre).slice(0, MAX_NOMBRE) || `Equipo ${LETRAS[i] ?? ''}`,
-      g: textoLimpio(e.giftId),
-      v: Math.max(0, Number(e.valor) || 0),
       c: e.color,
       av: urlValida(e.avatar) ? textoLimpio(e.avatar) : '',
-      img: catalogo[textoLimpio(e.giftId)]?.imagen || '', // la imagen sale del Buscador de regalos
       ...claveFotos(e.fotos),
-      ...clavePalabras(cfg, palabrasEquipo(i, e.nombre, e.miembros)),
+      ...claveNumeros(estado, e.miembros.map((x) => x.id)),
     };
   });
-  const activador = cfg.union === 'activador';
   return {
     a, b, ro: cfg.ronda, s: cfg.sonido ? 1 : 0,
-    cr: cfg.conReloj ? 1 : 0, t: { ...cfg.reloj, d: duracionDe(cfg) }, rv: cfg.rondaVictorias,
+    // Con números siempre hay cronómetro: el público se une con la ronda en curso.
+    cr: 1, t: { ...cfg.reloj, d: duracionDe(cfg) }, rv: cfg.rondaVictorias,
+    ...CLAVE_MODO_NUMERO,
+    un: 'activador', pr: preciosDelCatalogo(estado),
     // Módulos (solo si se cambiaron: si no, la configuración queda como siempre).
-    ...(activador ? { un: 'activador', pr: preciosDelCatalogo(estado) } : {}),
-    ...claveConteo(cfg),
+    ...claveConteo({ ...cfg, chat: false }), // el chat ya es la forma de unirse (con el número)
     ...claveFinal(cfg, cfg.castigoACola ? idColaDe(estado) : ''),
   };
 }

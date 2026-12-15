@@ -14,12 +14,17 @@
 //   fu, lx, ch, hf = qué suma (regalos, regalos + tap tap o solo tap tap), likes por moneda, unirse
 //        escribiendo en el chat (cada equipo con sus palabras `k`) y Hora feliz: ver
 //        src/nucleo/conteo.ts. Sin ellas, como siempre.
+//   nm = 1: MODO NÚMERO (2026-12-14, ver src/nucleo/numeros.ts): el público se une SOLO escribiendo
+//        en el chat el número de una bailarina del equipo (`nu` de cada equipo), con la ronda en
+//        curso; el regalo del equipo ya no une ni suma por sí solo. Desde ahí, cualquier regalo
+//        suyo le suma a su equipo (como `un` = 'activador'). Se usa con cronómetro (`cr` = 1).
 //   co, cs, rc = al terminar: corona, ruleta de castigos y Cola de retos (ver src/nucleo/final.ts)
 // =============================================================================
 
 import { normalizarPalabras, type ConfigConteo } from '../../nucleo/conteo';
 import type { ConfigFinal } from '../../nucleo/final';
 import { normalizarFotos } from '../../nucleo/fotos';
+import { normalizarNumeros } from '../../nucleo/numeros';
 import { urlSegura } from '../../nucleo/juego';
 import type { RelojRonda } from '../../tipos/reloj';
 import type { ConfigBase } from '../../tipos/widgets';
@@ -33,6 +38,7 @@ export interface EquipoConfigBatalla {
   img?: string;
   f?: string[];
   k?: string[];
+  nu?: number[];
 }
 
 export type ModoUnion = 'regalo' | 'activador';
@@ -47,6 +53,7 @@ export interface ConfigBatalla extends ConfigBase, ConfigConteo, ConfigFinal {
   cr?: number;
   t?: RelojRonda;
   rv?: number;
+  nm?: number;
 }
 
 export const COLORES = ['#D4AF37', '#C9CDD4'] as const;
@@ -62,6 +69,8 @@ export interface EquipoBatalla {
   fotos: string[];
   /** Palabras para unirse escribiendo en el chat (ya limpias). */
   palabras: string[];
+  /** Modo número: los números de sus bailarinas ([] = nadie puede unirse). */
+  numeros: number[];
 }
 
 export function normalizarEquipo(e: EquipoConfigBatalla | undefined, i: number): EquipoBatalla {
@@ -74,5 +83,6 @@ export function normalizarEquipo(e: EquipoConfigBatalla | undefined, i: number):
     imagen: urlSegura(e?.img),
     fotos: normalizarFotos(e?.f),
     palabras: normalizarPalabras(e?.k),
+    numeros: normalizarNumeros(e?.nu),
   };
 }

@@ -7,6 +7,8 @@
 // (`ef`), si quien va perdiendo se ve atrapada durante todo el duelo (`am`) y los textos de los
 // carteles (`tp`, `tg`).
 // Nada bloquea el envío (si bloqueara, el reloj tampoco llegaría a OBS): los problemas se avisan.
+// Desde el 2026-12-14 va siempre en MODO NÚMERO (panel/numeros.ts): el público se une escribiendo en
+// el chat el número de la bailarina; el regalo activador ya no se manda.
 // =============================================================================
 
 import type { EstadoPanel } from '../../../tipos/panel';
@@ -14,8 +16,9 @@ import type { RelojRonda } from '../../../tipos/reloj';
 import { MAX_CARTEL, type ConfigDuelo, type EleccionEfecto } from '../../../widgets/duelo/config';
 import { claveFotos, completarParticipante } from '../../bailarinas';
 import {
-  claveConteo, claveFinal, claveHoraFeliz, clavePalabras, palabrasEquipo, type AjustesConteo, type AjustesFinal,
+  claveConteo, claveFinal, claveHoraFeliz, type AjustesConteo, type AjustesFinal,
 } from '../../modulos';
+import { CLAVE_MODO_NUMERO, claveNumeros } from '../../numeros';
 import { idColaDe } from '../cola/compartido';
 import { ajustesDe } from '../../estado/almacen';
 import { registrar } from '../../estado/sincronizar';
@@ -87,17 +90,13 @@ function preciosDelCatalogo(estado: EstadoPanel): Record<string, number> {
 
 export function configDuelo(estado: EstadoPanel): ConfigDuelo {
   const cfg = ajustesDe(estado, ID, POR_DEFECTO);
-  const catalogo = estado.regalos;
   const eq = equiposDe(cfg).map((equipo, i) => {
     const b = completarParticipante(estado, equipo, equipo.bailarinas);
     return {
       n: textoLimpio(b.nombre).slice(0, MAX_NOMBRE) || `Bailarina ${i + 1}`,
-      g: textoLimpio(b.giftId),
-      v: Math.max(0, Number(b.valor) || 0),
       c: b.color,
-      img: catalogo[textoLimpio(b.giftId)]?.imagen || '', // la imagen sale del Buscador de regalos
       ...claveFotos(b.fotos),
-      ...clavePalabras(cfg, palabrasEquipo(i, b.nombre, b.miembros)),
+      ...claveNumeros(estado, b.miembros.map((x) => x.id)),
     };
   });
   return {
@@ -110,7 +109,8 @@ export function configDuelo(estado: EstadoPanel): ConfigDuelo {
     am: cfg.enVivo ? 1 : 0,
     tp: textoLimpio(cfg.cartelPierde).slice(0, MAX_CARTEL),
     tg: textoLimpio(cfg.cartelGana).slice(0, MAX_CARTEL),
-    ...claveConteo(cfg), // módulos: solo si se cambiaron
+    ...CLAVE_MODO_NUMERO,
+    ...claveConteo({ ...cfg, chat: false }), // el chat ya es la forma de unirse (con el número)
     ...claveFinal(cfg, cfg.castigoACola ? idColaDe(estado) : ''),
   };
 }

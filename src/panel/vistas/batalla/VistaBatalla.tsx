@@ -4,25 +4,28 @@
 // Configura el widget batalla.html: dos equipos (nombre, regalo, monedas por regalo, color y foto
 // opcional), el cronómetro por rondas (Iniciar / Pausar / Nueva ronda), "Reiniciar batalla" y
 // "Reiniciar victorias". Las órdenes llegan a OBS al instante (sincronizar.subir).
+// Desde el 2026-12-14, siempre con cronómetro y con NÚMEROS: el público se une escribiendo en el chat
+// el número de una bailarina del equipo (se sortea al iniciar; panel/numeros.ts).
 // (Port de la sección 3 de legado/js/panel/vistas/batalla.js.)
 // =============================================================================
 
 import type { Draft } from 'immer';
-import { useRef } from 'react';
-import type { EventoRegalo } from '../../../tipos/eventos';
 import { OpcionesConteo } from '../../componentes/Modulos';
 import { OpcionesFinal } from '../../componentes/OpcionesFinal';
-import { conChat, fuenteDe, palabrasEquipo } from '../../modulos';
-import type { EventoChat, EventoLike } from '../../../tipos/eventos';
+import { fuenteDe } from '../../modulos';
+import type { EventoLike } from '../../../tipos/eventos';
 import { EditorEstilo } from '../../componentes/EditorEstilo';
-import { BotonesReloj, CampoDuracion, ListaRegalos, PanelReloj, useRelojDeRonda } from '../../componentes/piezasJuego';
+import { NumerosCompetencia } from '../../componentes/NumerosBailarinas';
+import { BotonesReloj, CampoDuracion, PanelReloj, useRelojDeRonda } from '../../componentes/piezasJuego';
 import { TarjetaWidget, type PruebaWidget } from '../../componentes/TarjetaWidget';
 import { Aviso, Campo, Casilla, Nota, Tarjeta, useAviso } from '../../componentes/ui';
-import { asignarBailarina, bailarinasDe, completarParticipante, problemasEquipo, type Bailarina } from '../../bailarinas';
+import { asignarBailarina, bailarinasDe, completarParticipante, type Bailarina } from '../../bailarinas';
 import { MiembrosEquipo, SelectorBailarinas, useBailarinasActivas } from '../../componentes/Bailarinas';
-import { nombreRegalo, obtener, useAjustesWidget, usarAlmacen } from '../../estado/almacen';
+import { useAjustesWidget, usarAlmacen } from '../../estado/almacen';
+import { numerosVigentes, problemasNumeros } from '../../numeros';
+import { escribirNumero, regaloSuelto } from '../../pruebasNumero';
 import { TEXTOS_RELOJ, textoLimpio, type TextosReloj } from '../../piezas';
-import { duracionDe, ID, LETRAS, MAX_NOMBRE, POR_DEFECTO, problemas, type AjustesBatalla, type EquipoAjustes } from './config';
+import { duracionDe, ID, LETRAS, MAX_NOMBRE, POR_DEFECTO, urlValida, type AjustesBatalla, type EquipoAjustes } from './config';
 
 const TEXTOS: TextosReloj = {
   ...TEXTOS_RELOJ,
@@ -37,36 +40,24 @@ export function VistaBatalla() {
   const [avisoReinicio, avisarReinicio] = useAviso();
   const duracionS = duracionDe(cfg);
   const reloj = useRelojDeRonda({ id: ID, ajustes: cfg, cambiarAjustes: cambiarCfg, duracionS, textos: TEXTOS });
-  const sinReloj = !cfg.conReloj;
+  const sinReloj = false; // con números siempre hay cronómetro (el público se une con la ronda en curso)
   const panel = usarAlmacen((e) => e);
   const registradas = useBailarinasActivas();
   // Con bailarinas, el equipo toma sus datos (los mismos que van al widget).
   const equipos = cfg.equipos.map((e) => completarParticipante(panel, e, e.bailarinas));
-  const avisosBailarinas = equipos.flatMap((e, i) => problemasEquipo(panel, `el equipo ${LETRAS[i]}`, e.giftId, e.bailarinas));
-
-  // Prueba: un regalo para un equipo, con su precio configurado.
-  const regaloDePrueba = (i: number, cantidad: number) => (nombre: string): EventoRegalo => {
-    const e = equipos[i];
-    return {
-      tipo: 'regalo', usuario: nombre, giftId: textoLimpio(e?.giftId), nombre: textoLimpio(e?.regalo),
-      cantidad, diamantes: Math.max(1, Number(e?.valor) || 1), imagen: '',
-    };
-  };
-  const siguienteChat = useRef(0);
-  const pruebas: PruebaWidget[] = [
-    { texto: 'Regalo al equipo A', evento: regaloDePrueba(0, 1) },
-    { texto: 'Regalo al equipo B', evento: regaloDePrueba(1, 1) },
-    { texto: 'Combo ×10 al A', evento: regaloDePrueba(0, 10) },
-    { texto: 'Combo ×10 al B', evento: regaloDePrueba(1, 10) },
+  const numeros = numerosVigentes(panel);
+  const avisos = [
+    ...problemasNumeros(equipos.map((e, i) => ({ ...e, nombre: `El equipo ${LETRAS[i]}` }))),
+    ...cfg.equipos.map((e, i) => (textoLimpio(e.avatar) && !urlValida(e.avatar) ? `La foto del equipo ${LETRAS[i]} tiene que ser una dirección que empiece con https://.` : '')).filter(Boolean),
   ];
 
-  // Pruebas de los módulos (solo si están encendidos): unirse por el chat y tap tap.
-  if (conChat(cfg)) {
-    pruebas.push({
-      texto: 'Escribir en el chat (unirme)',
-      evento: (nombre): EventoChat => ({ tipo: 'chat', usuario: nombre, texto: palabrasEquipo(siguienteChat.current % equipos.length, equipos[siguienteChat.current++ % equipos.length]?.nombre ?? '')[0] ?? 'A' }),
-    });
-  }
+  // Pruebas: escribir el número de una bailarina de cada equipo y regalos de quien ya se unió.
+  const pruebas: PruebaWidget[] = [
+    { texto: 'Escribir un número del equipo A', evento: escribirNumero(() => equipos[0]?.miembros[0]?.id, numeros) },
+    { texto: 'Escribir un número del equipo B', evento: escribirNumero(() => equipos[1]?.miembros[0]?.id, numeros) },
+    { texto: 'Mi regalo de 25', evento: regaloSuelto(1, 25) },
+    { texto: 'Mi combo ×10 rosas', evento: regaloSuelto(10, 1) },
+  ];
   if (fuenteDe(cfg) !== 'regalos') {
     pruebas.push({ texto: 'Tap tap ×50', evento: (nombre): EventoLike => ({ tipo: 'like', usuario: nombre, cantidad: 50, total: 0, propios: 50 }) });
   }
@@ -99,19 +90,14 @@ export function VistaBatalla() {
         sinRecargar={['ro', 't', 'rv']}
         personalizar={(
           <>
-            <Casilla
-              texto="Con cronómetro: los regalos solo cuentan con el reloj en marcha, y cada ronda da una victoria"
-              marcada={cfg.conReloj}
-              alCambiar={(v) => cambiarCfg((a) => { a.conReloj = v; })}
-            />
             <Casilla texto="Sonido cuando cambia quién va ganando" marcada={cfg.sonido} alCambiar={(v) => cambiarCfg((a) => { a.sonido = v; })} />
             <OpcionesConteo
               ajustes={cfg}
               cambiar={cambiarCfg}
-              palabras={equipos.map((e, i) => ({ equipo: `Equipo ${LETRAS[i]}`, lista: palabrasEquipo(i, e.nombre, e.miembros) }))}
-              union={{ valor: cfg.union === 'activador' ? 'activador' : 'regalo', alCambiar: (v) => cambiarCfg((a) => { a.union = v; }) }}
+              palabras={[]}
+              numero
             />
-            <OpcionesFinal ajustes={cfg} cambiar={cambiarCfg} nota="En la batalla, solo con cronómetro (sin reloj no hay final)." />
+            <OpcionesFinal ajustes={cfg} cambiar={cambiarCfg} />
             <EditorEstilo id={ID} />
           </>
         )}
@@ -132,9 +118,13 @@ export function VistaBatalla() {
           oculto={sinReloj}
           alCambiar={(v) => cambiarCfg((a) => { a.duracion = v; })}
         />
+        <NumerosCompetencia id={ID} ids={equipos.flatMap((e) => e.miembros.map((b) => b.id))} />
         <Aviso aviso={avisoReinicio} />
-        <div className="aviso error" role="status">{[...problemas(equipos), ...avisosBailarinas].join(' ')}</div>
+        <div className="aviso error" role="status">{avisos.join(' ')}</div>
         <p className="nota" hidden={sinReloj}>
+          Cómo se juega: el público escribe en el chat el número de una bailarina (se ve encima de su foto mientras la ronda está en{' '}
+          curso) y se une a su equipo; desde ahí CUALQUIER regalo suyo le suma. Si escribe el número de una del otro equipo, se cambia.{' '}
+          Al terminar el tiempo, en la ronda siguiente hay que volver a escribirlo.{' '}
           Iniciar, pausar y reiniciar llegan a OBS en uno o dos segundos. Con el reloj detenido, los regalos no suman.{' '}
           Cuando el reloj llega a 0, el equipo con más monedas gana la ronda: el widget le suma una victoria y, con 2 o más seguidas,{' '}
           muestra su racha (un empate no suma ni corta la racha). «Nueva ronda» pone los puntos en 0 y conserva las victorias.{' '}
@@ -149,26 +139,27 @@ export function VistaBatalla() {
         columnas={['Equipo A', 'Equipo B']}
         columnaDe={(id) => cfg.equipos.findIndex((e) => e.bailarinas?.includes(id))}
         alElegir={(id, columna) => cambiarCfg((a) => { asignarBailarina(a.equipos, id, columna, registradas); })}
-        nota="Marca a cada bailarina en su equipo: con una sola, el equipo toma su nombre, color, regalo y foto. Si batallan por equipos (varias en cada uno), cada equipo usa su propio regalo y lo que le regalen se reparte entre sus bailarinas en partes iguales en el registro."
+        numeros={numeros}
+        nota="Marca a cada bailarina en su equipo: con una sola, el equipo toma su nombre, color y foto. Si batallan por equipos (varias en cada uno), el público se une escribiendo el número de cualquiera de ellas."
       />
 
       {[0, 1].map((i) => {
         const e = cfg.equipos[i] ?? POR_DEFECTO.equipos[0] as EquipoAjustes;
-        return <TarjetaEquipo key={i} i={i} e={e} miembros={bailarinasDe(panel, e.bailarinas)} cambiarCfg={cambiarCfg} />;
+        return <TarjetaEquipo key={i} i={i} e={e} miembros={bailarinasDe(panel, e.bailarinas)} numeros={numeros} cambiarCfg={cambiarCfg} />;
       })}
-      <ListaRegalos id="regalos-batalla" />
 
       <Nota>
         Cada regalo suma monedas × cantidad, y la barra muestra qué parte del total lleva cada equipo. TikTok no siempre manda el precio:{' '}
-        entonces vale lo que pongas en «Monedas por regalo». Busca los IDs en el{' '}
-        <a href="#/regalos">Buscador de regalos</a>
-        . Tamaño recomendado de la fuente en OBS: 1600 × 300, arriba de la escena.
+        entonces vale el del <a href="#/regalos">Buscador de regalos</a> (si no está ahí, 1).{' '}
+        Tamaño recomendado de la fuente en OBS: 1600 × 300, arriba de la escena.
       </Nota>
     </>
   );
 }
 
-function TarjetaEquipo({ i, e, miembros, cambiarCfg }: { i: number; e: EquipoAjustes; miembros: Bailarina[]; cambiarCfg: CambiarBatalla }) {
+function TarjetaEquipo({ i, e, miembros, numeros, cambiarCfg }: {
+  i: number; e: EquipoAjustes; miembros: Bailarina[]; numeros: Record<string, number>; cambiarCfg: CambiarBatalla;
+}) {
   const cambiarEste = (receta: (x: Draft<EquipoAjustes>) => void): void =>
     cambiarCfg((a) => { const x = a.equipos[i]; if (x) receta(x); });
 
@@ -176,41 +167,24 @@ function TarjetaEquipo({ i, e, miembros, cambiarCfg }: { i: number; e: EquipoAju
   if (miembros.length === 1) {
     return (
       <Tarjeta titulo={`Equipo ${LETRAS[i]} (${i ? 'derecha' : 'izquierda'})`}>
-        <MiembrosEquipo miembros={miembros} />
+        <MiembrosEquipo miembros={miembros} numeros={numeros} />
       </Tarjeta>
     );
   }
 
   return (
     <Tarjeta titulo={`Equipo ${LETRAS[i]} (${i ? 'derecha' : 'izquierda'})`}>
-      <MiembrosEquipo miembros={miembros} />
+      <MiembrosEquipo miembros={miembros} numeros={numeros} />
       <div className="campos">
         <Campo etiqueta="Nombre:" valor={e.nombre} maxLength={MAX_NOMBRE} alCambiar={(v) => cambiarEste((x) => { x.nombre = v; })} />
-        <Campo
-          etiqueta="ID del regalo:"
-          valor={e.giftId}
-          inputMode="numeric"
-          placeholder="ID"
-          list="regalos-batalla"
-          alCambiar={(v) => {
-            // Al escribir o elegir un ID del catálogo, se completan su nombre y su precio.
-            const giftId = v.trim();
-            const delCatalogo = obtener().regalos[giftId];
-            cambiarEste((x) => {
-              x.giftId = giftId;
-              x.regalo = delCatalogo ? nombreRegalo(delCatalogo) : '';
-              if (delCatalogo?.diamantes) x.valor = delCatalogo.diamantes;
-            });
-          }}
-        />
-        <Campo etiqueta="Monedas por regalo:" tipo="number" valor={e.valor} min={0} step={1} alCambiar={(v) => cambiarEste((x) => { x.valor = v; })} />
         <Campo etiqueta="Color:" tipo="color" valor={e.color} alCambiar={(v) => cambiarEste((x) => { x.color = v; })} />
       </div>
-      <p className="nota sin-margen">{e.regalo ? `Regalo: ${e.regalo}` : ''}</p>
       <div className="campos separado-arriba">
         <Campo etiqueta="Foto (URL, opcional):" valor={e.avatar} placeholder="https://…" alCambiar={(v) => cambiarEste((x) => { x.avatar = v.trim(); })} />
       </div>
-      <Nota>Sin foto, se muestra la imagen del regalo (si está en el Buscador de regalos) o la inicial del nombre.</Nota>
+      <Nota>
+        {miembros.length ? 'Si sus bailarinas tienen foto, se ven sus fotos (esta URL solo se usa si no tienen).' : 'Marca arriba a sus bailarinas: sin ellas, el equipo no tiene número y nadie se puede unir.'}
+      </Nota>
     </Tarjeta>
   );
 }

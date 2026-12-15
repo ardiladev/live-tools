@@ -10,9 +10,14 @@
 //   t  = reloj { e, d, fin, r } (ver src/nucleo/reloj.ts) · ro = ronda (al cambiar, puntos a 0)
 //   sr = solo cuenta con el reloj en marcha (1/0) · s = sonido (1/0)
 //   est = estilo visual (lo aplica useWidget)
+//   nm = 1: MODO NÚMERO (2026-12-14, ver src/nucleo/numeros.ts): cada integrante lleva el número de
+//        su bailarina (`nu`); quien lo escribe en el chat con la ronda en curso queda con ella y
+//        CUALQUIER regalo suyo le suma (el regalo del integrante ya no cuenta por sí solo).
+//        pr = precios del Buscador { giftId: monedas }, para los regalos que llegan sin precio.
 // =============================================================================
 
 import { normalizarFotos } from '../../nucleo/fotos';
+import { normalizarNumeros } from '../../nucleo/numeros';
 import { normalizarTexto } from '../../nucleo/juego';
 import type { RelojRonda } from '../../tipos/reloj';
 import type { ConfigBase } from '../../tipos/widgets';
@@ -30,6 +35,7 @@ export interface IntegranteConfigCarrera {
   m?: number;
   img?: string;
   f?: string[];
+  nu?: number[];
 }
 
 export interface ConfigCarrera extends ConfigBase {
@@ -39,6 +45,8 @@ export interface ConfigCarrera extends ConfigBase {
   ro?: number;
   sr?: number;
   s?: number;
+  nm?: number;
+  pr?: Record<string, number>;
 }
 
 /** Un integrante ya normalizado (lo que usa el motor). */
@@ -55,6 +63,8 @@ export interface IntegranteCarrera {
   imagen: string;
   /** Ids de las fotos de su bailarina ([] = sin foto: se ve la imagen del regalo). */
   fotos: string[];
+  /** Modo número: el número de su bailarina ([] = nadie puede unirse a este integrante). */
+  numeros: number[];
 }
 
 export function normalizarIntegrante(j: IntegranteConfigCarrera | undefined, i: number): IntegranteCarrera {
@@ -68,5 +78,6 @@ export function normalizarIntegrante(j: IntegranteConfigCarrera | undefined, i: 
     meta: Math.max(1, Number(j?.m) || 1000),
     imagen: String(j?.img || ''),
     fotos: normalizarFotos(j?.f),
+    numeros: normalizarNumeros(j?.nu),
   };
 }

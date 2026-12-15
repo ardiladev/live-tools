@@ -8,7 +8,7 @@ import { VistaActivacion } from './VistaActivacion';
 export const activacion: DefinicionVista = {
   id: 'activacion',
   titulo: 'Barra de activación',
-  descripcion: 'Una sola barra repartida entre 2 a 4 equipos, cada uno con su regalo activador: quien lo envía se une a ese equipo y desde ahí todos sus regalos le suman. Cada cuadrante crece con el porcentaje de monedas de su equipo; gana el que tenga más cuando se acaba el tiempo.',
+  descripcion: 'Una sola barra repartida entre 2 a 4 equipos de bailarinas: quien escribe en el chat el número de una se une a su equipo y desde ahí todos sus regalos le suman. Cada cuadrante crece con el porcentaje de monedas de su equipo; gana el que tenga más cuando se acaba el tiempo.',
   Componente: () => createElement(VistaActivacion, { id: 'activacion' }),
 };
 

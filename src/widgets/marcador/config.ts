@@ -21,9 +21,14 @@
 //        fila con su tiempo guardado y, cuando se apaga la encendida, sale la siguiente de la fila
 //        (sin `ut`, todas a la vez, como siempre)
 //   oi = opacidad de las inactivas (0.1 a 1; sin `oi` = 0.45) · gi = 0: las inactivas sin gris
+//   nm = 1: MODO NÚMERO (2026-12-14, ver src/nucleo/numeros.ts): cada integrante lleva el número de
+//        su bailarina (`nu`); quien lo escribe en el chat con la ronda en curso queda con ella y
+//        CUALQUIER regalo suyo la enciende y le suma (como `cq`, pero sin activador: el regalo de
+//        la integrante ya no une a nadie). Se olvida con la ronda nueva.
 // =============================================================================
 
 import { normalizarFotos } from '../../nucleo/fotos';
+import { normalizarNumeros } from '../../nucleo/numeros';
 import { normalizarTexto } from '../../nucleo/juego';
 import type { RelojRonda } from '../../tipos/reloj';
 import type { ConfigBase } from '../../tipos/widgets';
@@ -39,6 +44,7 @@ export interface IntegranteConfigMarcador {
   v?: number;
   img?: string;
   f?: string[];
+  nu?: number[];
 }
 
 export interface ConfigMarcador extends ConfigBase {
@@ -56,6 +62,7 @@ export interface ConfigMarcador extends ConfigBase {
   ut?: number;
   oi?: number;
   gi?: number;
+  nm?: number;
 }
 
 export const OPACIDAD_INACTIVA = 0.45;
@@ -93,6 +100,8 @@ export interface IntegranteMarcador {
   imagen: string;
   /** Ids de las fotos de su bailarina ([] = sin foto: se ve la imagen del regalo). */
   fotos: string[];
+  /** Modo número: el número de su bailarina ([] = nadie puede unirse a esta integrante). */
+  numeros: number[];
 }
 
 export function normalizarIntegrante(j: IntegranteConfigMarcador | undefined, i: number): IntegranteMarcador {
@@ -105,5 +114,6 @@ export function normalizarIntegrante(j: IntegranteConfigMarcador | undefined, i:
     valor: Math.max(0, Number(j?.v) || 0),
     imagen: String(j?.img || ''),
     fotos: normalizarFotos(j?.f),
+    numeros: normalizarNumeros(j?.nu),
   };
 }

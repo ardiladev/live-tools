@@ -25,15 +25,20 @@
 //     regalos) y ella entra a la fila en el orden en que le llegó el primero. La encendida puede
 //     seguir sumando tiempo; cuando se apaga, sale la primera de la fila con todo su tiempo (sin
 //     huecos: empieza donde terminó la anterior). Fila y tiempos se guardan ({ …, c, e }).
+//   - Modo número (`nm`, 2026-12-14, src/nucleo/numeros.ts): el regalo de una integrante ya no une
+//     a nadie. Quien escribe en el chat el número de su bailarina (`nu`), con la ronda en curso,
+//     queda con ella (en `seguidores`) y desde ahí CUALQUIER regalo suyo le suma puntos y tiempo,
+//     solo con la ronda en curso (con el tiempo terminado, nadie sigue con nadie).
 // (Port de legado/js/widgets/marcador.js.)
 // =============================================================================
 
 import { crearEstadoObservable, type Observable } from '../../hooks/useMotor';
 import { multiplicador, type HoraFeliz } from '../../nucleo/conteo';
+import { equipoPorNumero, modoNumero, rondaEnCurso } from '../../nucleo/numeros';
 import { buscarPorRegalo, enGracia, escribirGuardado, leerGuardado, prueba, relojCuenta } from '../../nucleo/juego';
 import { leerReloj } from '../../nucleo/reloj';
 import { sonar } from '../../nucleo/sonido';
-import type { EventoLive, EventoRegalo } from '../../tipos/eventos';
+import type { EventoChat, EventoLive, EventoRegalo } from '../../tipos/eventos';
 import type { LecturaReloj, RelojRonda } from '../../tipos/reloj';
 import {
   MAX_INTEGRANTES, MAX_SEGUNDOS_ACTIVA, normalizarIntegrante, opacidadInactiva, segundosActiva, segundosPorMoneda, type ConfigMarcador,
@@ -84,6 +89,8 @@ export interface EstadoMarcador {
   pintadas: number;
   /** id → cuántas veces sumó (reinicia la animación "golpe"). */
   golpes: Record<string, number>;
+  /** Modo número: se unen escribiendo el número de una bailarina (se ve sobre su foto). */
+  modoNumero: boolean;
 }
 
 export interface MotorMarcador extends Observable<EstadoMarcador> {
@@ -98,7 +105,7 @@ export function crearMotorMarcador(): MotorMarcador {
   const estado = crearEstadoObservable<EstadoMarcador>({
     titulo: '', integrantes: [], reloj: { e: 'listo', d: 300 }, soloConReloj: false, sonido: true,
     segundosActiva: 0, segundosPorMoneda: 0, mostrarPuntos: true, ronda: null, puntos: {}, activas: {}, largos: {}, seguidores: {}, cualquierRegalo: false, imagenesAprendidas: {}, animarPuntos: false, pintadas: 0, golpes: {},
-    unaALaVez: false, fila: [], espera: {}, opacidadInactiva: 0.45, inactivasGris: true,
+    unaALaVez: false, fila: [], espera: {}, opacidadInactiva: 0.45, inactivasGris: true, modoNumero: false,
   });
   let claveGuardado = '';
   let estadoAnterior: LecturaReloj['estado'] | null = null;
@@ -126,7 +133,10 @@ export function crearMotorMarcador(): MotorMarcador {
 
   /** Guarda puntos y activaciones (estas solo en el modo activador y solo las que siguen vigentes). */
   function guardar(e: Pick<EstadoMarcador, 'ronda' | 'puntos' | 'activas' | 'seguidores' | 'segundosActiva' | 'segundosPorMoneda' | 'fila' | 'espera'>): void {
-    if (!e.segundosActiva && !e.segundosPorMoneda) { escribirGuardado(claveGuardado, { ro: e.ronda, p: e.puntos }); return; }
+    if (!e.segundosActiva && !e.segundosPorMoneda) {
+      escribirGuardado(claveGuardado, Object.keys(e.seguidores).length ? { ro: e.ronda, p: e.puntos, s: e.seguidores } : { ro: e.ronda, p: e.puntos });
+      return;
+    }
     const ahora = Date.now();
     const a = Object.fromEntries(Object.entries(e.activas).filter(([, fin]) => fin > ahora));
     escribirGuardado(claveGuardado, {
@@ -189,6 +199,7 @@ export function crearMotorMarcador(): MotorMarcador {
         unaALaVez: cfg.ut === 1,
         opacidadInactiva: opacidadInactiva(cfg),
         inactivasGris: cfg.gi !== 0,
+        modoNumero: modoNumero(cfg),
         titulo: String(cfg.ti || ''),
         ronda: rondaNueva ? nuevaRonda : e.ronda,
         ...(rondaNueva ? restaurar(nuevaRonda) : { puntos: e.puntos, activas: e.activas, largos: e.largos, seguidores: e.seguidores, fila: e.fila, espera: e.espera }),
@@ -204,6 +215,8 @@ export function crearMotorMarcador(): MotorMarcador {
    *  siempre; con `sr`, solo con el reloj en marcha (la vista previa no exige `sr`). */
   function cuentaAhora(e: EstadoMarcador, ahora: number = Date.now()): boolean {
     if (leerReloj(e.reloj, ahora).estado === 'fin' && !enGracia(e.reloj, ahora)) return false;
+    // En modo número solo hay gente unida con la ronda en curso (y la gracia del final).
+    if (e.modoNumero && !prueba) return relojCuenta(e.reloj, ahora) || (!e.soloConReloj && rondaEnCurso(e.reloj, ahora));
     return prueba || !e.soloConReloj || relojCuenta(e.reloj, ahora);
   }
 
@@ -223,7 +236,8 @@ export function crearMotorMarcador(): MotorMarcador {
 
   /** Con `cq`: la integrante que esta persona activó por última vez (si sigue en la lista). */
   function suIntegrante(e: EstadoMarcador, persona: string): IntegranteMarcador | undefined {
-    if (!e.cualquierRegalo || !(e.segundosActiva || e.segundosPorMoneda) || !persona) return undefined;
+    if (!persona) return undefined;
+    if (!e.modoNumero && (!e.cualquierRegalo || !(e.segundosActiva || e.segundosPorMoneda))) return undefined;
     const id = e.seguidores[persona];
     return id ? e.integrantes.find((x) => x.id === id) : undefined;
   }
@@ -231,7 +245,8 @@ export function crearMotorMarcador(): MotorMarcador {
   function alRegalo(evento: EventoRegalo): void {
     const e = avanzar(estado.obtener());
     const persona = personaDe(evento);
-    const propia = buscarPorRegalo(e.integrantes, evento); // el regalo es el activador de una
+    // El regalo es el activador de una (en modo número ningún regalo lo es: solo el número escrito).
+    const propia = e.modoNumero ? undefined : buscarPorRegalo(e.integrantes, evento);
     const j = propia || suIntegrante(e, persona);
     if (!j || !cuentaAhora(e)) return;
 
@@ -280,12 +295,29 @@ export function crearMotorMarcador(): MotorMarcador {
     });
   }
 
+  /** Modo número: quien escribe el número de una bailarina (con la ronda en curso) queda con ella. */
+  function alChat(evento: EventoChat): void {
+    const e = estado.obtener();
+    if (!e.modoNumero || !(prueba || rondaEnCurso(e.reloj))) return;
+    const persona = String(evento.uid || evento.usuario || '');
+    const j = e.integrantes[equipoPorNumero(evento.texto, e.integrantes.map((x) => x.numeros))];
+    if (!persona || !j || e.seguidores[persona] === j.id) return;
+    const seguidores = { ...e.seguidores };
+    delete seguidores[persona]; // al final: es la más reciente
+    seguidores[persona] = j.id;
+    const personas = Object.keys(seguidores);
+    if (personas.length > MAX_SEGUIDORES) for (const vieja of personas.slice(0, personas.length - MAX_SEGUIDORES)) delete seguidores[vieja];
+    guardar({ ...e, seguidores });
+    estado.fijar({ ...e, seguidores });
+  }
+
   return {
     obtener: estado.obtener,
     suscribir: estado.suscribir,
     aplicarConfig,
     alEvento(evento) {
       if (evento.tipo === 'regalo') alRegalo(evento);
+      else if (evento.tipo === 'chat') alChat(evento);
     },
     alTic() {
       const e = estado.obtener();

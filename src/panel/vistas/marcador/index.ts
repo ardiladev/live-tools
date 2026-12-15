@@ -6,6 +6,6 @@ import { VistaMarcador } from './VistaMarcador';
 export const marcador: DefinicionVista = {
   id: 'marcador',
   titulo: 'Activador',
-  descripcion: 'Cada integrante tiene su regalo: cuando alguien lo envía, ella se enciende los segundos que elijas y luego se apaga sola. Su puntaje se puede mostrar u ocultar; con un reloj arriba.',
+  descripcion: 'Cada bailarina tiene su número: quien lo escribe en el chat queda con ella, y cada regalo suyo la enciende los segundos que elijas; luego se apaga sola. Su puntaje se puede mostrar u ocultar; con un reloj arriba.',
   Componente: VistaMarcador,
 };

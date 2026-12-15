@@ -58,10 +58,12 @@ export interface PropsSelector {
   aviso?: ReactNode;
   /** Título de la tarjeta (por defecto, «Bailarinas en juego»). */
   titulo?: string;
+  /** Competencias con números (panel/numeros.ts): debajo del nombre va su número, no su activador. */
+  numeros?: Record<string, number>;
 }
 
 /** La tarjeta para elegir con una palomita quién juega (y en qué equipo). */
-export function SelectorBailarinas({ columnas, columnaDe, alElegir, nota, aviso, titulo = 'Bailarinas en juego' }: PropsSelector) {
+export function SelectorBailarinas({ columnas, columnaDe, alElegir, nota, aviso, titulo = 'Bailarinas en juego', numeros }: PropsSelector) {
   const bailarinas = useBailarinasActivas();
   if (!bailarinas.length) return null;
 
@@ -85,7 +87,7 @@ export function SelectorBailarinas({ columnas, columnaDe, alElegir, nota, aviso,
                       <FotoBailarina b={b} />
                       <span>
                         <strong>{b.nombre}</strong>
-                        <small>{b.giftId ? `Activador: ${b.regalo || b.giftId}` : 'Sin regalo activador'}</small>
+                        <small>{numeros ? `Número ${numeros[b.id] ?? '—'}` : b.giftId ? `Activador: ${b.regalo || b.giftId}` : 'Sin regalo activador'}</small>
                       </span>
                     </span>
                   </td>
@@ -116,8 +118,11 @@ export function SelectorBailarinas({ columnas, columnaDe, alElegir, nota, aviso,
 }
 
 
-/** Quién está en un equipo: con una, sus datos (se editan en Bailarinas); con varias, sus fotos. */
-export function MiembrosEquipo({ miembros }: { miembros: readonly Bailarina[] }) {
+/**
+ * Quién está en un equipo: con una, sus datos (se editan en Bailarinas); con varias, sus fotos.
+ * `numeros`: competencias con números (se muestra el número de cada una, no su activador).
+ */
+export function MiembrosEquipo({ miembros, numeros }: { miembros: readonly Bailarina[]; numeros?: Record<string, number> }) {
   const [unica] = miembros;
   if (!miembros.length) return null;
   if (miembros.length === 1 && unica) {
@@ -126,7 +131,10 @@ export function MiembrosEquipo({ miembros }: { miembros: readonly Bailarina[] })
         <FotoBailarina b={unica} grande />
         <span>
           <strong>{unica.nombre}</strong>
-          <small>{unica.giftId ? `Activador: ${unica.regalo ? `${unica.regalo} · ` : ''}ID ${unica.giftId} · ${unica.valor} monedas` : 'Sin regalo activador'}</small>
+          <small>
+            {numeros ? `Número ${numeros[unica.id] ?? '—'}: el público lo escribe en el chat para unirse`
+              : unica.giftId ? `Activador: ${unica.regalo ? `${unica.regalo} · ` : ''}ID ${unica.giftId} · ${unica.valor} monedas` : 'Sin regalo activador'}
+          </small>
           <small>Sus datos se editan en <a href="#/bailarinas">Bailarinas</a>.</small>
         </span>
       </div>
@@ -137,7 +145,11 @@ export function MiembrosEquipo({ miembros }: { miembros: readonly Bailarina[] })
       <span className="fotos-equipo">{miembros.map((b) => <FotoBailarina key={b.id} b={b} />)}</span>
       <span>
         <strong>{miembros.map((b) => b.nombre).join(' · ')}</strong>
-        <small>Equipo de {miembros.length}: lo que se le regale se reparte entre ellas en el registro.</small>
+        <small>
+          {numeros
+            ? `Equipo de ${miembros.length}: se unen escribiendo ${miembros.map((b) => numeros[b.id] ?? '—').join(' o ')} en el chat.`
+            : `Equipo de ${miembros.length}: lo que se le regale se reparte entre ellas en el registro.`}
+        </small>
       </span>
     </div>
   );

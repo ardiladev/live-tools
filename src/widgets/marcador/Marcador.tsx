@@ -12,6 +12,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { conFotos, Fotos } from '../../componentes/Fotos';
+import { conNumeros, Numeros } from '../../componentes/Numeros';
 import { PildoraEstado } from '../../componentes/PildoraEstado';
 import { useCifraAnimada } from '../../hooks/useCifraAnimada';
 import { useIntervalo } from '../../hooks/useIntervalo';
@@ -22,6 +23,7 @@ import { useVersionNueva } from '../../hooks/useVersionNueva';
 import { useWidget } from '../../hooks/useWidget';
 import { conAlfa } from '../duelo/config';
 import { prueba } from '../../nucleo/juego';
+import { numerosVisibles } from '../../nucleo/numeros';
 import { formatoReloj } from '../../nucleo/reloj';
 import type { EstadoReloj } from '../../tipos/reloj';
 import type { IntegranteMarcador } from './config';
@@ -88,6 +90,7 @@ export function Marcador() {
               estado={estado}
               lider={maximo > 0 && (estado.puntos[j.id] || 0) === maximo}
               restanteMs={activador ? Math.max(0, (estado.activas[j.id] || 0) - ahora) : null}
+              verNumeros={numerosVisibles(estado.modoNumero, lectura.estado, prueba)}
             />
           ))}
         </div>
@@ -98,7 +101,11 @@ export function Marcador() {
 }
 
 /** `restanteMs`: null = sin activación (el marcador de siempre); 0 = apagada; > 0 = encendida. */
-function TarjetaIntegrante({ j, estado, lider, restanteMs }: { j: IntegranteMarcador; estado: EstadoMarcador; lider: boolean; restanteMs: number | null }) {
+function TarjetaIntegrante({ j, estado, lider, restanteMs, verNumeros = false }: {
+  j: IntegranteMarcador; estado: EstadoMarcador; lider: boolean; restanteMs: number | null;
+  /** Modo número con la ronda en curso: el número de su bailarina encima de la foto. */
+  verNumeros?: boolean;
+}) {
   const nodo = useRef<HTMLElement>(null);
   const golpes = estado.golpes[j.id] || 0;
   const mostrado = useCifraAnimada(estado.puntos[j.id] || 0, { ms: CONTEO_MS, animar: estado.animarPuntos, pintada: estado.pintadas });
@@ -122,10 +129,11 @@ function TarjetaIntegrante({ j, estado, lider, restanteMs }: { j: IntegranteMarc
   return (
     <article ref={nodo} className={clases} style={estilo}>
       <div className="nombre">{j.nombre}</div>
-      <div className={conFotos(j.fotos) ? 'regalo con-fotos' : 'regalo'}>
+      <div className={['regalo', conFotos(j.fotos) && 'con-fotos', verNumeros && conNumeros(j.numeros) && 'con-numero'].filter(Boolean).join(' ')}>
         <img alt="" src={imagen || undefined} hidden={!imagen} />
         <span className="sin-imagen" aria-hidden="true" hidden={Boolean(imagen)}>🎁</span>
         <Fotos ids={j.fotos} />
+        {verNumeros ? <Numeros numeros={j.numeros} /> : null}
       </div>
       {estado.mostrarPuntos && <div className="puntos">{formato.format(mostrado)}</div>}
       {restanteMs !== null && (

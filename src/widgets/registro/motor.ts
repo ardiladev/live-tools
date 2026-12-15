@@ -15,6 +15,16 @@
 //   - Quien no ha activado a nadie no se anota.
 //   - Un LIVE = una sesión: tras 2 horas sin regalos (o con «LIVE nuevo» del panel, `ro`) empieza
 //     otra y se olvida quién estaba con quién.
+//
+// Modo número (`nm`, 2026-12-14; elegido por el usuario: «solo con competencia en curso»):
+//   - El activador de una bailarina ya no une a nadie. Quien escribe en el chat el número de una
+//     (el del sorteo, ver src/nucleo/numeros.ts) MIENTRAS hay una competencia en curso (`cp`: en
+//     marcha o en pausa) queda con ella: el primer regalo después se anota como «activador» y los
+//     demás como «apoyo». Si escribe otro número, se cambia.
+//   - Cuando ya no hay ninguna competencia en curso (pasados los 3 s de gracia del final), nadie
+//     sigue con nadie: en la próxima competencia hay que volver a escribir el número. Lo mismo con
+//     un sorteo nuevo (`so`).
+//   - Los equipos de la Subasta de canciones (`eq`) siguen como antes, con su regalo.
 // Precio: el que manda TikTok; si no, las «monedas del activador» de esa bailarina (o del
 // equipo) si ese regalo es su activador; si no, el del Buscador de regalos (`pr`); si no, 1.
 //
@@ -28,8 +38,10 @@
 import { crearEstadoObservable, type Observable } from '../../hooks/useMotor';
 import { escribirGuardado, GRACIA_MS, leerGuardado, prueba as modoPrueba } from '../../nucleo/juego';
 import { anotarRegalos, idAleatorio, type FilaRegistro } from '../../nucleo/nube';
+import { equipoPorNumero, modoNumero, rondaEnCurso } from '../../nucleo/numeros';
 import { leerReloj } from '../../nucleo/reloj';
-import type { EventoLive, EventoRegalo } from '../../tipos/eventos';
+import type { EventoChat, EventoLive, EventoRegalo } from '../../tipos/eventos';
+import type { RelojRonda } from '../../tipos/reloj';
 import {
   normalizarBailarina, normalizarEquipo,
   type BailarinaRegistro, type ConfigRegistro, type EquipoRegistro,
@@ -110,6 +122,10 @@ interface Guardado {
   pend: FilaRegistro[];
   /** Monedas de cada bailarina en esta sesión. */
   tot: Record<string, number>;
+  /** Modo número: quién escribió el número de quién [persona, id de la bailarina, 1 = aún sin regalo]. */
+  an?: [string, string, number][];
+  /** Modo número: el sorteo con que se escribieron esos números. */
+  so?: number;
 }
 
 const redondear = (n: number): number => Math.round(n * 10000) / 10000;
@@ -132,6 +148,9 @@ export function crearMotorRegistro({
   let equipos: EquipoRegistro[] = [];
   let precios: Record<string, number> = {};
   let cargado = false;
+  let numero = false;                                       // modo número (`nm`)
+  let competencias: RelojRonda[] = [];                      // relojes de las competencias con números (`cp`)
+  let sorteo = 0;                                           // `so`
 
   function aplicarConfig(cfg: ConfigRegistro): void {
     const lista = (Array.isArray(cfg.bl) ? cfg.bl : []).map(normalizarBailarina).filter((b) => b.id);
@@ -141,6 +160,9 @@ export function crearMotorRegistro({
     equipos = (Array.isArray(cfg.eq) ? cfg.eq : []).map(normalizarEquipo).filter((e) => e.giftId && e.bailarinas.length);
     precios = cfg.pr && typeof cfg.pr === 'object' ? cfg.pr : {};
     activo = cfg.ac !== 0;
+    numero = modoNumero(cfg);
+    competencias = (Array.isArray(cfg.cp) ? cfg.cp : []).filter((t) => t && typeof t === 'object').slice(0, 20);
+    sorteo = Number(cfg.so) || 0;
 
     if (!cargado) {
       cargado = true;
@@ -154,6 +176,12 @@ export function crearMotorRegistro({
       guardado.ro = ro;
       guardar();
     }
+    // Números nuevos: lo que cada quien escribió era de otro sorteo.
+    if (sorteo !== (guardado.so ?? 0)) {
+      porNumero = new Map();
+      guardado.so = sorteo;
+      guardar();
+    }
     publicar();
     programarEnvio();
   }
@@ -164,6 +192,8 @@ export function crearMotorRegistro({
   // ---------------------------------------------------------------------------
   let guardado: Guardado = { ro: -1, s: '', u: 0, af: [], pend: [], tot: {} };
   let activaciones = new Map<string, string[]>();
+  // Modo número: persona → { b: id de la bailarina, nuevo: aún no ha regalado desde que lo escribió }.
+  let porNumero = new Map<string, { b: string; nuevo: boolean }>();
   let ultimas: Anotacion[] = [];
   let error = '';
 
@@ -177,12 +207,17 @@ export function crearMotorRegistro({
       af: Array.isArray(previo.af) ? previo.af : [],
       pend: Array.isArray(previo.pend) ? previo.pend.slice(-MAX_PENDIENTES) : [],
       tot: previo.tot && typeof previo.tot === 'object' ? previo.tot : {},
+      ...(Number.isFinite(previo.so) ? { so: Number(previo.so) } : {}),
     };
     activaciones = new Map(guardado.af.filter((a) => Array.isArray(a) && Array.isArray(a[1])));
+    porNumero = new Map((Array.isArray(previo.an) ? previo.an : [])
+      .filter((a) => Array.isArray(a) && a[0] && typeof a[1] === 'string')
+      .map(([persona, b, nuevo]) => [String(persona), { b, nuevo: nuevo === 1 }]));
   }
 
   function guardar(): void {
     guardado.af = [...activaciones];
+    if (porNumero.size || guardado.an) guardado.an = [...porNumero].map(([persona, x]) => [persona, x.b, x.nuevo ? 1 : 0]);
     escribirGuardado(CLAVE_GUARDADO + (registro || 'url'), guardado);
   }
 
@@ -191,6 +226,7 @@ export function crearMotorRegistro({
     guardado.s = '';
     guardado.tot = {};
     activaciones = new Map();
+    porNumero = new Map();
     ultimas = [];
   }
 
@@ -198,7 +234,7 @@ export function crearMotorRegistro({
     const totales = [...bailarinas.values()]
       .map((b) => ({ id: b.id, nombre: b.nombre, monedas: redondear(guardado.tot[b.id] || 0) }))
       .sort((a, b) => b.monedas - a.monedas);
-    estado.fijar({ activo, totales, ultimas, pendientes: guardado.pend.length, activaciones: activaciones.size, error });
+    estado.fijar({ activo, totales, ultimas, pendientes: guardado.pend.length, activaciones: activaciones.size + porNumero.size, error });
   }
 
 
@@ -220,8 +256,33 @@ export function crearMotorRegistro({
       const ids = equipo.bailarinas.filter((id) => bailarinas.has(id));
       if (ids.length) return { ids, origen: ids.length > 1 ? 'equipo' : 'activador', valor: equipo.valor };
     }
-    const b = activadores.get(giftId);
+    const b = numero ? undefined : activadores.get(giftId); // en modo número, el activador ya no une
     return b ? { ids: [b.id], origen: 'activador', valor: b.valor } : null;
+  }
+
+  /** Modo número: ¿hay alguna competencia en curso (o recién terminada, en sus 3 s de gracia)? */
+  function hayCompetencia(momento: number): boolean {
+    return competencias.some((t) => rondaEnCurso(t, momento)
+      || (leerReloj(t, momento).estado === 'fin' && momento - (Number(t.fin) || 0) < GRACIA_MS));
+  }
+
+  /** La clave de una persona (por su cuenta; si no viene, por su apodo). */
+  const personaDe = (ev: { uid?: string; usuario: string }): string =>
+    (ev.uid ? `u:${ev.uid}` : `n:${String(ev.usuario || '').trim().toLowerCase()}`);
+
+  /** Modo número: quien escribe el número de una bailarina (con una competencia en curso) queda con ella. */
+  function alChat(ev: EventoChat): void {
+    // En la vista previa del panel se puede escribir aunque no haya competencia en curso.
+    if (!activo || !numero || !(prueba || competencias.some((t) => rondaEnCurso(t, ahora())))) return;
+    const lista = [...bailarinas.values()].filter((b) => b.numero > 0);
+    const b = lista[equipoPorNumero(ev.texto, lista.map((x) => [x.numero]))];
+    const persona = personaDe(ev);
+    if (!b || porNumero.get(persona)?.b === b.id) return;
+    porNumero.delete(persona); // al final del mapa: es la más reciente
+    porNumero.set(persona, { b: b.id, nuevo: true });
+    while (porNumero.size > MAX_ACTIVACIONES) porNumero.delete(porNumero.keys().next().value as string);
+    guardar();
+    publicar();
   }
 
   function alRegalo(ev: EventoRegalo): void {
@@ -233,22 +294,27 @@ export function crearMotorRegistro({
     }
     guardado.u = momento;
 
-    const persona = ev.uid ? `u:${ev.uid}` : `n:${ev.usuario.trim().toLowerCase()}`;
+    const persona = personaDe(ev);
     const giftId = String(ev.giftId);
-    const activa = activacionDe(giftId, momento);
+    // Modo número: sin competencia en curso, nadie sigue con nadie (hay que volver a escribirlo).
+    if (numero && porNumero.size && !prueba && !hayCompetencia(momento)) porNumero = new Map();
+    const suNumero = numero ? porNumero.get(persona) : undefined;
+    const activa = suNumero ? null : activacionDe(giftId, momento);
     if (activa) {
       activaciones.delete(persona); // al final del mapa: es la más reciente
       activaciones.set(persona, activa.ids);
       while (activaciones.size > MAX_ACTIVACIONES) activaciones.delete(activaciones.keys().next().value as string);
     }
-    const ids = (activaciones.get(persona) || []).filter((id) => bailarinas.has(id));
+    const ids = (suNumero ? [suNumero.b] : (activaciones.get(persona) || [])).filter((id) => bailarinas.has(id));
 
     const cantidad = Math.max(1, Number(ev.cantidad) || 1);
     const precio = Number(ev.diamantes) > 0 ? Number(ev.diamantes)
       : (activa?.valor || Number(precios[giftId]) || 1);
     const total = precio * cantidad;
     const parte = redondear(total / Math.max(1, ids.length));
-    const origen: FilaRegistro['o'] = activa ? activa.origen : 'apoyo';
+    // El primer regalo después de escribir el número cuenta como la activación.
+    const origen: FilaRegistro['o'] = suNumero ? (suNumero.nuevo ? 'activador' : 'apoyo') : activa ? activa.origen : 'apoyo';
+    if (suNumero) suNumero.nuevo = false;
 
     const filas: FilaRegistro[] = ids.map((id) => ({
       id: idNuevo(), s: guardado.s, b: id, bn: bailarinas.get(id)?.nombre || '',
@@ -274,6 +340,7 @@ export function crearMotorRegistro({
 
   function alEvento(evento: EventoLive): void {
     if (evento.tipo === 'regalo') alRegalo(evento);
+    else if (evento.tipo === 'chat') alChat(evento);
   }
 
 

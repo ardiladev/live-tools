@@ -1,8 +1,9 @@
 // =============================================================================
 // vistas/carrera/VistaCarrera.tsx — Juegos → Competencias → Carrera de regalos
 //
-// Configura el widget carrera.html: de 1 a 6 integrantes, cada uno con su nombre, color,
-// regalo de TikTok y meta, y el reloj de la ronda (iniciar, pausar, reiniciar). Lo que se
+// Configura el widget carrera.html: de 1 a 6 integrantes (bailarinas registradas), cada una con su
+// meta, y el reloj de la ronda (iniciar, pausar, reiniciar). Desde el 2026-12-14 el público se une
+// a una escribiendo su NÚMERO en el chat (se sortea al iniciar; panel/numeros.ts). Lo que se
 // guarda aquí llega al widget por Supabase al instante. El reloj se guarda como la hora en que
 // termina: así el panel y OBS marcan lo mismo aunque el cambio tarde un momento en llegar.
 // (Port de la sección 3 de legado/js/panel/vistas/carrera.js.)
@@ -10,41 +11,23 @@
 // =============================================================================
 
 import type { Draft } from 'immer';
-import type { EventoRegalo } from '../../../tipos/eventos';
+import { useRef } from 'react';
 import { EditorEstilo } from '../../componentes/EditorEstilo';
+import { NumerosCompetencia } from '../../componentes/NumerosBailarinas';
 import {
-  BotonesReloj, CampoDuracion, ListaRegalos, PanelReloj, useRelojDeRonda,
+  BotonesReloj, CampoDuracion, PanelReloj, useRelojDeRonda,
 } from '../../componentes/piezasJuego';
 import { TarjetaWidget, type PruebaWidget } from '../../componentes/TarjetaWidget';
 import { Campo, Casilla, EntradaNumero, Nota, Tarjeta, useAviso } from '../../componentes/ui';
 import { completarParticipante, elegirIntegrante, type Bailarina } from '../../bailarinas';
 import { FotoBailarina, SelectorBailarinas } from '../../componentes/Bailarinas';
-import { nombreRegalo, obtener, useAjustesWidget, usarAlmacen } from '../../estado/almacen';
-import { textoLimpio } from '../../piezas';
+import { useAjustesWidget, usarAlmacen } from '../../estado/almacen';
+import { numerosVigentes, problemasNumeros } from '../../numeros';
 import {
-  duracionDe, ID, MAX_INTEGRANTES, MAX_NOMBRE, nuevoIntegrante, POR_DEFECTO, problemasRegalos,
-  REGALOS_INICIALES, type AjustesCarrera, type IntegranteAjustes,
+  duracionDe, ID, MAX_INTEGRANTES, MAX_NOMBRE, nuevoIntegrante, POR_DEFECTO,
+  type AjustesCarrera, type IntegranteAjustes,
 } from './config';
-
-const LISTA_REGALOS = 'regalos-carrera';
-
-
-// -----------------------------------------------------------------------------
-// 1. Pruebas: un regalo para un integrante (al azar o el primero), con su precio configurado
-// -----------------------------------------------------------------------------
-
-type Elegir = (lista: readonly IntegranteAjustes[]) => IntegranteAjustes | undefined;
-
-function regaloDePrueba(lista: readonly IntegranteAjustes[], cantidad: number, elegir: Elegir) {
-  return (nombre: string): EventoRegalo => {
-    const j = elegir(lista) || lista[0];
-    return {
-      tipo: 'regalo', usuario: nombre, giftId: textoLimpio(j?.giftId), nombre: textoLimpio(j?.regalo),
-      cantidad, diamantes: Math.max(1, Number(j?.valor) || 1), imagen: '',
-    };
-  };
-}
-const alAzar: Elegir = (lista) => lista[Math.floor(Math.random() * lista.length)];
+import { escribirNumero, regaloSuelto } from '../../pruebasNumero';
 
 
 // -----------------------------------------------------------------------------
@@ -59,28 +42,23 @@ export function VistaCarrera() {
   const [avisoBailarinas, avisarBailarinas] = useAviso();
   // Con una bailarina, el integrante toma sus datos (los mismos que van al widget).
   const integrantes = cfg.integrantes.map((j) => completarParticipante(panel, j, j.bailarina ? [j.bailarina] : []));
-  const problemas = problemasRegalos(integrantes);
+  const numeros = numerosVigentes(panel);
+  const enJuego = integrantes.filter((j) => j.miembros.length).map((j) => j.miembros[0]?.id ?? '');
+  const problemas = problemasNumeros(integrantes, 'El integrante').map((p) => p.replace('nadie se podrá unir', 'no sale en OBS'));
+  const siguiente = useRef(0);
 
+  // Pruebas: escribir el número de una (la persona de prueba queda con ella) y regalos suyos.
   const pruebas: PruebaWidget[] = [
-    { texto: 'Regalo al azar', evento: regaloDePrueba(integrantes, 1, alAzar) },
-    { texto: 'Combo ×10 al azar', evento: regaloDePrueba(integrantes, 10, alAzar) },
-    { texto: 'Combo ×50 al primero', evento: regaloDePrueba(integrantes, 50, (lista) => lista[0]) },
+    { texto: 'Escribir el número de la siguiente', evento: escribirNumero(() => enJuego[siguiente.current++ % Math.max(1, enJuego.length)], numeros) },
+    { texto: 'Mi regalo de 25', evento: regaloSuelto(1, 25) },
+    { texto: 'Mi combo ×10 rosas', evento: regaloSuelto(10, 1) },
+    { texto: 'Mi combo ×50 rosas', evento: regaloSuelto(50, 1) },
   ];
 
   function elegirBailarina(id: string, si: boolean): void {
     let aviso = '';
     cambiarCfg((a) => { aviso = elegirIntegrante(a.integrantes, id, si, () => nuevoIntegrante(a.integrantes.length), MAX_INTEGRANTES); });
     if (aviso) avisarBailarinas(aviso, { error: true });
-  }
-
-  function agregar(): void {
-    cambiarCfg((a) => {
-      if (a.integrantes.length >= MAX_INTEGRANTES) return;
-      // El primer regalo inicial que nadie tenga todavía, para no repetir.
-      const usados = new Set(a.integrantes.map((j) => textoLimpio(j.giftId)));
-      const libre = REGALOS_INICIALES.find((r) => r.giftId && !usados.has(r.giftId)) || REGALOS_INICIALES[REGALOS_INICIALES.length - 1];
-      a.integrantes.push({ ...nuevoIntegrante(a.integrantes.length), ...libre });
-    });
   }
 
   return (
@@ -112,9 +90,12 @@ export function VistaCarrera() {
           <button onClick={reloj.reiniciar} title="Detiene el reloj y pone los puntos de todos en 0">Reiniciar</button>
         </div>
         <CampoDuracion etiqueta="Duración (segundos):" valor={cfg.duracion} duracionS={duracionS} alCambiar={(v) => cambiarCfg((a) => { a.duracion = v; })} />
+        <NumerosCompetencia id={ID} ids={enJuego} />
         <Nota>
           Iniciar, pausar y reiniciar llegan a OBS en uno o dos segundos. Reiniciar pone los puntos de todos en 0.{' '}
-          Con «Contar regalos solo con el reloj en marcha» (en Personalizar), los regalos enviados con el reloj detenido no suman.
+          Cómo se juega: el público escribe en el chat el número de su bailarina (se ve encima de su foto mientras la ronda está en curso){' '}
+          y desde ahí CUALQUIER regalo suyo le suma monedas. Si escribe otro número, se cambia. Al terminar el tiempo, en la ronda{' '}
+          siguiente hay que volver a escribirlo. Con «Contar regalos solo con el reloj en marcha» (en Personalizar), en pausa no suman.
         </Nota>
       </Tarjeta>
 
@@ -123,25 +104,23 @@ export function VistaCarrera() {
         columnaDe={(id) => (cfg.integrantes.some((j) => j.bailarina === id) ? 0 : -1)}
         alElegir={(id, columna) => elegirBailarina(id, columna === 0)}
         aviso={avisoBailarinas.texto}
-        nota={`Marca a las que corren (hasta ${MAX_INTEGRANTES}): cada una entra con su nombre, color, foto y su activador como regalo; la meta se pone abajo.`}
+        numeros={numeros}
+        nota={`Marca a las que corren (hasta ${MAX_INTEGRANTES}): cada una entra con su nombre, color, foto y su número; la meta se pone abajo.`}
       />
 
       <Tarjeta titulo={`Integrantes (1 a ${MAX_INTEGRANTES})`} ancha>
-        <div className="integrante-fila encabezado">
-          <span>Color</span><span>Nombre</span><span>ID regalo</span><span>Nombre del regalo</span><span>Monedas c/u</span><span>Meta</span><span />
+        <div className="integrante-fila con-numero encabezado">
+          <span>Foto</span><span>Nombre</span><span>Número</span><span>Meta</span><span />
         </div>
         <div>
           {integrantes.map((j, i) => (
-            <FilaIntegrante key={j.id} j={j} vinculada={j.miembros[0]} i={i} total={cfg.integrantes.length} cambiarCfg={cambiarCfg} />
+            <FilaIntegrante key={j.id} j={j} vinculada={j.miembros[0]} numero={numeros[j.miembros[0]?.id ?? '']} i={i} total={cfg.integrantes.length} cambiarCfg={cambiarCfg} />
           ))}
         </div>
-        <ListaRegalos id={LISTA_REGALOS} />
         <div className="aviso error" role="status">{problemas.join(' ')}</div>
-        <button className="enlace separado-arriba" onClick={agregar} disabled={cfg.integrantes.length >= MAX_INTEGRANTES}>+ Agregar integrante</button>
         <Nota>
-          Cada regalo suma monedas × cantidad. TikTok no siempre manda el precio: entonces vale lo que pongas en «Monedas c/u».{' '}
-          Si el ID no coincide, se busca por el nombre del regalo (como lo manda TikTok, en inglés). Busca los IDs en el{' '}
-          <a href="#/regalos">Buscador de regalos</a>: al escribir un ID que ya esté ahí, se completan solos el nombre, el precio y la imagen.
+          Las integrantes se agregan marcándolas arriba, en «Bailarinas en juego». Cada regalo suma monedas × cantidad: TikTok no{' '}
+          siempre manda el precio, y entonces vale el del <a href="#/regalos">Buscador de regalos</a> (si no está ahí, 1).
         </Nota>
       </Tarjeta>
 
@@ -152,48 +131,28 @@ export function VistaCarrera() {
 
 
 // -----------------------------------------------------------------------------
-// 3. Fila de un integrante: color · nombre · ID · nombre del regalo · monedas · meta · quitar
+// 3. Fila de un integrante: foto · nombre · número · meta · quitar
 // -----------------------------------------------------------------------------
 
-function FilaIntegrante({ j, vinculada, i, total, cambiarCfg }: {
+function FilaIntegrante({ j, vinculada, numero, i, total, cambiarCfg }: {
   j: IntegranteAjustes; i: number; total: number;
-  /** Su bailarina: el nombre, el color y el regalo son los de ella (se editan en Bailarinas). */
+  /** Su bailarina: el nombre y el color son los de ella (se editan en Bailarinas). Sin ella, no juega. */
   vinculada?: Bailarina;
+  /** El número de su bailarina en el sorteo. */
+  numero?: number;
   cambiarCfg: (receta: (a: Draft<AjustesCarrera>) => void) => void;
 }) {
   const n = i + 1;
   const cambiarEste = (receta: (x: Draft<IntegranteAjustes>) => void): void =>
     cambiarCfg((a) => { const x = a.integrantes[i]; if (x) receta(x); });
-  const fija = Boolean(vinculada);
 
   return (
-    <div className={fija ? 'integrante-fila con-bailarina' : 'integrante-fila'} title={fija ? 'Sus datos se editan en Bailarinas → Registro' : undefined}>
+    <div className={vinculada ? 'integrante-fila con-numero con-bailarina' : 'integrante-fila con-numero'} title={vinculada ? 'Sus datos se editan en Bailarinas → Registro' : undefined}>
+      {vinculada ? <FotoBailarina b={vinculada} /> : <span className="foto-bailarina" style={{ background: j.color }} aria-hidden="true">?</span>}
+      <input value={j.nombre} maxLength={MAX_NOMBRE} readOnly disabled aria-label={`Nombre del integrante ${n}`} />
       {vinculada
-        ? <FotoBailarina b={vinculada} />
-        : <input type="color" value={j.color} aria-label={`Color del integrante ${n}`} onChange={(e) => cambiarEste((x) => { x.color = e.target.value; })} />}
-      <input value={j.nombre} maxLength={MAX_NOMBRE} disabled={fija} aria-label={`Nombre del integrante ${n}`} onChange={(e) => cambiarEste((x) => { x.nombre = e.target.value; })} />
-      <input
-        disabled={fija}
-        value={j.giftId}
-        inputMode="numeric"
-        placeholder="ID"
-        list={LISTA_REGALOS}
-        aria-label={`ID del regalo del integrante ${n}`}
-        onChange={(e) => {
-          // Al escribir o elegir un ID del catálogo, se completan su nombre y su precio.
-          const giftId = e.target.value.trim();
-          const delCatalogo = obtener().regalos[giftId];
-          cambiarEste((x) => {
-            x.giftId = giftId;
-            if (delCatalogo) {
-              x.regalo = nombreRegalo(delCatalogo) || x.regalo;
-              if (delCatalogo.diamantes) x.valor = delCatalogo.diamantes;
-            }
-          });
-        }}
-      />
-      <input value={j.regalo} maxLength={40} placeholder="Nombre" disabled={fija} aria-label={`Nombre del regalo del integrante ${n}`} onChange={(e) => cambiarEste((x) => { x.regalo = e.target.value; })} />
-      <EntradaNumero valor={j.valor} min={0} step={1} disabled={fija} aria-label={`Monedas por regalo del integrante ${n}`} alCambiar={(v) => cambiarEste((x) => { x.valor = v; })} />
+        ? <span className="numero-integrante">{numero ? `Número ${numero}` : '—'}</span>
+        : <span className="numero-integrante sin-numero">Sin bailarina: no juega</span>}
       <EntradaNumero valor={j.meta} min={1} step={100} aria-label={`Meta del integrante ${n}`} alCambiar={(v) => cambiarEste((x) => { x.meta = v; })} />
       <button
         title="Quitar"

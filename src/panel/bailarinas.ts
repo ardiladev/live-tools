@@ -58,6 +58,10 @@ export type AjustesRegistro = {
   ronda: number;
   /** Hora (ms) del último «Empezar un LIVE nuevo» (los widgets de pantalla vuelven a 0). */
   rondaHora?: number;
+  /** Último sorteo de números { id de la bailarina: número } (ver panel/numeros.ts). */
+  numeros?: Record<string, number>;
+  /** Hora (ms) del último sorteo (sin sorteo, las bailarinas todavía no tienen número). */
+  sorteo?: number;
 };
 
 export const POR_DEFECTO_REGISTRO: AjustesRegistro = {

@@ -9,12 +9,15 @@
 
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { conFotos, Fotos } from '../../componentes/Fotos';
+import { conNumeros, Numeros } from '../../componentes/Numeros';
 import { PildoraEstado } from '../../componentes/PildoraEstado';
 import { useCifraAnimada } from '../../hooks/useCifraAnimada';
 import { useMotor } from '../../hooks/useMotor';
 import { useReiniciarAnimacion } from '../../hooks/useReiniciarAnimacion';
 import { useRondaReloj } from '../../hooks/useRondaReloj';
 import { useWidget } from '../../hooks/useWidget';
+import { prueba } from '../../nucleo/juego';
+import { numerosVisibles } from '../../nucleo/numeros';
 import { formatoReloj } from '../../nucleo/reloj';
 import type { EstadoReloj, LecturaReloj } from '../../tipos/reloj';
 import type { IntegranteCarrera } from './config';
@@ -49,6 +52,7 @@ export function Carrera() {
   const { maximo, ganadores } = lideres(estado);
   // Mitad a la izquierda del reloj y mitad a la derecha (con impares, uno más a la izquierda).
   const mitad = Math.ceil(estado.integrantes.length / 2);
+  const verNumeros = numerosVisibles(estado.modoNumero, lectura.estado, prueba);
   const tarjeta = (j: IntegranteCarrera) => (
     <TarjetaIntegrante
       key={j.id}
@@ -57,6 +61,7 @@ export function Carrera() {
       motor={motor}
       lider={maximo > 0 && (estado.puntos[j.id] || 0) === maximo}
       atenuado={terminado && maximo > 0 && !ganadores.includes(j)}
+      verNumeros={verNumeros}
     />
   );
 
@@ -91,9 +96,11 @@ interface PropsTarjeta {
   motor: MotorCarrera;
   lider: boolean;
   atenuado: boolean;
+  /** Modo número con la ronda en curso: el número de su bailarina encima de la foto. */
+  verNumeros?: boolean;
 }
 
-function TarjetaIntegrante({ integrante: j, estado, motor, lider, atenuado }: PropsTarjeta) {
+function TarjetaIntegrante({ integrante: j, estado, motor, lider, atenuado, verNumeros = false }: PropsTarjeta) {
   const nodo = useRef<HTMLElement>(null);
   const valor = estado.puntos[j.id] || 0;
   const golpes = estado.golpes[j.id] || 0;
@@ -110,10 +117,11 @@ function TarjetaIntegrante({ integrante: j, estado, motor, lider, atenuado }: Pr
     <article ref={nodo} className={clases} style={{ '--color': j.color } as CSSProperties}>
       <span className="corona" aria-hidden="true">♛</span>
       <div className="cabeza">
-        <div className={conFotos(j.fotos) ? 'regalo con-fotos' : 'regalo'}>
+        <div className={['regalo', conFotos(j.fotos) && 'con-fotos', verNumeros && conNumeros(j.numeros) && 'con-numero'].filter(Boolean).join(' ')}>
           <img alt="" src={imagen || undefined} hidden={!imagen} />
           <span className="sin-imagen" aria-hidden="true" hidden={Boolean(imagen)}>🎁</span>
           <Fotos ids={j.fotos} />
+          {verNumeros ? <Numeros numeros={j.numeros} /> : null}
         </div>
         <div className="nombre">{j.nombre}</div>
       </div>

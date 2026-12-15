@@ -14,6 +14,9 @@
 //        escribiendo en el chat y Hora feliz (ver src/nucleo/conteo.ts); cada equipo lleva entonces
 //        `k`: sus palabras para unirse por el chat. Sin ellas, como siempre: solo regalos.
 //   co, cs, rc = al terminar: corona, ruleta de castigos y Cola de retos (ver src/nucleo/final.ts)
+//   nm = 1: MODO NÚMERO (2026-12-14, ver src/nucleo/numeros.ts): el público se une SOLO escribiendo
+//        en el chat el número de una bailarina (cada equipo lleva los suyos en `nu`), y solo con la
+//        ronda en curso; el activador ya no une a nadie. La Subasta no lo usa.
 //   md = 'subasta': SUBASTA DE CANCIONES (2026-11-24, fase 4; Subasta.tsx): las mismas reglas, pero
 //        cada equipo es una canción y se ve como un tablero de subasta; ti = título del tablero.
 // =============================================================================
@@ -21,6 +24,7 @@
 import { normalizarPalabras, type ConfigConteo } from '../../nucleo/conteo';
 import type { ConfigFinal } from '../../nucleo/final';
 import { normalizarFotos } from '../../nucleo/fotos';
+import { normalizarNumeros } from '../../nucleo/numeros';
 import { urlSegura } from '../../nucleo/juego';
 import type { RelojRonda } from '../../tipos/reloj';
 import type { ConfigBase } from '../../tipos/widgets';
@@ -38,6 +42,7 @@ export interface EquipoConfigActivacion {
   img?: string;
   f?: string[];
   k?: string[];
+  nu?: number[];
 }
 
 export interface ConfigActivacion extends ConfigBase, ConfigConteo, ConfigFinal {
@@ -48,6 +53,7 @@ export interface ConfigActivacion extends ConfigBase, ConfigConteo, ConfigFinal 
   t?: RelojRonda;
   md?: 'subasta';
   ti?: string;
+  nm?: number;
 }
 
 /** Un equipo ya normalizado (lo que usa el motor). */
@@ -63,6 +69,8 @@ export interface EquipoActivacion {
   fotos: string[];
   /** Palabras para unirse escribiendo en el chat (ya limpias). */
   palabras: string[];
+  /** Modo número: los números de sus bailarinas ([] = nadie puede unirse). */
+  numeros: number[];
 }
 
 export function normalizarEquipo(e: EquipoConfigActivacion | undefined, i: number): EquipoActivacion {
@@ -74,5 +82,6 @@ export function normalizarEquipo(e: EquipoConfigActivacion | undefined, i: numbe
     imagen: urlSegura(e?.img),
     fotos: normalizarFotos(e?.f),
     palabras: normalizarPalabras(e?.k),
+    numeros: normalizarNumeros(e?.nu),
   };
 }

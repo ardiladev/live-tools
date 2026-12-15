@@ -1096,6 +1096,9 @@
   .integrante-fila button { padding: 0; }
   /* Marcador: sin columna de meta; el color lleva una casilla para activarlo. */
   .integrante-fila.sin-meta { grid-template-columns: 70px minmax(0, 1.3fr) minmax(0, .9fr) minmax(0, 1.2fr) 86px 38px; }
+  /* Con números (2026-12-14): foto · nombre · número · meta · quitar (el Activador, sin meta). */
+  .integrante-fila.con-numero { grid-template-columns: 44px minmax(0, 1.3fr) minmax(0, 1fr) 96px 38px; align-items: center; }
+  .integrante-fila.sin-meta.con-numero { grid-template-columns: 44px minmax(0, 1.3fr) minmax(0, 1fr) 38px; }
   .color-opcional { display: flex; align-items: center; gap: 6px; }
   .color-opcional input[type="color"] { flex: 1; min-width: 0; }
   .integrante-fila.encabezado { margin-bottom: 4px; color: var(--suave); font-size: 12px; font-weight: 500; }
@@ -1751,6 +1754,33 @@
   .lista-picos li { display: grid; gap: 2px; padding-left: 12px; border-left: 3px solid var(--oro); }
   .lista-picos .cifra-pico { color: var(--oro-texto); font-weight: 700; }
   .lista-picos small { color: var(--suave); font-size: 12px; }
+
+  /* Números de las bailarinas (componentes/NumerosBailarinas.tsx): «3 · foto · Ana». */
+  .numeros-panel { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+  .numeros-panel li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px 4px 4px;
+    border: 1px solid var(--borde-hover);
+    border-radius: 999px;
+    background: rgba(212, 175, 55, .06);
+  }
+  .numeros-panel .numero {
+    display: grid;
+    place-items: center;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #D4AF37 0%, #F3DFA2 45%, #AA771C 100%);
+    color: #0F0F12;
+    font: 800 15px/1 var(--fuente);
+    font-variant-numeric: tabular-nums;
+  }
+  .numeros-panel .nombre { font-weight: 600; }
+  .numero-integrante { color: var(--oro-texto); font-weight: 700; }
+  .numero-integrante.sin-numero { color: var(--mal); font-weight: 500; font-size: 12.5px; }
 
   @media (max-width: 760px) {
     .bailarina-fila { grid-template-columns: 56px minmax(0, 1fr) 52px 38px; }

@@ -10,6 +10,8 @@
 // esperan turno en fila con su tiempo guardado. `opacidadInactiva` (%) y `inactivasGris` regulan
 // cómo se ven las apagadas (2026-11-29). El reloj de la ronda es el
 // mismo de la carrera. Se registra en sincronizar AL CARGAR; config() y validar() son PURAS.
+// Desde el 2026-12-14 va siempre en MODO NÚMERO (panel/numeros.ts): cada integrante lleva el número
+// de su bailarina; quien lo escribe en el chat queda con ella y cualquier regalo suyo la enciende.
 // (Port de las secciones 1 y 2 de legado/js/panel/vistas/marcador.js.)
 // =============================================================================
 
@@ -21,6 +23,7 @@ import {
 } from '../../../widgets/marcador/config';
 import { claveFotos, completarParticipante } from '../../bailarinas';
 import { claveHoraFeliz } from '../../modulos';
+import { CLAVE_MODO_NUMERO, claveNumeros } from '../../numeros';
 import { preciosDelCatalogo } from '../bailarinas/config';
 import { ajustesDe } from '../../estado/almacen';
 import { registrar } from '../../estado/sincronizar';
@@ -119,22 +122,27 @@ export function opacidadDe(a: AjustesMarcador): number {
   return n > 0 ? Math.min(100, Math.max(10, n)) : POR_DEFECTO.opacidadInactiva;
 }
 
+/** Las integrantes que juegan: las que son una bailarina activa (hasta MAX_INTEGRANTES), con sus datos. */
+export function integrantesEnJuego<T extends { bailarina?: string; nombre: string; giftId: string; regalo: string; valor: number; color: string }>(
+  estado: EstadoPanel, lista: readonly T[],
+) {
+  return lista.map((x) => completarParticipante(estado, x, x.bailarina ? [x.bailarina] : []))
+    .filter((j) => j.miembros.length)
+    .slice(0, MAX_INTEGRANTES);
+}
+
 export function configMarcador(estado: EstadoPanel): ConfigMarcador {
   const cfg = ajustesDe(estado, ID, POR_DEFECTO);
-  const catalogo = estado.regalos;
   return {
     ti: textoLimpio(cfg.titulo).slice(0, 30),
-    j: cfg.integrantes.slice(0, MAX_INTEGRANTES).map((integrante, i) => {
-      const j = completarParticipante(estado, integrante, integrante.bailarina ? [integrante.bailarina] : []);
+    // Con números, solo juegan las integrantes que son bailarinas registradas (las demás no tienen número).
+    j: integrantesEnJuego(estado, cfg.integrantes).map((j, i) => {
       return {
         i: j.id,
         n: textoLimpio(j.nombre).slice(0, MAX_NOMBRE) || `Integrante ${i + 1}`,
         c: j.usarColor || j.miembros.length ? j.color : '', // una bailarina siempre lleva su color
-        g: textoLimpio(j.giftId),
-        gn: textoLimpio(j.regalo),
-        v: Math.max(0, Number(j.valor) || 0),
-        img: catalogo[textoLimpio(j.giftId)]?.imagen || '',
         ...claveFotos(j.fotos),
+        ...claveNumeros(estado, j.miembros.map((b) => b.id)),
       };
     }),
     t: { ...cfg.reloj, d: duracionDe(cfg) },
@@ -143,7 +151,8 @@ export function configMarcador(estado: EstadoPanel): ConfigMarcador {
     s: cfg.sonido ? 1 : 0,
     ta: segundosActivaDe(cfg),
     ...(segundosPorMonedaDe(cfg) ? { tm: segundosPorMonedaDe(cfg) } : {}),
-    ...(cfg.cualquierRegalo ? { cq: 1, pr: preciosDelCatalogo(estado) } : {}),
+    ...CLAVE_MODO_NUMERO,
+    pr: preciosDelCatalogo(estado), // cualquier regalo suma: los que llegan sin precio valen el del Buscador
     ...(cfg.mostrarPuntos ? {} : { ps: 0 }),
     ...(cfg.unaALaVez ? { ut: 1 } : {}),
     ...(opacidadDe(cfg) / 100 !== OPACIDAD_INACTIVA ? { oi: opacidadDe(cfg) / 100 } : {}),

@@ -13,8 +13,16 @@
 //   ac = 1 anotando · 0 en pausa (no anota nada)
 //   ro = LIVE nuevo: al cambiar, se olvida quién activó a quién y empieza otra sesión
 //   est = estilo visual (solo se ve en la vista previa del panel)
+//   nm = 1: MODO NÚMERO (2026-12-14, ver src/nucleo/numeros.ts): el activador de una bailarina ya no
+//        une a nadie. Quien escribe en el chat el número de una (`nu` de cada bailarina) mientras
+//        hay una competencia en curso queda con ella y sus regalos se le anotan. Cuando ya no hay
+//        ninguna en curso (pasada la gracia del final), nadie sigue con nadie.
+//   cp = relojes de las competencias que usan números (para saber si hay alguna en curso)
+//   so = sorteo: al cambiar (números nuevos), se olvida quién escribió qué número
+//   (Los equipos `eq` quedan solo para la Subasta de canciones, que sigue con su regalo.)
 // =============================================================================
 
+import { normalizarNumeros } from '../../nucleo/numeros';
 import type { RelojRonda } from '../../tipos/reloj';
 import type { ConfigBase } from '../../tipos/widgets';
 
@@ -23,6 +31,7 @@ export interface BailarinaConfig {
   n?: string;
   g?: string | number;
   v?: number;
+  nu?: number;
 }
 
 export interface EquipoConfigRegistro {
@@ -39,6 +48,9 @@ export interface ConfigRegistro extends ConfigBase {
   pr?: Record<string, number>;
   ac?: number;
   ro?: number;
+  nm?: number;
+  cp?: RelojRonda[];
+  so?: number;
 }
 
 /** Una bailarina ya normalizada (lo que usa el motor). */
@@ -48,6 +60,8 @@ export interface BailarinaRegistro {
   /** ID del regalo activador ('' = nadie puede activarla con un regalo). */
   giftId: string;
   valor: number;
+  /** Modo número: su número del sorteo (0 = sin número). */
+  numero: number;
 }
 
 /** Un equipo de varias bailarinas ya normalizado. */
@@ -64,6 +78,7 @@ export const normalizarBailarina = (b: BailarinaConfig | undefined): BailarinaRe
   nombre: String(b?.n || '').trim().slice(0, 40),
   giftId: String(b?.g ?? '').trim(),
   valor: Math.max(0, Number(b?.v) || 0),
+  numero: normalizarNumeros([b?.nu])[0] ?? 0,
 });
 
 export const normalizarEquipo = (e: EquipoConfigRegistro | undefined): EquipoRegistro => ({

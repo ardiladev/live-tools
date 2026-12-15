@@ -1,6 +1,8 @@
 // =============================================================================
 // vistas/bailarinas/VistaBailarinas.tsx — Bailarinas → Registro
 //
+// Desde el 2026-12-14 las competencias usan NÚMEROS (panel/numeros.ts): aquí se ven los del último
+// sorteo y se puede sortear de nuevo (TarjetaNumeros). El activador queda para la Subasta de canciones.
 // Aquí se registran las bailarinas (nombre, color, regalo activador y foto con recorte) y se
 // configura el widget invisible "Registro de bailarinas" (registro.html), que anota en Supabase
 // los regalos de cada una. Lo anotado se consulta y se exporta en Bailarinas → Historial.
@@ -15,7 +17,7 @@ import type { Draft } from 'immer';
 import { useEffect, useRef, useState } from 'react';
 import { guardarFotoLocal, olvidarFotoLocal } from '../../../nucleo/fotos';
 import { borrarFoto, guardarFoto, idAleatorio, nubeActiva } from '../../../nucleo/nube';
-import type { EventoRegalo } from '../../../tipos/eventos';
+import type { EventoChat, EventoRegalo } from '../../../tipos/eventos';
 import {
   COLORES_BAILARINAS, ID_PANTALLAS, ID_REGISTRO, MAX_NOMBRE_BAILARINA, POR_DEFECTO_REGISTRO,
   type AjustesRegistro, type Bailarina,
@@ -23,6 +25,8 @@ import {
 import { FotoBailarina } from '../../componentes/Bailarinas';
 import { EditorEstilo } from '../../componentes/EditorEstilo';
 import { EditorFoto } from '../../componentes/EditorFoto';
+import { TarjetaNumeros } from '../../componentes/NumerosBailarinas';
+import { numerosVigentes } from '../../numeros';
 import { ListaRegalos } from '../../componentes/piezasJuego';
 import { TarjetaWidget, type PruebaWidget } from '../../componentes/TarjetaWidget';
 import { Aviso, Casilla, EntradaNumero, Nota, numero, Tarjeta, useAviso } from '../../componentes/ui';
@@ -96,9 +100,9 @@ function olvidarFoto(fotoId: string): void {
 const NOMBRES = ['Camila', 'Mateo', 'Sofía', 'Samuel', 'Isabella', 'Tomás', 'Mariana', 'Emiliano'];
 const alAzar = <T,>(lista: readonly T[]): T | undefined => lista[Math.floor(Math.random() * lista.length)];
 
-const activadorDe = (b: Bailarina | undefined, usuario: string): EventoRegalo => ({
-  tipo: 'regalo', usuario, uid: `prueba-${usuario}`, giftId: textoLimpio(b?.giftId) || '0', nombre: textoLimpio(b?.regalo),
-  cantidad: 1, diamantes: 0, imagen: '',
+/** Escribir en el chat el número de una bailarina (en la vista previa no hace falta una competencia en curso). */
+const numeroDe = (b: Bailarina | undefined, numeros: Record<string, number>, usuario: string): EventoChat => ({
+  tipo: 'chat', usuario, uid: `prueba-${usuario}`, texto: String(numeros[b?.id ?? ''] ?? 1),
 });
 
 const regalo = (cantidad: number, diamantes: number, giftId = '0', nombre = 'Regalo') => (usuario: string): EventoRegalo => ({
@@ -118,6 +122,7 @@ export function VistaBailarinas() {
   const siguiente = useRef(0);
   const activas = cfg.bailarinas.filter((b) => b.activa !== false);
   const problemas = problemasRegistro(estado);
+  const numeros = numerosVigentes(estado);
 
   // Al abrir la sección, sube las fotos que hayan quedado sin subir.
   useEffect(() => {
@@ -125,10 +130,10 @@ export function VistaBailarinas() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pruebas: PruebaWidget[] = [
-    { texto: 'Activar a la siguiente', evento: (nombre) => activadorDe(activas[siguiente.current++ % Math.max(1, activas.length)], nombre) },
+    { texto: 'Escribir el número de la siguiente', evento: (nombre) => numeroDe(activas[siguiente.current++ % Math.max(1, activas.length)], numeros, nombre) },
     { texto: 'Mi regalo de 25', evento: regalo(1, 25) },
     { texto: 'Mi combo ×10 rosas', evento: regalo(10, 1, '5655', 'Rose') },
-    { texto: 'Otra persona activa a otra', evento: () => activadorDe(alAzar(activas), alAzar(NOMBRES) ?? 'Camila') },
+    { texto: 'Otra persona escribe un número', evento: () => numeroDe(alAzar(activas), numeros, alAzar(NOMBRES) ?? 'Camila') },
   ];
 
   function agregar(): void {
@@ -181,7 +186,7 @@ export function VistaBailarinas() {
     void subir(ID_REGISTRO);
     // Las tarjetas de las bailarinas en pantalla vuelven a 0 ya (no esperan al primer regalo).
     for (const id of ID_PANTALLAS) if (tieneIdNube(obtener(), id)) void subir(id);
-    avisar('Listo: desde ahora es otro LIVE. Para que un regalo cuente, hay que volver a enviar el activador.');
+    avisar('Listo: desde ahora es otro LIVE. Para que un regalo cuente, hay que volver a escribir el número de la bailarina.');
   }
 
   const enEdicion = cfg.bailarinas.find((b) => b.id === editandoFoto);
@@ -212,12 +217,14 @@ export function VistaBailarinas() {
         <Aviso aviso={aviso} />
         <button className="enlace separado-arriba" onClick={agregar} disabled={cfg.bailarinas.length >= MAX_BAILARINAS}>+ Agregar bailarina</button>
         <Nota>
-          Toca la foto para subir una y encuadrarla. El ID del activador se busca en el{' '}
-          <a href="#/regalos">Buscador de regalos</a> (al escribirlo se completa su precio). Las bailarinas activas aparecen con una{' '}
-          palomita en la Barra de activación, el Duelo VS, la Batalla, la Carrera y el Activador; las inactivas se guardan, pero no{' '}
-          juegan ni se anotan.
+          Toca la foto para subir una y encuadrarla. Las bailarinas activas aparecen con una palomita en la Barra de activación,{' '}
+          el Duelo VS, la Batalla, la Carrera y el Activador, donde el público se une a ellas escribiendo su número en el chat;{' '}
+          las inactivas se guardan, pero no juegan ni se anotan. El regalo activador ya solo se usa en la Subasta de canciones{' '}
+          (su ID se busca en el <a href="#/regalos">Buscador de regalos</a>).
         </Nota>
       </Tarjeta>
+
+      <TarjetaNumeros />
 
       {enEdicion ? (
         <Tarjeta titulo={`Foto de ${enEdicion.nombre}`} ancha>
@@ -246,14 +253,14 @@ export function VistaBailarinas() {
           alCambiar={(v) => { cambiarCfg((a) => { a.anotando = v; }); void subir(ID_REGISTRO); }}
         />
         <div className="fila-acciones separado-arriba">
-          <button onClick={liveNuevo} title="Nadie queda con ninguna bailarina: hay que volver a enviar su activador">Empezar un LIVE nuevo</button>
+          <button onClick={liveNuevo} title="Nadie queda con ninguna bailarina: hay que volver a escribir su número">Empezar un LIVE nuevo</button>
           <a className="boton-enlace" href="#/historial">Ver el historial →</a>
         </div>
         <Nota>
-          Quien envía el regalo activador de una bailarina queda con ella: ese regalo y TODOS los que envíe después se le anotan,{' '}
-          haya o no un juego corriendo, hasta que envíe el activador de otra. Si en un juego armas un equipo de varias bailarinas,{' '}
-          quien envía el regalo de ese equipo queda con todas y lo que regale se reparte entre ellas en partes iguales.{' '}
-          Quien no ha activado a ninguna no se anota. Tras 2 horas sin regalos empieza otro LIVE solo (y nadie sigue con nadie);{' '}
+          Quien escribe en el chat el número de una bailarina mientras hay una competencia en curso (en marcha o en pausa) queda{' '}
+          con ella: TODOS los regalos que envíe después se le anotan, hasta que escriba el de otra. Cuando termina la competencia,{' '}
+          nadie sigue con nadie: en la próxima hay que volver a escribir el número. Quien no ha escrito ninguno no se anota. En la{' '}
+          Subasta de canciones sigue valiendo el regalo de cada canción. Tras 2 horas sin regalos empieza otro LIVE solo;{' '}
           «Empezar un LIVE nuevo» lo hace ya.
         </Nota>
         <Nota>

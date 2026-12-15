@@ -5,6 +5,8 @@
 // (solo regalos, regalos + tap tap o solo tap tap), cuántos likes valen 1 moneda, unirse
 // escribiendo en el chat y, en la batalla, cómo suma un regalo. Las reglas están en
 // src/nucleo/conteo.ts y lo que se guarda, en panel/modulos.ts.
+// Con `numero` (desde el 2026-12-14 la Batalla, la Barra y el Duelo): el público se une SOLO
+// escribiendo el número de su bailarina, así que no se muestran ni el chat ni «Un regalo suma».
 // =============================================================================
 
 import type { Draft } from 'immer';
@@ -31,11 +33,14 @@ export interface PropsOpcionesConteo<T extends AjustesConteo> {
   palabras: { equipo: string; lista: string[] }[];
   /** Batalla: cómo suma un regalo. */
   union?: { valor: 'regalo' | 'activador'; alCambiar: (v: 'regalo' | 'activador') => void };
+  /** Modo número: se unen escribiendo el número de su bailarina (sin chat ni «Un regalo suma»). */
+  numero?: boolean;
 }
 
-export function OpcionesConteo<T extends AjustesConteo>({ ajustes, cambiar, palabras, union }: PropsOpcionesConteo<T>) {
+export function OpcionesConteo<T extends AjustesConteo>({ ajustes, cambiar, palabras, union: unionDada, numero = false }: PropsOpcionesConteo<T>) {
   const fuente = fuenteDe(ajustes);
-  const chat = conChat(ajustes);
+  const chat = !numero && conChat(ajustes);
+  const union = numero ? undefined : unionDada;
   return (
     <div className="opciones-conteo">
       <h3 className="subtitulo">Cómo se juega</h3>
@@ -45,7 +50,11 @@ export function OpcionesConteo<T extends AjustesConteo>({ ajustes, cambiar, pala
         valor={fuente}
         alCambiar={(v) => cambiar((a) => { (a as AjustesConteo).fuente = v; })}
       />
-      <Nota className="sin-margen">{EXPLICACION[fuente]}</Nota>
+      <Nota className="sin-margen">
+        {numero && fuente !== 'regalos'
+          ? EXPLICACION[fuente].replace(/Para elegir equipo,.*$/, 'Para elegir equipo, el público escribe en el chat el número de su bailarina.').replace('de quien ya está en un equipo', 'de quien ya escribió el número de su bailarina')
+          : EXPLICACION[fuente]}
+      </Nota>
       {fuente === 'mixto' ? (
         <div className="campos">
           <Campo
@@ -69,7 +78,7 @@ export function OpcionesConteo<T extends AjustesConteo>({ ajustes, cambiar, pala
       {union?.valor === 'activador' && fuente !== 'likes' ? (
         <Nota className="sin-margen">Quien envía el regalo de un equipo se une a él y, desde ahí, cualquier regalo suyo le suma (como en la Barra de activación).</Nota>
       ) : null}
-      {fuente === 'regalos' ? (
+      {fuente === 'regalos' && !numero ? (
         <Casilla
           texto="También se unen escribiendo en el chat la letra o el nombre del equipo"
           marcada={Boolean(ajustes.chat)}

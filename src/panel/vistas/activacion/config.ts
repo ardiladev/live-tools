@@ -7,6 +7,8 @@
 // avisan en la vista. (Port de las secciones 1 y 2 de legado/js/panel/vistas/activacion.js.)
 // Subasta de canciones (fase 4; desde el 2026-11-29 una vista propia, #/subasta, con el mismo
 // activacion.html y `md: 'subasta'`): cada equipo es una canción; su título va en `tituloSubasta`.
+// Desde el 2026-12-14 la Barra va siempre en MODO NÚMERO (panel/numeros.ts): el público se une
+// escribiendo en el chat el número de una bailarina del equipo. La Subasta sigue con su regalo.
 // =============================================================================
 
 import type { EstadoPanel } from '../../../tipos/panel';
@@ -16,6 +18,7 @@ import { claveFotos, completarParticipante } from '../../bailarinas';
 import {
   claveConteo, claveFinal, claveHoraFeliz, clavePalabras, palabrasEquipo, type AjustesConteo, type AjustesFinal,
 } from '../../modulos';
+import { CLAVE_MODO_NUMERO, claveNumeros } from '../../numeros';
 import { idColaDe } from '../cola/compartido';
 import { ajustesDe } from '../../estado/almacen';
 import { registrar } from '../../estado/sincronizar';
@@ -103,6 +106,7 @@ function preciosDelCatalogo(estado: EstadoPanel): Record<string, number> {
 export function configActivacion(estado: EstadoPanel, id: IdActivacion = ID): ConfigActivacion {
   const cfg = ajustesDe(estado, id, POR_DEFECTO_DE[id]);
   const catalogo = estado.regalos;
+  if (!esSubasta(id)) return configBarra(estado, cfg);
   const eq = enJuego(cfg).map((equipo, i) => {
     const b = completarParticipante(estado, equipo, equipo.bailarinas);
     return {
@@ -120,6 +124,25 @@ export function configActivacion(estado: EstadoPanel, id: IdActivacion = ID): Co
     ...claveConteo(cfg), // módulos: solo si se cambiaron
     ...claveFinal(cfg, cfg.castigoACola ? idColaDe(estado) : ''),
     ...(esSubasta(id) ? { md: 'subasta' as const, ti: textoLimpio(cfg.tituloSubasta ?? TITULO_SUBASTA).slice(0, 40) } : {}),
+  };
+}
+
+/** La Barra de activación, en modo número: sin regalos activadores (cada equipo lleva sus números). */
+function configBarra(estado: EstadoPanel, cfg: AjustesActivacion): ConfigActivacion {
+  const eq = enJuego(cfg).map((equipo, i) => {
+    const b = completarParticipante(estado, equipo, equipo.bailarinas);
+    return {
+      n: textoLimpio(b.nombre).slice(0, MAX_NOMBRE) || `Equipo ${i + 1}`,
+      c: b.color,
+      ...claveFotos(b.fotos),
+      ...claveNumeros(estado, b.miembros.map((x) => x.id)),
+    };
+  });
+  return {
+    eq, pr: preciosDelCatalogo(estado), ro: cfg.ronda, s: cfg.sonido ? 1 : 0, t: { ...cfg.reloj, d: duracionDe(cfg) },
+    ...CLAVE_MODO_NUMERO,
+    ...claveConteo({ ...cfg, chat: false }), // el chat ya es la forma de unirse (con el número)
+    ...claveFinal(cfg, cfg.castigoACola ? idColaDe(estado) : ''),
   };
 }
 

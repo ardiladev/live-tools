@@ -20,6 +20,10 @@
 // mensajes de likes, pero cada uno trae lo que subió el total (ver contadorLikes), así que
 // repartirlo así sale proporcional a lo que da cada equipo.
 //
+// Modo número (`nm`, 2026-12-14, ver src/nucleo/numeros.ts): el público se une SOLO escribiendo en
+// el chat el número de una bailarina del equipo (`nu`), y solo con la ronda en curso (en marcha o
+// en pausa); el activador ya no une a nadie. Desde ahí, cualquier regalo suyo suma, como siempre.
+//
 // A cada persona se la reconoce por el id de su cuenta (`uid`); los regalos de prueba del panel
 // no lo traen y se reconocen por el nombre. La ronda (monedas, quién está en cada equipo y quién
 // aportó más) se guarda en este navegador (live-tools:activacion:<w>, o …:url sin `w`) como
@@ -39,6 +43,9 @@ import { normalizarFinal, type Final } from '../../nucleo/final';
 import {
   enGracia, escribirGuardado, leerGuardado, prueba, relojCuenta, urlSegura,
 } from '../../nucleo/juego';
+import {
+  equipoPorNumero, ESPERA_NUMERO, INVITACION_NUMERO, modoNumero, rondaEnCurso,
+} from '../../nucleo/numeros';
 import { leerReloj } from '../../nucleo/reloj';
 import { sonar } from '../../nucleo/sonido';
 import type { EventoChat, EventoLike, EventoLive, EventoRegalo } from '../../tipos/eventos';
@@ -59,8 +66,9 @@ const formato = new Intl.NumberFormat('es-CO');
 
 export const INVITACION_REGALO = 'Envía un regalo activador para unirte a un equipo';
 
-/** Cómo unirse, para el aviso de abajo (cambia con los módulos: chat, tap tap). */
-export function invitacionDe(c: Conteo): string {
+/** Cómo unirse, para el aviso de abajo (cambia con los módulos: chat, tap tap, números). */
+export function invitacionDe(c: Conteo, numero = false): string {
+  if (numero) return INVITACION_NUMERO;
   if (c.fuente === 'likes') return 'Escribe el nombre de un equipo y dale tap tap';
   if (c.chat) return 'Escribe el nombre de un equipo (o envía su activador) para unirte';
   return INVITACION_REGALO;
@@ -100,6 +108,8 @@ export interface EstadoActivacion {
   final: Final;
   /** El `w` del widget (para anotar el resultado de cada ronda). */
   widget: string;
+  /** Modo número: se unen escribiendo el número de una bailarina (se ve sobre su foto). */
+  modoNumero: boolean;
 }
 
 export interface MotorActivacion extends Observable<EstadoActivacion> {
@@ -159,6 +169,7 @@ export function avisoDe(e: EstadoActivacion, lectura: LecturaReloj, ahora: numbe
       ? (hayMonedas ? 'Terminó en empate' : 'Terminó la ronda')
       : `¡Ganó ${e.equipos[lider]?.nombre} con ${formato.format(e.puntos[lider] ?? 0)} ${e.unidad}!`;
   } else if (lider !== null) texto = `Va ganando ${e.equipos[lider]?.nombre}`;
+  else if (e.modoNumero && lectura.estado === 'listo' && !prueba) texto = ESPERA_NUMERO;
   else texto = hayMonedas ? 'Empate' : e.invitacion;
   return { texto, color: lider === null ? 'transparent' : (e.equipos[lider]?.color ?? 'transparent') };
 }
@@ -177,6 +188,7 @@ export function crearMotorActivacion(prefijo: string = CLAVE_RONDA): MotorActiva
     equipos: [], reloj: { e: 'listo', d: 180 }, puntos: [], miembros: [], mejores: [], avisoUnion: null,
     animarCifras: false, pintadas: 0, sumas: [], golpes: cuatro(),
     unidad: 'monedas', invitacion: INVITACION_REGALO, ronda: 0, final: normalizarFinal(undefined), widget: '',
+    modoNumero: false,
   });
 
   let equipos: EquipoActivacion[] = [];
@@ -185,6 +197,7 @@ export function crearMotorActivacion(prefijo: string = CLAVE_RONDA): MotorActiva
   let ronda: number | null = null;
   let reloj: RelojRonda = { e: 'listo', d: 180 };
   let conteo: Conteo = normalizarConteo(undefined);
+  let numero = false; // modo número (`nm`)
   let horaFeliz: HoraFeliz | undefined;
   // Likes que todavía no alcanzan una moneda (modo mixto), por equipo. No se guardan: son sueltos.
   let restoLikes: number[] = cuatro();
@@ -266,6 +279,7 @@ export function crearMotorActivacion(prefijo: string = CLAVE_RONDA): MotorActiva
     sonido = cfg.s !== 0;
     reloj = cfg.t && typeof cfg.t === 'object' ? cfg.t : { e: 'listo', d: 180 };
     conteo = normalizarConteo(cfg);
+    numero = modoNumero(cfg) && cfg.md !== 'subasta';
     horaFeliz = cfg.hf;
     claveGuardado = `${prefijo}${cfg.w || 'url'}`;
 
@@ -283,8 +297,8 @@ export function crearMotorActivacion(prefijo: string = CLAVE_RONDA): MotorActiva
 
     // Si cambia cuántos equipos hay, el original rehace las fichas: los "+N" que subían se van.
     const cambios: Partial<EstadoActivacion> = {
-      animarCifras: false, unidad: unidadDe(conteo), invitacion: invitacionDe(conteo),
-      ronda: ronda ?? 0, final: normalizarFinal(cfg), widget: String(cfg.w || ''),
+      animarCifras: false, unidad: unidadDe(conteo), invitacion: invitacionDe(conteo, numero),
+      ronda: ronda ?? 0, final: normalizarFinal(cfg), widget: String(cfg.w || ''), modoNumero: numero,
     };
     if (equipos.length !== cantidadAntes) cambios.sumas = [];
     publicar(cambios);
@@ -354,7 +368,8 @@ export function crearMotorActivacion(prefijo: string = CLAVE_RONDA): MotorActiva
     const clave = claveDe(evento);
     if (!clave) return;
     const giftId = String(evento.giftId ?? '');
-    const activado = equipos.findIndex((e) => e.giftId && e.giftId === giftId);
+    // En modo número, ningún regalo une a nadie: solo el número escrito en el chat.
+    const activado = numero ? -1 : equipos.findIndex((e) => e.giftId && e.giftId === giftId);
 
     // Si el panel no tenía la imagen del activador y TikTok la manda, se usa desde ya.
     let imagenNueva = false;
@@ -377,11 +392,16 @@ export function crearMotorActivacion(prefijo: string = CLAVE_RONDA): MotorActiva
     publicar(cambios);
   }
 
-  /** Unirse escribiendo una palabra del equipo (si el panel lo permite). */
+  /**
+   * Unirse escribiendo una palabra del equipo (si el panel lo permite) o, en modo número, el
+   * número de una de sus bailarinas (solo con la ronda en curso).
+   */
   function alChat(evento: EventoChat): void {
-    if (!conteo.chat || rondaCerrada()) return;
+    if (numero ? !(prueba || rondaEnCurso(reloj)) : (!conteo.chat || rondaCerrada())) return;
     const clave = claveDe(evento);
-    const i = equipoPorChat(evento.texto, equipos.map((e) => e.palabras));
+    const i = numero
+      ? equipoPorNumero(evento.texto, equipos.map((e) => e.numeros))
+      : equipoPorChat(evento.texto, equipos.map((e) => e.palabras));
     if (!clave || i < 0 || equipoDe(personas.get(clave)) === i) return;
     const persona = unirse(clave, evento.usuario, i);
     if (!persona) return;

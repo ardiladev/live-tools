@@ -15,13 +15,15 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { FinalJuego } from '../../componentes/FinalJuego';
 import { conFotos, Fotos } from '../../componentes/Fotos';
+import { conNumeros, Numeros } from '../../componentes/Numeros';
 import { PildoraEstado } from '../../componentes/PildoraEstado';
 import { useCifraAnimada } from '../../hooks/useCifraAnimada';
 import { useMotor } from '../../hooks/useMotor';
 import { useReiniciarAnimacion } from '../../hooks/useReiniciarAnimacion';
 import { useRondaReloj } from '../../hooks/useRondaReloj';
 import { useWidget } from '../../hooks/useWidget';
-import { GRACIA_MS } from '../../nucleo/juego';
+import { GRACIA_MS, prueba } from '../../nucleo/juego';
+import { numerosVisibles } from '../../nucleo/numeros';
 import { formatoReloj } from '../../nucleo/reloj';
 import type { EstadoReloj } from '../../tipos/reloj';
 import type { EquipoActivacion } from '../activacion/config';
@@ -131,7 +133,7 @@ export function Duelo() {
 
           <div className="fichas">
             {equipos.map((e, i) => (
-              <Ficha key={i} equipo={e} indice={i} lado={LADOS[i] ?? 'izq'} estado={estado} motor={motor} gana={lider === i} corona={duelo.fase === 'atrapada' && duelo.ganador === i && estado.final.corona} />
+              <Ficha key={i} equipo={e} indice={i} lado={LADOS[i] ?? 'izq'} estado={estado} motor={motor} gana={lider === i} corona={duelo.fase === 'atrapada' && duelo.ganador === i && estado.final.corona} verNumeros={numerosVisibles(estado.modoNumero, lectura.estado, prueba)} />
             ))}
             <span className="vs" aria-hidden="true">VS</span>
           </div>
@@ -218,22 +220,26 @@ interface PropsFicha {
   gana: boolean;
   /** Corona de la ganadora (al terminar, si el panel la activó). */
   corona?: boolean;
+  /** Modo número con la ronda en curso: el número de sus bailarinas encima de la foto. */
+  verNumeros?: boolean;
 }
 
-function Ficha({ equipo: e, indice: i, lado, estado, motor, gana, corona = false }: PropsFicha) {
+function Ficha({ equipo: e, indice: i, lado, estado, motor, gana, corona = false, verNumeros = false }: PropsFicha) {
   const nodo = useRef<HTMLDivElement>(null);
   const golpe = useReiniciarAnimacion(nodo, 'golpe', estado.golpes[i] ?? 0);
   const mostrado = useCifraAnimada(estado.puntos[i] ?? 0, { ms: CONTEO_MS, animar: estado.animarCifras, pintada: estado.pintadas });
   const mejor = estado.mejores[i];
   const clases = ['ficha', 'cristal', lado, gana && 'gana', golpe && 'golpe'].filter(Boolean).join(' ');
+  const numero = verNumeros && !corona && conNumeros(e.numeros);
 
   return (
     <div className={clases} style={coloresDe(e.color)} ref={nodo}>
-      <div className={['icono', conFotos(e.fotos) && 'con-fotos', corona && 'con-corona'].filter(Boolean).join(' ')}>
+      <div className={['icono', conFotos(e.fotos) && 'con-fotos', corona && 'con-corona', numero && 'con-numero'].filter(Boolean).join(' ')}>
         <img className="regalo" alt="" src={e.imagen || undefined} hidden={!e.imagen} />
         <span className="inicial" aria-hidden="true">{e.imagen ? '' : e.nombre.charAt(0).toUpperCase()}</span>
         <Fotos ids={e.fotos} />
         {corona ? <span className="corona-final" aria-hidden="true">♛</span> : null}
+        {numero ? <Numeros numeros={e.numeros} /> : null}
       </div>
       <div className="datos">
         <div className="nombre">{e.nombre}</div>

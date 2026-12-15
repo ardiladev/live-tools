@@ -7,7 +7,8 @@
    imágenes y botones de los widgets, y el fondo tiene que seguir transparente para OBS.
    Quedan disponibles los tokens (@theme) y las utilidades (bg-carbon, text-oro…).
 
-   Secciones: 1. Capas y Tailwind · 2. Lienzo · 3. Cristal · 4. Píldora de estado
+   Secciones: 1. Capas y Tailwind · 2. Lienzo · 3. Cristal · 4. Píldora de estado · 5. Fotos de las
+   bailarinas · 6. Número de cada bailarina
    ========================================================================== */
 
 
@@ -123,3 +124,38 @@ body.vista-previa {
 .fotos img + img { box-shadow: -1px 0 0 rgba(0, 0, 0, .55); }
 /* El círculo que recibe fotos (lo marca cada widget con la clase con-fotos). */
 .con-fotos { position: relative; border-radius: 50%; }
+
+
+/* ---------- 6. Número de cada bailarina ---------- */
+/* Lo pinta <Numeros> (src/componentes/Numeros.tsx) encima del borde de arriba del círculo de cada
+   equipo o integrante: es lo que el público escribe en el chat para unirse. Mide según ese círculo
+   (unidades de contenedor), así sirve en cualquier widget. */
+/* Tamaño según el círculo de la foto (cqw), con un mínimo legible en los círculos chicos (Carrera, Activador). */
+.con-numero { position: relative; overflow: visible; container-type: inline-size; }
+.numeros-bailarina {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 4;
+  display: flex;
+  gap: 3cqw;
+  transform: translate(-50%, -58%);
+  pointer-events: none;
+}
+.numero-bailarina {
+  min-width: 1.45em;
+  padding: .06em .32em;
+  border-radius: 999px;
+  background: var(--filo-oro);
+  color: var(--carbon);
+  font: 900 max(13px, 36cqw)/1.12 var(--fuente, "Montserrat", sans-serif);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  box-shadow: 0 0 0 .07em rgba(15, 15, 18, .9), 0 .08em .3em rgba(0, 0, 0, .6);
+  animation: numero-entrar .45s cubic-bezier(.2, .8, .2, 1.3) both;
+}
+.numeros-bailarina[data-n="2"] .numero-bailarina { font-size: max(12px, 28cqw); }
+.numeros-bailarina[data-n="3"] .numero-bailarina,
+.numeros-bailarina[data-n="4"] .numero-bailarina { font-size: max(11px, 22cqw); }
+@keyframes numero-entrar { from { opacity: 0; transform: translateY(-.4em) scale(.6); } }
+@media (prefers-reduced-motion: reduce) { .numero-bailarina { animation: none; } }
