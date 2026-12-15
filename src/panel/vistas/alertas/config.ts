@@ -12,6 +12,7 @@ import type { EstadoPanel } from '../../../tipos/panel';
 import type { ConfigAlertas } from '../../../widgets/alertas/config';
 import { bailarinasActivas } from '../../bailarinas';
 import { ajustesDe } from '../../estado/almacen';
+import { numerosVigentes } from '../../numeros';
 import { textoLimpio } from '../../piezas';
 import { preciosDelCatalogo } from '../bailarinas/config';
 import { registrar } from '../../estado/sincronizar';
@@ -70,11 +71,13 @@ export function configAlertas(estado: EstadoPanel): ConfigAlertas {
 function claveLluvia(estado: EstadoPanel, cfg: AjustesAlertas): Pick<ConfigAlertas, 'll' | 'pr'> {
   const l = lluviaDe(cfg);
   if (!l.activa) return {};
+  const numeros = numerosVigentes(estado);
   return {
     ll: {
       m: l.minimo,
       d: l.segundos,
-      b: bailarinasActivas(estado).map((b) => ({ g: textoLimpio(b.giftId), c: b.color, n: textoLimpio(b.nombre).slice(0, 24) })),
+      // El número de cada una (el del sorteo de las competencias): quien lo escribe queda con ella.
+      b: bailarinasActivas(estado).map((b) => ({ ...(numeros[b.id] ? { nu: numeros[b.id] } : {}), c: b.color, n: textoLimpio(b.nombre).slice(0, 24) })),
     },
     pr: preciosDelCatalogo(estado),
   };

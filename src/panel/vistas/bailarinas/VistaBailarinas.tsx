@@ -2,8 +2,9 @@
 // vistas/bailarinas/VistaBailarinas.tsx — Bailarinas → Registro
 //
 // Desde el 2026-12-14 las competencias usan NÚMEROS (panel/numeros.ts): aquí se ven los del último
-// sorteo y se puede sortear de nuevo (TarjetaNumeros). El activador queda para la Subasta de canciones.
-// Aquí se registran las bailarinas (nombre, color, regalo activador y foto con recorte) y se
+// sorteo y se puede sortear de nuevo (TarjetaNumeros). Con eso, el «regalo activador» de cada bailarina
+// quedó obsoleto y se quitó (la Subasta de canciones usa el regalo de cada canción).
+// Aquí se registran las bailarinas (nombre, color y foto con recorte) y se
 // configura el widget invisible "Registro de bailarinas" (registro.html), que anota en Supabase
 // los regalos de cada una. Lo anotado se consulta y se exporta en Bailarinas → Historial.
 // Las bailarinas activas aparecen con una palomita en la barra de activación, el duelo, la
@@ -27,17 +28,15 @@ import { EditorEstilo } from '../../componentes/EditorEstilo';
 import { EditorFoto } from '../../componentes/EditorFoto';
 import { TarjetaNumeros } from '../../componentes/NumerosBailarinas';
 import { numerosVigentes } from '../../numeros';
-import { ListaRegalos } from '../../componentes/piezasJuego';
 import { TarjetaWidget, type PruebaWidget } from '../../componentes/TarjetaWidget';
-import { Aviso, Casilla, EntradaNumero, Nota, numero, Tarjeta, useAviso } from '../../componentes/ui';
+import { Aviso, Casilla, Nota, numero, Tarjeta, useAviso } from '../../componentes/ui';
 import {
-  asegurarIdNube, asegurarSecreto, cambiarWidget, nombreRegalo, obtener, tieneIdNube, useAjustesWidget, usarAlmacen,
+  asegurarIdNube, asegurarSecreto, cambiarWidget, obtener, tieneIdNube, useAjustesWidget, usarAlmacen,
 } from '../../estado/almacen';
 import { subir } from '../../estado/sincronizar';
 import { textoLimpio } from '../../piezas';
 import { problemasRegistro } from './config';
 
-const LISTA_REGALOS = 'regalos-bailarinas';
 const MAX_BAILARINAS = 60;
 type Cambiar = (receta: (a: Draft<AjustesRegistro>) => void) => void;
 
@@ -142,7 +141,7 @@ export function VistaBailarinas() {
       const n = a.bailarinas.length;
       a.bailarinas.push({
         id: idAleatorio(8), nombre: `Bailarina ${n + 1}`, color: COLORES_BAILARINAS[n % COLORES_BAILARINAS.length] ?? '#D4AF37',
-        giftId: '', regalo: '', valor: 1, foto: '', fotoId: '', fotoSubida: false, activa: true,
+        foto: '', fotoId: '', fotoSubida: false, activa: true,
       });
     });
   }
@@ -196,7 +195,7 @@ export function VistaBailarinas() {
       <Tarjeta titulo={`Bailarinas (${numero(cfg.bailarinas.length)})`} ancha>
         {cfg.bailarinas.length ? (
           <div className="bailarina-fila encabezado" aria-hidden="true">
-            <span>Foto</span><span>Nombre</span><span>Color</span><span>ID del activador</span><span>Monedas del activador</span><span>Activa</span><span />
+            <span>Foto</span><span>Nombre</span><span>Color</span><span>Activa</span><span />
           </div>
         ) : null}
         <div>
@@ -212,15 +211,13 @@ export function VistaBailarinas() {
           ))}
         </div>
         {!cfg.bailarinas.length ? <p className="nota">Todavía no hay bailarinas. Agrega la primera con el botón de abajo.</p> : null}
-        <ListaRegalos id={LISTA_REGALOS} />
         <div className="aviso error" role="status">{problemas.join(' ')}</div>
         <Aviso aviso={aviso} />
         <button className="enlace separado-arriba" onClick={agregar} disabled={cfg.bailarinas.length >= MAX_BAILARINAS}>+ Agregar bailarina</button>
         <Nota>
           Toca la foto para subir una y encuadrarla. Las bailarinas activas aparecen con una palomita en la Barra de activación,{' '}
           el Duelo VS, la Batalla, la Carrera y el Activador, donde el público se une a ellas escribiendo su número en el chat;{' '}
-          las inactivas se guardan, pero no juegan ni se anotan. El regalo activador ya solo se usa en la Subasta de canciones{' '}
-          (su ID se busca en el <a href="#/regalos">Buscador de regalos</a>).
+          las inactivas se guardan, pero no juegan ni se anotan.
         </Nota>
       </Tarjeta>
 
@@ -276,7 +273,7 @@ export function VistaBailarinas() {
 
 
 // -----------------------------------------------------------------------------
-// 4. Fila de una bailarina: foto · nombre · color · activador · monedas · activa · quitar
+// 4. Fila de una bailarina: foto · nombre · color · activa · quitar
 // -----------------------------------------------------------------------------
 
 function FilaBailarina({ b, i, cambiarCfg, alEditarFoto, alQuitar }: {
@@ -301,27 +298,6 @@ function FilaBailarina({ b, i, cambiarCfg, alEditarFoto, alQuitar }: {
       </button>
       <input value={b.nombre} maxLength={MAX_NOMBRE_BAILARINA} aria-label={`Nombre de la bailarina ${n}`} onChange={(e) => cambiarEsta((x) => { x.nombre = e.target.value; })} />
       <input type="color" value={b.color} aria-label={`Color de ${b.nombre}`} onChange={(e) => cambiarEsta((x) => { x.color = e.target.value; })} />
-      <span className="campo-activador">
-        <input
-          value={b.giftId}
-          inputMode="numeric"
-          placeholder="ID"
-          list={LISTA_REGALOS}
-          aria-label={`ID del regalo activador de ${b.nombre}`}
-          onChange={(e) => {
-            // Al escribir o elegir un ID del catálogo, se completan su nombre y su precio.
-            const giftId = e.target.value.trim();
-            const delCatalogo = obtener().regalos[giftId];
-            cambiarEsta((x) => {
-              x.giftId = giftId;
-              x.regalo = delCatalogo ? nombreRegalo(delCatalogo) : '';
-              if (delCatalogo?.diamantes) x.valor = delCatalogo.diamantes;
-            });
-          }}
-        />
-        <small>{b.regalo}</small>
-      </span>
-      <EntradaNumero valor={b.valor} min={0} step={1} aria-label={`Monedas del activador de ${b.nombre}`} alCambiar={(v) => cambiarEsta((x) => { x.valor = v; })} />
       <input type="checkbox" checked={b.activa !== false} aria-label={`${b.nombre} activa`} onChange={(e) => cambiarEsta((x) => { x.activa = e.target.checked; })} />
       <button
         type="button"

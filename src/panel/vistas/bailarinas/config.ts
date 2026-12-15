@@ -2,7 +2,7 @@
 // vistas/bailarinas/config.ts — Configuración del widget "Registro de bailarinas" (registro.html)
 //
 // Se registra en sincronizar AL CARGAR; config() es PURA. Lleva las bailarinas activas (id,
-// nombre, activador y su precio), los equipos de VARIAS bailarinas que hay armados en los
+// nombre y número), los equipos de VARIAS bailarinas que hay armados en los
 // juegos (con su reloj, para que el regalo del equipo deje de unir gente cuando el juego
 // termina), los precios del Buscador de regalos y las órdenes «pausa» (`ac`) y «LIVE nuevo»
 // (`ro`). Las fotos NO van aquí (ver src/nucleo/fotos.ts). Claves en src/widgets/registro/config.ts.
@@ -53,7 +53,8 @@ export function configRegistro(estado: EstadoPanel): ConfigRegistro {
   const numeros = numerosVigentes(estado);
   return {
     bl: bailarinasActivas(estado).map((b) => ({
-      i: b.id, n: textoLimpio(b.nombre).slice(0, 40), g: textoLimpio(b.giftId), v: Math.max(0, Number(b.valor) || 0),
+      // (Sin `g` ni `v` desde el 2026-12-14: las bailarinas ya no tienen activador, se unen por número.)
+      i: b.id, n: textoLimpio(b.nombre).slice(0, 40),
       ...(numeros[b.id] ? { nu: numeros[b.id] } : {}),
     })),
     eq: equiposDeVarias(estado),

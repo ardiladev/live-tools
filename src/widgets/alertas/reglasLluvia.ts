@@ -2,16 +2,17 @@
 // widgets/alertas/reglasLluvia.ts — «Lluvia de regalos» de las Alertas (fase 5, sin React)
 //
 // Cuando llega un regalo grande (desde `m` monedas), caen confeti y monedas a pantalla completa
-// del color de la bailarina a la que va, con el nombre de quien lo envió. A quién va: si el
-// regalo es el activador de una bailarina, a ella; si no, a la última bailarina que esa persona
-// activó (la misma regla del registro de bailarinas, contada aquí mientras la fuente está
-// abierta); si no, a nadie (oro). Independiente de qué eventos alertan las placas.
-// Configuración (clave `ll`, solo si está encendida): { m: monedas mínimas, d: segundos,
-// b: [{ g: id del activador, c: color, n: nombre }] } y `pr` (precios del Buscador).
+// del color de la bailarina a la que va, con el nombre de quien lo envió. A quién va: a la última
+// bailarina cuyo NÚMERO escribió esa persona en el chat (desde el 2026-12-14, como en las
+// competencias; contado aquí mientras la fuente está abierta); si no, a nadie (oro). Las URLs
+// viejas pueden traer además el activador `g` de cada una: ese regalo la elige. Independiente de
+// qué eventos alertan las placas. Configuración (clave `ll`, solo si está encendida): { m: monedas
+// mínimas, d: segundos, b: [{ nu: número, c: color, n: nombre, g?: activador viejo }] } y `pr`.
 // Secciones: 1. Configuración · 2. Detector · 3. Piezas (lo que cae)
 // =============================================================================
 
-import type { EventoRegalo } from '../../tipos/eventos';
+import { equipoPorNumero, normalizarNumeros } from '../../nucleo/numeros';
+import type { EventoChat, EventoRegalo } from '../../tipos/eventos';
 
 export const COLOR_LLUVIA = '#D4AF37';
 export const MAX_PERSONAS_LLUVIA = 3000;
@@ -24,13 +25,13 @@ export const MAX_PERSONAS_LLUVIA = 3000;
 export interface ConfigLluvia {
   m?: number;
   d?: number;
-  b?: { g?: string; c?: string; n?: string }[];
+  b?: { g?: string; nu?: number; c?: string; n?: string }[];
 }
 
 export interface AjustesLluvia {
   minimo: number;
   duracionMs: number;
-  bailarinas: { giftId: string; color: string; nombre: string }[];
+  bailarinas: { giftId: string; numeros: number[]; color: string; nombre: string }[];
 }
 
 export function normalizarLluvia(ll: ConfigLluvia | undefined): AjustesLluvia | null {
@@ -40,6 +41,7 @@ export function normalizarLluvia(ll: ConfigLluvia | undefined): AjustesLluvia | 
     duracionMs: Math.min(15, Math.max(3, Number(ll.d) || 6)) * 1000,
     bailarinas: (Array.isArray(ll.b) ? ll.b : []).map((b) => ({
       giftId: String(b?.g ?? '').trim(),
+      numeros: normalizarNumeros([b?.nu]),
       color: /^#[0-9a-f]{6}$/i.test(String(b?.c)) ? String(b?.c) : COLOR_LLUVIA,
       nombre: String(b?.n ?? '').trim().slice(0, 24),
     })).filter((b) => b.nombre).slice(0, 20),
@@ -64,22 +66,30 @@ export interface Lluvia {
 export function crearDetectorLluvia() {
   const activaciones = new Map<string, number>(); // persona → índice de su bailarina
   let siguiente = 1;
+  const persona = (ev: { uid?: string; usuario: string }): string => (ev.uid ? `u:${ev.uid}` : `n:${ev.usuario.trim().toLowerCase()}`);
+  const activar = (quien: string, indice: number): void => {
+    activaciones.delete(quien);
+    activaciones.set(quien, indice);
+    while (activaciones.size > MAX_PERSONAS_LLUVIA) activaciones.delete(activaciones.keys().next().value as string);
+  };
   return {
+    /** Quien escribe el número de una bailarina queda con ella (para las próximas lluvias). */
+    alChat(ev: EventoChat, ajustes: AjustesLluvia | null): void {
+      if (!ajustes) return;
+      const indice = equipoPorNumero(ev.texto, ajustes.bailarinas.map((b) => b.numeros));
+      if (indice >= 0) activar(persona(ev), indice);
+    },
     /** La lluvia de este regalo, o null si no alcanza el mínimo. */
     alRegalo(ev: EventoRegalo, ajustes: AjustesLluvia | null, precios: Record<string, number>): Lluvia | null {
       if (!ajustes) return null;
-      const persona = ev.uid ? `u:${ev.uid}` : `n:${ev.usuario.trim().toLowerCase()}`;
+      const quien = persona(ev);
       const giftId = String(ev.giftId);
       const activa = ajustes.bailarinas.findIndex((b) => b.giftId && b.giftId === giftId);
-      if (activa >= 0) {
-        activaciones.delete(persona);
-        activaciones.set(persona, activa);
-        while (activaciones.size > MAX_PERSONAS_LLUVIA) activaciones.delete(activaciones.keys().next().value as string);
-      }
+      if (activa >= 0) activar(quien, activa);
       const precio = Number(ev.diamantes) > 0 ? Number(ev.diamantes) : Number(precios[giftId]) || 0;
       const monedas = precio * Math.max(1, Number(ev.cantidad) || 1);
       if (monedas < ajustes.minimo) return null;
-      const b = ajustes.bailarinas[activaciones.get(persona) ?? -1];
+      const b = ajustes.bailarinas[activaciones.get(quien) ?? -1];
       return { clave: siguiente++, usuario: ev.usuario || 'Alguien', monedas, color: b?.color ?? COLOR_LLUVIA, bailarina: b?.nombre ?? '' };
     },
   };

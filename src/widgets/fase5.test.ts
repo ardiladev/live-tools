@@ -126,6 +126,18 @@ describe('Lluvia de regalos', () => {
     expect(normalizarLluvia(undefined)).toBeNull();
   });
 
+  it('con números (2026-12-14): va a la última bailarina cuyo número escribió en el chat', () => {
+    const conNumeros = normalizarLluvia({ m: 100, b: [{ nu: 3, c: '#E8508A', n: 'Ana' }, { nu: 5, c: '#3FA9E8', n: 'Bea' }] });
+    const d = crearDetectorLluvia();
+    const chat = (usuario: string, texto: string) => ({ tipo: 'chat' as const, usuario, texto });
+    expect(d.alRegalo(regalo('Luis', '7', 200), conNumeros, {})).toMatchObject({ bailarina: '' });
+    d.alChat(chat('Luis', '3 vamos'), conNumeros);
+    expect(d.alRegalo(regalo('Luis', '7', 200), conNumeros, {})).toMatchObject({ bailarina: 'Ana', color: '#E8508A' });
+    d.alChat(chat('Luis', '5'), conNumeros);
+    d.alChat(chat('Luis', 'hola 3'), conNumeros); // el número tiene que ir primero
+    expect(d.alRegalo(regalo('Luis', '7', 200), conNumeros, {})).toMatchObject({ bailarina: 'Bea' });
+  });
+
   it('las piezas son siempre las mismas para la misma lluvia', () => {
     expect(piezasLluvia(3)).toEqual(piezasLluvia(3));
     expect(piezasLluvia(3)).toHaveLength(72);

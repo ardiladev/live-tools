@@ -34,12 +34,8 @@ export type Bailarina = {
   id: string;
   nombre: string;
   color: string;
-  /** ID del regalo activador. */
-  giftId: string;
-  /** Nombre del activador (del Buscador de regalos). */
-  regalo: string;
-  /** Monedas del activador si TikTok no manda el precio. */
-  valor: number;
+  // (Hasta el 2026-12-14 cada una tenía «regalo activador» giftId/regalo/valor: con los números de
+  // las competencias quedó obsoleto y se quitó; en datos viejos esas claves se ignoran.)
   /** La foto ya recortada (data:image/…), para el panel. '' = sin foto. */
   foto: string;
   /** Id de la foto en Supabase (cambia con cada foto nueva). */
@@ -124,8 +120,9 @@ export type ParticipanteCompleto<T extends DatosParticipante> = T & {
 };
 
 /**
- * Completa un equipo o integrante con sus bailarinas: con una sola, toma sus datos; con
- * varias, conserva los suyos y suma las fotos de todas; sin ninguna, queda como estaba.
+ * Completa un equipo o integrante con sus bailarinas: con una sola, toma su nombre y su color; con
+ * varias, conserva los suyos y suma las fotos de todas; sin ninguna, queda como estaba. El regalo
+ * (giftId, regalo, valor) es siempre el del equipo: las bailarinas ya no tienen activador.
  */
 export function completarParticipante<T extends DatosParticipante>(
   estado: EstadoPanel, p: T, ids: readonly string[] | undefined,
@@ -135,7 +132,7 @@ export function completarParticipante<T extends DatosParticipante>(
   const [unica] = miembros;
   if (miembros.length === 1 && unica) {
     return {
-      ...p, nombre: unica.nombre, giftId: unica.giftId, regalo: unica.regalo, valor: unica.valor, color: unica.color, miembros, fotos,
+      ...p, nombre: unica.nombre, color: unica.color, miembros, fotos,
     };
   }
   return { ...p, miembros, fotos };
@@ -160,13 +157,6 @@ export function asignarBailarina(
     if (miembros.length >= 2) {
       e.nombre = unirNombres(miembros.map((b) => b.nombre)).slice(0, MAX_NOMBRE_BAILARINA);
       e.color = miembros[0]?.color || e.color;
-      // El regalo del equipo no puede ser el activador de una bailarina: quien la activara a
-      // ella quedaría con todo el equipo. Se deja vacío para elegir uno propio.
-      const id = textoLimpio(e.giftId);
-      if (id && registradas.some((b) => textoLimpio(b.giftId) === id)) {
-        e.giftId = '';
-        e.regalo = '';
-      }
     }
   });
 }
@@ -203,17 +193,3 @@ export function elegirIntegrante<T extends { bailarina?: string; nombre: string 
 /** La clave `f` del widget solo si hay fotos (sin bailarinas, la configuración queda igual que antes). */
 export const claveFotos = (fotos: readonly string[]): { f?: string[] } => (fotos.length ? { f: [...fotos] } : {});
 
-/**
- * Avisos de un equipo de varias bailarinas: su regalo tiene que ser distinto del activador
- * propio de cada una (si no, mientras dure el juego, quien active a una quedaría con todas).
- */
-export function problemasEquipo(estado: EstadoPanel, titulo: string, giftId: string, ids: readonly string[] | undefined): string[] {
-  const miembros = bailarinasDe(estado, ids);
-  if (miembros.length < 2) return [];
-  const id = textoLimpio(giftId);
-  if (!id) return [`${titulo} tiene varias bailarinas y no tiene regalo de equipo: elige uno distinto al activador de cada una.`];
-  const duena = bailarinasActivas(estado).find((b) => textoLimpio(b.giftId) === id);
-  return duena
-    ? [`El regalo de ${titulo} (${id}) es el activador de ${duena.nombre}: mientras dure el juego, quien lo envíe quedará con todo el equipo. Mejor elige otro.`]
-    : [];
-}

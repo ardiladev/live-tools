@@ -94,7 +94,6 @@ export function configPantalla(estado: EstadoPanel, id: IdPantalla): ConfigPanta
       n: textoLimpio(x.nombre).slice(0, 24),
       c: x.color,
       f: fotosDe([x]),
-      ...(textoLimpio(x.giftId) ? { g: textoLimpio(x.giftId) } : {}),
       ...(!creditos && meta ? { m: meta } : {}),
     };
   });

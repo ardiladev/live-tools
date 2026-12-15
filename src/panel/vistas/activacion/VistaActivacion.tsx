@@ -29,7 +29,7 @@ import {
 } from '../../componentes/piezasJuego';
 import { TarjetaWidget, type PruebaWidget } from '../../componentes/TarjetaWidget';
 import { Aviso, Campo, Casilla, Nota, Segmentado, Tarjeta, useAviso } from '../../componentes/ui';
-import { asignarBailarina, bailarinasDe, completarParticipante, problemasEquipo, type Bailarina } from '../../bailarinas';
+import { asignarBailarina, bailarinasDe, completarParticipante, type Bailarina } from '../../bailarinas';
 import { MiembrosEquipo, SelectorBailarinas, useBailarinasActivas } from '../../componentes/Bailarinas';
 import { nombreRegalo, obtener, useAjustesWidget, usarAlmacen } from '../../estado/almacen';
 import { textoLimpio, type TextosReloj } from '../../piezas';
@@ -93,7 +93,7 @@ export function VistaActivacion({ id }: { id: IdActivacion }) {
   const numeros = numerosVigentes(estado);
   const avisosBailarinas = numero
     ? problemasNumeros(equipos.map((e, i) => ({ ...e, nombre: `El equipo ${i + 1}` })))
-    : [...problemas(cfg, estado), ...equipos.flatMap((e, i) => problemasEquipo(estado, `el equipo ${i + 1}`, e.giftId, e.bailarinas))];
+    : problemas(cfg, estado);
 
   const siguienteChat = useRef(0);
   const pruebas: PruebaWidget[] = numero ? [
@@ -205,7 +205,7 @@ export function VistaActivacion({ id }: { id: IdActivacion }) {
         numeros={numero ? numeros : undefined}
         nota={numero
           ? 'Marca a cada bailarina en su equipo: con una sola, el equipo toma su nombre, color y foto. Con varias, el público se une a ese equipo escribiendo el número de cualquiera de ellas.'
-          : 'Marca a cada bailarina en su equipo: con una sola, el equipo toma su nombre, color, activador y foto. Con varias, el equipo usa su propio regalo y lo que le regalen se reparte entre ellas en el registro.'}
+          : 'Marca a cada bailarina en su canción: con una sola, la canción toma su nombre, color y foto. El regalo de cada canción se elige abajo; lo que le regalen se reparte entre sus bailarinas en el registro.'}
       />
 
       {cfg.barras.map((b, i) => (
@@ -241,7 +241,7 @@ function TarjetaEquipo({ b, i, oculta, miembros, cambiarCfg, nombre = 'Equipo', 
   b: EquipoAjustes; i: number; oculta: boolean;
   /** «Equipo» o, en la subasta, «Canción». */
   nombre?: string;
-  /** Sus bailarinas (con una, el equipo es ella: no hay nada que editar aquí). */
+  /** Sus bailarinas (con una, el equipo toma su nombre y color; en la Subasta, el regalo sigue siendo del equipo). */
   miembros: Bailarina[];
   cambiarCfg: (receta: (a: Draft<AjustesActivacion>) => void) => void;
   /** La Barra (con números): el número de cada bailarina; sin activador que editar. */
@@ -250,7 +250,7 @@ function TarjetaEquipo({ b, i, oculta, miembros, cambiarCfg, nombre = 'Equipo', 
   const cambiarEste = (receta: (x: Draft<EquipoAjustes>) => void): void =>
     cambiarCfg((a) => { const x = a.barras[i]; if (x) receta(x); });
 
-  if (miembros.length === 1) {
+  if (numeros && miembros.length === 1) {
     return (
       <Tarjeta titulo={`${nombre} ${i + 1}`} oculta={oculta}>
         <MiembrosEquipo miembros={miembros} numeros={numeros} />
@@ -275,7 +275,7 @@ function TarjetaEquipo({ b, i, oculta, miembros, cambiarCfg, nombre = 'Equipo', 
     <Tarjeta titulo={`${nombre} ${i + 1}`} oculta={oculta}>
       <MiembrosEquipo miembros={miembros} />
       <div className="campos">
-        <Campo etiqueta="Nombre:" valor={b.nombre} maxLength={MAX_NOMBRE} alCambiar={(v) => cambiarEste((x) => { x.nombre = v; })} />
+        {miembros.length === 1 ? null : <Campo etiqueta="Nombre:" valor={b.nombre} maxLength={MAX_NOMBRE} alCambiar={(v) => cambiarEste((x) => { x.nombre = v; })} />}
         <Campo
           etiqueta="ID del regalo activador:"
           valor={b.giftId}
@@ -294,7 +294,7 @@ function TarjetaEquipo({ b, i, oculta, miembros, cambiarCfg, nombre = 'Equipo', 
           }}
         />
         <Campo etiqueta="Monedas del activador:" tipo="number" valor={b.valor} min={0} step={1} alCambiar={(v) => cambiarEste((x) => { x.valor = v; })} />
-        <Campo etiqueta="Color:" tipo="color" valor={b.color} alCambiar={(v) => cambiarEste((x) => { x.color = v; })} />
+        {miembros.length === 1 ? null : <Campo etiqueta="Color:" tipo="color" valor={b.color} alCambiar={(v) => cambiarEste((x) => { x.color = v; })} />}
       </div>
       <p className="nota sin-margen">{b.regalo ? `Activador: ${b.regalo}` : ''}</p>
     </Tarjeta>

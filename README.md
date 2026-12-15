@@ -112,7 +112,7 @@ las URLs de OBS y lo guardado siguen igual.
 |  |  | Subathon | Reloj hacia atrás al que el público le suma tiempo: segundos por cada 100 likes y por cada moneda de regalo, con un **tope**. Tiempo inicial y tope en minutos. **Iniciar / Pausar / +5 min / Reiniciar** llegan a OBS al instante. Pulso dorado al sumarse tiempo y color de alerta con menos de 1 minuto. |
 |  |  | Bomba de tiempo | (`subathon.html`, su propia URL) Una bomba con la mecha encendida: los regalos le **quitan** tiempo, los likes la enfrían y en 0 explota con un reto (que puede ir a la Cola de retos). Mecha en segundos, cuánto quita cada moneda y enfrían los likes, lista de retos. Ver [4.14](#414-variantes-bomba-mascota-dado-subasta-y-mapa). |
 |  |  | Repertorio | Playlist o menú de bailes: lista de canciones, cada una con meta de monedas. Los regalos llenan la **activa**; al llegar a su meta queda «Desbloqueada · Sonando». **Activar**, **Hecha y siguiente**, **Deshacer**, ordenar y **Reiniciar repertorio** en vivo. |
-| Bailarinas | Equipo | Registro de bailarinas | Cada bailarina con **nombre, color, regalo activador** (y sus monedas, si TikTok no manda el precio), **foto** (se sube y se encuadra: arrastrar, acercar, girar y brillo) y si está **activa**. Las activas aparecen con una **palomita** en la Barra de activación, el Duelo VS, la Batalla, la Carrera y el Activador. **Números de las competencias**: los del último sorteo y **Sortear ahora** ([4.17](#417-competencias-con-números)). Aquí va también la URL del widget **invisible** «Registro de bailarinas» (`registro.html`), que anota en Supabase los regalos de cada una: quien escribe su **número** en el chat con una competencia en curso **queda con ella** y todos sus regalos siguientes se le anotan, hasta que escriba otro o termine la competencia (el activador queda solo para la Subasta). **Anotar / pausa** y **Empezar un LIVE nuevo**. Ver [4.10](#410-bailarinas-registro-palomitas-y-registro-de-regalos). |
+| Bailarinas | Equipo | Registro de bailarinas | Cada bailarina con **nombre, color**, **foto** (se sube y se encuadra: arrastrar, acercar, girar y brillo) y si está **activa**. Las activas aparecen con una **palomita** en la Barra de activación, el Duelo VS, la Batalla, la Carrera y el Activador. **Números de las competencias**: los del último sorteo y **Sortear ahora** ([4.17](#417-competencias-con-números)). Aquí va también la URL del widget **invisible** «Registro de bailarinas» (`registro.html`), que anota en Supabase los regalos de cada una: quien escribe su **número** en el chat con una competencia en curso **queda con ella** y todos sus regalos siguientes se le anotan, hasta que escriba otro o termine la competencia. Desde el 2026-12-14 las bailarinas **ya no tienen regalo activador** (con los números quedó obsoleto); la Subasta usa el regalo de cada canción. **Anotar / pausa** y **Empezar un LIVE nuevo**. Ver [4.10](#410-bailarinas-registro-palomitas-y-registro-de-regalos). |
 |  |  | Historial de regalos | Los LIVE anotados (uno por fila, con su total). Se marcan uno o varios con una palomita y se ve el **total de cada bailarina** (monedas, regalos, personas, activaciones), **quién la apoyó** y el **detalle** de cada regalo. **Exportar a Excel** (.xlsx con 4 hojas: Resumen, Por LIVE, Apoyos, Detalle) y **Borrar** un LIVE (por ejemplo, el de las pruebas). Solo desde el navegador del panel (pide su secreto). |
 |  |  | Resumen del LIVE | El tablero de un LIVE comparado con el anterior: **monedas, monedas por hora, personas, personas nuevas** (las que no regalaron en el LIVE anterior), **regalos y duración**, cada una con su ▲/▼; **gráfico de monedas** cada 15 min, 30 min o 1 hora (con tooltip y «Ver como tabla»), **momentos pico** (los 5 minutos con más monedas, con quién más regaló y el regalo más grande), **mejores regalos**, **mejores apoyos** y **cada bailarina** frente al LIVE anterior. Ver [4.13](#413-bailarinas-en-pantalla-créditos-y-resumen-del-live). |
 |  | En pantalla | Bailarinas en pantalla | Widget (`pantalla.html`) con una **tarjeta por bailarina**: su foto, lo que lleva en el LIVE, la **barra de su meta de la noche** (una meta para todas o una propia por bailarina; opción de que al cumplirla **suba otro tanto**) y sus **top fans** (de 1 a 5, con o sin monedas). Cada parte se enciende o apaga; **en columna o en fila**; la que más lleva primero (opcional); al cumplir la meta brilla con «¡Meta cumplida!» y una campanita. Se llena solo con lo que anota el Registro de bailarinas. |
@@ -222,7 +222,7 @@ documenta, con su interfaz TypeScript, en `src/widgets/<widget>/config.ts`):
 |---|---|
 | `ruleta.html` | `g` id del regalo · `r` texto en pantalla · `gpr` giros por regalo · `max` tope por combo · `p` premios `[[texto, peso], …]` · `oc` ocultar sin giros (1/0) · `so` sonido (1/0) · `in` letrero «Envía … para girar» en reposo (1/0) · `img` miniatura del regalo (del Buscador de regalos) |
 | `meta.html` | `t` tipo (`likes`/`follows`/`shares`/`monedas`) · `o` objetivo · `ti` título · `col` color · `al` al alcanzar (`duplicar`/`reiniciar`/`nada`) · `s` sonido · `cf` confeti al alcanzarla (1 = sí) · `cd` segundos que sigue saliendo (0 = mientras la meta esté llena; sin clave = 5) |
-| `alertas.html` | `ev` eventos `{regalo, follow, share}` · `min` monedas mínimas · `d` segundos · `s` sonido · `ll` Lluvia de regalos `{m monedas mínimas, d segundos, b [{g activador, c color, n nombre}]}` y `pr` precios (solo encendida) |
+| `alertas.html` | `ev` eventos `{regalo, follow, share}` · `min` monedas mínimas · `d` segundos · `s` sonido · `ll` Lluvia de regalos `{m monedas mínimas, d segundos, b [{nu número, c color, n nombre}]}` (URLs viejas: `g` activador) y `pr` precios (solo encendida) |
 | `batalla.html` | `a`, `b` equipos `{n nombre, g id del regalo, v monedas por regalo, c color, av foto (URL https), img imagen del regalo}` · `ro` ronda (al cambiar, puntos a 0) · `s` sonido · `cr` con cronómetro (1/0) · `t` reloj `{e, d, fin, r}` · `rv` ronda de victorias (al cambiar, victorias a 0) |
 | `activacion.html` | `eq` equipos (2 a 4) `[{n nombre, g id del regalo activador, v monedas del activador, c color, img imagen del regalo}]` · `pr` precios del Buscador `{giftId: monedas}` · `ro` ronda (al cambiar, monedas y equipos a 0) · `s` sonido · `t` reloj `{e, d, fin, r}` · `md` `subasta` = Subasta de canciones y `ti` su título |
 | `duelo.html` | Las mismas de `activacion.html` con 2 equipos (el 1 = mitad izquierda, el 2 = derecha) · `ef` efecto sobre quien pierde (`celda`, `hielo`, `telarana`, `tormenta` o `azar`) · `am` quien va perdiendo se ve atrapada durante todo el duelo (1/0; en 0, solo al final) · `tp` cartel de quien pierde · `tg` cartel de quien gana (vacíos = los de siempre) |
@@ -561,8 +561,9 @@ Pedido del 2026-11-24: registrar a las bailarinas una sola vez, elegirlas en los
 cuenta de los regalos que recibe cada una.
 
 **Dónde se guardan.** En los ajustes del widget `registro` (`widgets.registro.bailarinas` en el `localStorage` del
-panel): `id`, `nombre`, `color`, `giftId` (activador), `regalo`, `valor`, `foto` (la imagen ya recortada, para el panel),
-`fotoId` (su id en Supabase), `fotoSubida` y `activa`. Las funciones comunes están en `src/panel/bailarinas.ts`.
+panel): `id`, `nombre`, `color`, `foto` (la imagen ya recortada, para el panel), `fotoId` (su id en Supabase),
+`fotoSubida` y `activa`. Hasta el 2026-12-14 cada una tenía además su regalo activador (`giftId`, `regalo`, `valor`):
+con los números de las competencias quedó obsoleto y se quitó (en datos viejos esas claves se ignoran). Las funciones comunes están en `src/panel/bailarinas.ts`.
 
 **Fotos.** `src/panel/componentes/EditorFoto.tsx` recorta en el navegador a 320 × 320 (WebP, o JPEG) con arrastrar,
 acercar, girar y brillo; la original nunca sale del navegador. La foto recortada se sube a Supabase (`guardar_foto`,
@@ -576,11 +577,10 @@ el panel la vuelve a subir al abrir *Bailarinas → Registro* (un punto rojo en 
 muestra y los juegos quedan como antes). El equipo o integrante guarda solo los ids (`bailarinas` o `bailarina`); al
 armar la configuración, `completarParticipante` pone sus datos:
 
-- **Con una bailarina**, el equipo ES ella: nombre, color, activador (y su precio) y foto. Su tarjeta ya no tiene campos:
-  se edita en *Bailarinas*, y un cambio ahí cambia en todos los juegos.
+- **Con una bailarina**, el equipo ES ella: nombre, color y foto (se editan en *Bailarinas*, y un cambio ahí cambia en
+  todos los juegos). En la Subasta, la canción conserva **su propio regalo**.
 - **Con varias** (batalla por equipos, por ejemplo), el equipo toma como nombre los de todas («Ana y Bea») y el color de
-  la primera, y conserva **su propio regalo**: si era el activador de alguna, se deja vacío para elegir otro (si no,
-  quien activara a esa bailarina quedaría con todo el equipo).
+  la primera, y conserva su propio regalo (solo cuenta en la Subasta).
 - **Carrera y marcador**: una columna «En la carrera» / «En el activador». Marcar a una bailarina ocupa el primer
   integrante que siga con su nombre de fábrica («Integrante 3») o agrega uno (hasta 6); la meta se sigue poniendo en la
   fila. Desde el 2026-12-14 la fila muestra su **número** ([4.17](#417-competencias-con-números)) y un integrante sin
@@ -588,15 +588,14 @@ armar la configuración, `completarParticipante` pone sus datos:
 
 **El registro de regalos** (`registro.html`, invisible; reglas en `src/widgets/registro/motor.ts`, elegidas por el
 usuario: «activación de todo el LIVE»). **Desde el 2026-12-14 se une por número** (ver [4.17](#417-competencias-con-números)):
-lo que sigue sobre el activador vale solo para los equipos de la Subasta de canciones.
+quien escribe el número de una con una competencia en curso queda con ella y todos sus regalos se le anotan. Las
+bailarinas ya no tienen activador; lo que sigue vale para los equipos de la Subasta de canciones.
 
-- Quien envía el **activador** de una bailarina queda con ella: ese regalo y **todos** los siguientes se le anotan,
-  haya o no un juego corriendo, hasta que envíe el activador de otra (lo anotado se queda donde estaba).
-- Quien envía el **regalo de un equipo de varias** queda con todas, y cada regalo suyo se **reparte en partes iguales**
+- Quien envía el **regalo de una canción de la Subasta** queda con todas, y cada regalo suyo se **reparte en partes iguales**
   (una fila por bailarina con su parte, 4 decimales). Ese regalo solo une gente mientras el juego no haya terminado
   (`sr`; en «Listo», en marcha y en pausa sí). Lo que ya estaba unido sigue repartiendo.
 - Quien no ha activado a ninguna no se anota. A la persona se la reconoce por su cuenta (`uid`) y, si no viene, por el apodo.
-- Precio: el de TikTok; si no, el del activador (o del equipo) cuando es ese regalo; si no, el del Buscador (`pr`); si no, 1.
+- Precio: el de TikTok; si no, el del equipo cuando es ese regalo; si no, el del Buscador (`pr`); si no, 1.
 - **Un LIVE = una sesión**: tras 2 horas sin regalos (o con **Empezar un LIVE nuevo**, `ro`) empieza otra y nadie sigue
   con nadie. En pausa (`ac` = 0) no se anota nada.
 - Lo anotado espera en una fila guardada en el navegador de OBS (`live-tools:registro:<w>`, máx. 5.000) y se manda en
@@ -725,8 +724,8 @@ opciones de los que ya existían. Pruebas en `src/widgets/fase5.test.ts`.
   la hora en que termina (`hp`), así OBS marca lo mismo aunque recargue. Los mejores apoyos salen del Registro de
   bailarinas (`leer_pantalla`, sumando a la misma persona entre bailarinas: `mejoresApoyos`).
 - **Lluvia de regalos** (opción de las Alertas, `reglasLluvia.ts` + `Lluvia.tsx`): desde `m` monedas, confeti y monedas a
-  pantalla completa con quién lo envió; el color es el de la bailarina a la que va (por su activador o porque quien
-  regala ya la había activado; el widget lo cuenta mientras está abierto). Independiente de qué eventos alertan las
+  pantalla completa con quién lo envió; el color es el de la bailarina a la que va: desde el 2026-12-14, la última cuyo
+  **número** escribió en el chat quien regala (el widget lo cuenta mientras está abierto; prueba «Escribir el número 1»). Independiente de qué eventos alertan las
   placas. Solo con la lluvia encendida viajan `ll` y `pr` (la configuración de siempre no cambia).
 
 ### 4.16 Cada modo es su propia vista

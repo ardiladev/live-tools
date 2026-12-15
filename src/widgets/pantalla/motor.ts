@@ -190,11 +190,12 @@ export function liveDeEjemplo(cfg: AjustesPantallaWidget, ahora: number): LiveEn
 }
 
 /**
- * Suma una prueba del panel: el regalo va a la bailarina de ese activador (o a la primera) y
+ * Suma una prueba del panel: el regalo va a la bailarina «prueba-<id>» (o a la de ese activador,
+ * en URLs viejas; si no, a la primera) y
  * a nombre de `usuario`. Devuelve un LIVE nuevo (no cambia el que recibe).
  */
 export function sumarPrueba(cfg: AjustesPantallaWidget, live: LiveEnPantalla, giftId: string, usuario: string, valor: number): LiveEnPantalla {
-  const destino = cfg.bailarinas.find((b) => b.giftId && b.giftId === giftId) || cfg.bailarinas[0];
+  const destino = cfg.bailarinas.find((b) => `prueba-${b.id}` === giftId || (b.giftId && b.giftId === giftId)) || cfg.bailarinas[0];
   if (!destino || valor <= 0) return live;
   const bailarinas = live.bailarinas.map((b) => ({ ...b, f: b.f.map((f) => [...f] as [string, number]) }));
   let d = bailarinas.find((b) => b.b === destino.id);

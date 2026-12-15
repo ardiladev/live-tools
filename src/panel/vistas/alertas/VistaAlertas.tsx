@@ -27,7 +27,7 @@ export function VistaAlertas() {
   const cambiarLluvia = (cambios: Partial<AjustesLluvia>): void => cambiarCfg((a) => { a.lluvia = { ...POR_DEFECTO_LLUVIA, ...(a.lluvia || {}), ...cambios }; });
   // Con la lluvia encendida, una prueba más: un regalo que la alcanza.
   const pruebas: PruebaWidget[] = lluvia.activa
-    ? [...PRUEBAS, { texto: `Regalo de ${lluvia.minimo} (lluvia)`, evento: (n) => ({ tipo: 'regalo', usuario: n, giftId: '0', nombre: 'Regalo grande', cantidad: 1, diamantes: lluvia.minimo, imagen: '' }) }]
+    ? [...PRUEBAS, { texto: 'Escribir el número 1', evento: (n) => ({ tipo: 'chat', usuario: n, texto: '1' }) }, { texto: `Regalo de ${lluvia.minimo} (lluvia)`, evento: (n) => ({ tipo: 'regalo', usuario: n, giftId: '0', nombre: 'Regalo grande', cantidad: 1, diamantes: lluvia.minimo, imagen: '' }) }]
     : PRUEBAS;
 
   return (
@@ -59,8 +59,8 @@ export function VistaAlertas() {
                 </div>
               ) : null}
               <Nota className="sin-margen">
-                El confeti sale del color de la bailarina a la que va el regalo (si es su activador, o si quien lo envía ya la había
-                activado), con el nombre de quien lo envió. Cae aunque las alertas de regalos estén apagadas. Para que cubra la pantalla,
+                El confeti sale del color de la bailarina a la que va el regalo (la última cuyo número escribió en el chat quien lo
+                envía, el mismo número de las competencias), con el nombre de quien lo envió. Cae aunque las alertas de regalos estén apagadas. Para que cubra la pantalla,
                 la fuente de las alertas debe ocupar toda la escena.
               </Nota>
             </div>

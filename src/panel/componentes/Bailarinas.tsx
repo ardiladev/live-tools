@@ -87,7 +87,7 @@ export function SelectorBailarinas({ columnas, columnaDe, alElegir, nota, aviso,
                       <FotoBailarina b={b} />
                       <span>
                         <strong>{b.nombre}</strong>
-                        <small>{numeros ? `Número ${numeros[b.id] ?? '—'}` : b.giftId ? `Activador: ${b.regalo || b.giftId}` : 'Sin regalo activador'}</small>
+                        {numeros ? <small>{`Número ${numeros[b.id] ?? '—'}`}</small> : null}
                       </span>
                     </span>
                   </td>
@@ -133,7 +133,7 @@ export function MiembrosEquipo({ miembros, numeros }: { miembros: readonly Baila
           <strong>{unica.nombre}</strong>
           <small>
             {numeros ? `Número ${numeros[unica.id] ?? '—'}: el público lo escribe en el chat para unirse`
-              : unica.giftId ? `Activador: ${unica.regalo ? `${unica.regalo} · ` : ''}ID ${unica.giftId} · ${unica.valor} monedas` : 'Sin regalo activador'}
+              : 'Toma su nombre, su color y su foto'}
           </small>
           <small>Sus datos se editan en <a href="#/bailarinas">Bailarinas</a>.</small>
         </span>

@@ -75,6 +75,7 @@ export function crearMotorAlertas(): MotorAlertas {
 
   /** Lluvia de regalos: si el regalo alcanza el mínimo, cae (una nueva reemplaza a la anterior). */
   function revisarLluvia(evento: EventoLive): void {
+    if (evento.tipo === 'chat') detector.alChat(evento, lluvia);
     if (evento.tipo !== 'regalo' || !lluvia) return;
     const nueva = detector.alRegalo(evento, lluvia, precios);
     if (!nueva) return;

@@ -36,7 +36,8 @@ const OPCIONES_DIRECCION = [['v', 'En columna'], ['h', 'En fila']] as const;
 const OPCIONES_VELOCIDAD = [[1, 'Lenta'], [2, 'Normal'], [3, 'Rápida']] as const;
 
 const regalo = (b: Bailarina, monedas: number) => (usuario: string): EventoRegalo => ({
-  tipo: 'regalo', usuario, giftId: b.giftId || '5655', nombre: b.regalo || 'Regalo', cantidad: 1, diamantes: monedas, imagen: '',
+  // La prueba va a esta bailarina: el widget la reconoce por el id de regalo «prueba-<id>» (motor.ts).
+  tipo: 'regalo', usuario, giftId: `prueba-${b.id}`, nombre: 'Regalo', cantidad: 1, diamantes: monedas, imagen: '',
 });
 
 
