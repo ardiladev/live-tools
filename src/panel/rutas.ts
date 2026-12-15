@@ -68,7 +68,7 @@ export const CATEGORIAS: Categoria[] = [
     icono: 'juegos',
     grupos: [
       { id: 'sorteos', titulo: 'Sorteos', vistas: [ruletaNormal, ruletaPremium, tragamonedas, dado] },
-      { id: 'competencias', titulo: 'Competencias', vistas: [carrera, marcador, batalla, activacion, subasta, duelo, torneo, liga] },
+      { id: 'competencias', titulo: 'Competencias', vistas: [carrera, marcador, batalla, activacion, subasta, duelo, torneo] },
       // Desde el 2026-11-29 cada modo de juego es su propia vista (antes, «Modo de juego» en Personalizar).
       { id: 'retos', titulo: 'Retos del público', vistas: [cola, jefe, mascota, boveda, mapa, bingo, subathon, extensible, bomba, repertorio] },
       // Lo que se suma a todos los juegos a la vez (2026-11-24).
@@ -80,13 +80,15 @@ export const CATEGORIAS: Categoria[] = [
   {
     // Las bailarinas del LIVE: se registran una vez y se eligen con una palomita en los juegos;
     // el widget invisible registro.html anota sus regalos (2026-11-24). En pantalla: sus metas,
-    // top fans y créditos finales, con lo que anota el registro; Resumen del LIVE (fase 3).
+    // top fans y créditos finales, con lo que anota el registro; Resumen del LIVE (fase 3);
+    // Liga de la semana (victorias de las competencias, 2026-12-14).
     id: 'bailarinas',
     titulo: 'Bailarinas',
     corto: 'Bailarinas',
     icono: 'persona',
     grupos: [
-      { id: 'equipo', titulo: 'Equipo', vistas: [bailarinas, historial, resumen] },
+      // La Liga de la semana (2026-12-14) va con lo del equipo: es la cuenta de sus victorias.
+      { id: 'equipo', titulo: 'Equipo', vistas: [bailarinas, historial, resumen, liga] },
       { id: 'en-pantalla', titulo: 'En pantalla', vistas: [pantalla, creditos] },
     ],
   },

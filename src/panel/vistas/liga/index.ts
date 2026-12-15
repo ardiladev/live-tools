@@ -1,4 +1,4 @@
-// Juegos → Competencias → Liga de la semana (#/liga). Ver config.ts, VistaLiga.tsx y src/panel/liga.ts.
+// Bailarinas → Equipo → Liga de la semana (#/liga; hasta el 2026-12-14 estaba en Juegos → Competencias). Ver config.ts, VistaLiga.tsx y src/panel/liga.ts.
 import type { DefinicionVista } from '../tipos';
 import './config';
 import { VistaLiga } from './VistaLiga';

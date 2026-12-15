@@ -1,5 +1,5 @@
 // =============================================================================
-// vistas/liga/VistaLiga.tsx — Juegos → Competencias → Liga de la semana (2026-12-14)
+// vistas/liga/VistaLiga.tsx — Bailarinas → Equipo → Liga de la semana (2026-12-14)
 //
 // Las competencias ya no son enfrentamientos sueltos: cada ronda de la Carrera, el Activador, la
 // Batalla, la Barra de activación y el Duelo VS que termina le da 1 victoria a la bailarina que
