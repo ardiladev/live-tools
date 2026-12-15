@@ -22,6 +22,7 @@
 // (Port de legado/js/widgets/batalla.js.)
 // =============================================================================
 
+import { normalizarLiga, SIN_LIGA, type Liga } from '../../nucleo/liga';
 import { crearEstadoObservable, type Observable } from '../../hooks/useMotor';
 import {
   cuentanLikes, cuentanRegalos, equipoPorChat, multiplicador, normalizarConteo, puntosDeLikes,
@@ -79,6 +80,8 @@ export interface EstadoBatalla {
   widget: string;
   /** Modo número: se unen escribiendo el número de una bailarina (se ve sobre su foto). */
   modoNumero: boolean;
+  /** Liga de la semana (lg, sm). */
+  liga: Liga;
 }
 
 export interface MotorBatalla extends Observable<EstadoBatalla> {
@@ -110,7 +113,7 @@ export function crearMotorBatalla(): MotorBatalla {
     equipos: [normalizarEquipo(undefined, 0), normalizarEquipo(undefined, 1)],
     sonido: true, conReloj: false, reloj: { e: 'listo', d: 180 }, ronda: null, rondaVictorias: null,
     puntos: [0, 0], resultados: [], animarPuntos: false, pintadas: 0, sumas: [], golpes: [0, 0], estrenas: [0, 0],
-    invitacion: '', final: normalizarFinal(undefined), widget: '', modoNumero: false,
+    invitacion: '', final: normalizarFinal(undefined), widget: '', modoNumero: false, liga: SIN_LIGA,
   });
   let union: ModoUnion = 'regalo';
   let numero = false; // modo número (`nm`)
@@ -200,6 +203,7 @@ export function crearMotorBatalla(): MotorBatalla {
         final: normalizarFinal(cfg),
         widget: String(cfg.w || ''),
         modoNumero: numero,
+        liga: normalizarLiga(cfg),
       };
     });
   }

@@ -1,0 +1,22 @@
+<!doctype html>
+<!--
+  liga.html — Widget "Liga de la semana" para OBS / TikTok LIVE Studio (recomendado 600 × 1000).
+  La tabla de la semana: cada ronda de las competencias (Carrera, Activador, Batalla, Barra de
+  activación y Duelo VS) le da 1 victoria a la bailarina que más monedas juntó; la tabla se ordena
+  por victorias y, en empate, por monedas. Al cerrar la semana, el cartel de la campeona. La semana
+  se maneja en el panel (index.html → Juegos → Competencias → Liga de la semana).
+  Código (React + TypeScript): src/widgets/liga/ · se compila con Vite (ver vite.config.ts).
+-->
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Liga de la semana — overlay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500;600;700;800&display=swap">
+</head>
+<body>
+  <div id="raiz"></div>
+  <script type="module" src="/src/widgets/liga/main.tsx"></script>
+</body>
+</html>

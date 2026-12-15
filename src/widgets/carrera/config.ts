@@ -10,6 +10,8 @@
 //   t  = reloj { e, d, fin, r } (ver src/nucleo/reloj.ts) · ro = ronda (al cambiar, puntos a 0)
 //   sr = solo cuenta con el reloj en marcha (1/0) · s = sonido (1/0)
 //   est = estilo visual (lo aplica useWidget)
+//   lg, sm = LIGA DE LA SEMANA (2026-12-14, ver src/nucleo/liga.ts): al terminar cada ronda se anota
+//        quién ganó · bi = ids de las bailarinas de cada integrante (para la liga y la coronita de la líder)
 //   nm = 1: MODO NÚMERO (2026-12-14, ver src/nucleo/numeros.ts): cada integrante lleva el número de
 //        su bailarina (`nu`); quien lo escribe en el chat con la ronda en curso queda con ella y
 //        CUALQUIER regalo suyo le suma (el regalo del integrante ya no cuenta por sí solo).
@@ -17,6 +19,7 @@
 // =============================================================================
 
 import { normalizarFotos } from '../../nucleo/fotos';
+import { normalizarIdsBailarinas, type ConfigLiga } from '../../nucleo/liga';
 import { normalizarNumeros } from '../../nucleo/numeros';
 import { normalizarTexto } from '../../nucleo/juego';
 import type { RelojRonda } from '../../tipos/reloj';
@@ -36,9 +39,11 @@ export interface IntegranteConfigCarrera {
   img?: string;
   f?: string[];
   nu?: number[];
+  /** Ids de sus bailarinas (Liga de la semana). */
+  bi?: string[];
 }
 
-export interface ConfigCarrera extends ConfigBase {
+export interface ConfigCarrera extends ConfigBase, ConfigLiga {
   ti?: string;
   j?: IntegranteConfigCarrera[];
   t?: RelojRonda;
@@ -65,6 +70,8 @@ export interface IntegranteCarrera {
   fotos: string[];
   /** Modo número: el número de su bailarina ([] = nadie puede unirse a este integrante). */
   numeros: number[];
+  /** Ids de sus bailarinas (Liga de la semana; [] = ninguna). */
+  bailarinas: string[];
 }
 
 export function normalizarIntegrante(j: IntegranteConfigCarrera | undefined, i: number): IntegranteCarrera {
@@ -79,5 +86,6 @@ export function normalizarIntegrante(j: IntegranteConfigCarrera | undefined, i: 
     imagen: String(j?.img || ''),
     fotos: normalizarFotos(j?.f),
     numeros: normalizarNumeros(j?.nu),
+    bailarinas: normalizarIdsBailarinas(j?.bi),
   };
 }

@@ -19,6 +19,7 @@ import {
   claveConteo, claveFinal, claveHoraFeliz, type AjustesConteo, type AjustesFinal,
 } from '../../modulos';
 import { CLAVE_MODO_NUMERO, claveNumeros } from '../../numeros';
+import { claveBailarinas, claveLiga } from '../../liga';
 import { idColaDe } from '../cola/compartido';
 import { ajustesDe } from '../../estado/almacen';
 import { registrar } from '../../estado/sincronizar';
@@ -97,6 +98,7 @@ export function configDuelo(estado: EstadoPanel): ConfigDuelo {
       c: b.color,
       ...claveFotos(b.fotos),
       ...claveNumeros(estado, b.miembros.map((x) => x.id)),
+      ...claveBailarinas(b.miembros.map((x) => x.id)),
     };
   });
   return {
@@ -110,6 +112,7 @@ export function configDuelo(estado: EstadoPanel): ConfigDuelo {
     tp: textoLimpio(cfg.cartelPierde).slice(0, MAX_CARTEL),
     tg: textoLimpio(cfg.cartelGana).slice(0, MAX_CARTEL),
     ...CLAVE_MODO_NUMERO,
+    ...claveLiga(estado), // Liga de la semana (panel/liga.ts)
     ...claveConteo({ ...cfg, chat: false }), // el chat ya es la forma de unirse (con el número)
     ...claveFinal(cfg, cfg.castigoACola ? idColaDe(estado) : ''),
   };

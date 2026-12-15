@@ -24,6 +24,7 @@ import {
 import { claveFotos, completarParticipante } from '../../bailarinas';
 import { claveHoraFeliz } from '../../modulos';
 import { CLAVE_MODO_NUMERO, claveNumeros } from '../../numeros';
+import { claveBailarinas, claveLiga } from '../../liga';
 import { preciosDelCatalogo } from '../bailarinas/config';
 import { ajustesDe } from '../../estado/almacen';
 import { registrar } from '../../estado/sincronizar';
@@ -143,6 +144,7 @@ export function configMarcador(estado: EstadoPanel): ConfigMarcador {
         c: j.usarColor || j.miembros.length ? j.color : '', // una bailarina siempre lleva su color
         ...claveFotos(j.fotos),
         ...claveNumeros(estado, j.miembros.map((b) => b.id)),
+        ...claveBailarinas(j.miembros.map((b) => b.id)),
       };
     }),
     t: { ...cfg.reloj, d: duracionDe(cfg) },
@@ -152,6 +154,7 @@ export function configMarcador(estado: EstadoPanel): ConfigMarcador {
     ta: segundosActivaDe(cfg),
     ...(segundosPorMonedaDe(cfg) ? { tm: segundosPorMonedaDe(cfg) } : {}),
     ...CLAVE_MODO_NUMERO,
+    ...claveLiga(estado), // Liga de la semana (panel/liga.ts)
     pr: preciosDelCatalogo(estado), // cualquier regalo suma: los que llegan sin precio valen el del Buscador
     ...(cfg.mostrarPuntos ? {} : { ps: 0 }),
     ...(cfg.unaALaVez ? { ut: 1 } : {}),

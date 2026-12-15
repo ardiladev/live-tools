@@ -34,6 +34,7 @@
 // para pintar cada vez que el original pintaba.
 // =============================================================================
 
+import { normalizarLiga, SIN_LIGA, type Liga } from '../../nucleo/liga';
 import { crearEstadoObservable, type Observable } from '../../hooks/useMotor';
 import {
   cuentanLikes, cuentanRegalos, equipoPorChat, multiplicador, normalizarConteo, puntosDeLikes, unidadDe,
@@ -110,6 +111,8 @@ export interface EstadoActivacion {
   widget: string;
   /** Modo número: se unen escribiendo el número de una bailarina (se ve sobre su foto). */
   modoNumero: boolean;
+  /** Liga de la semana (lg, sm). */
+  liga: Liga;
 }
 
 export interface MotorActivacion extends Observable<EstadoActivacion> {
@@ -189,6 +192,7 @@ export function crearMotorActivacion(prefijo: string = CLAVE_RONDA): MotorActiva
     animarCifras: false, pintadas: 0, sumas: [], golpes: cuatro(),
     unidad: 'monedas', invitacion: INVITACION_REGALO, ronda: 0, final: normalizarFinal(undefined), widget: '',
     modoNumero: false,
+    liga: SIN_LIGA,
   });
 
   let equipos: EquipoActivacion[] = [];
@@ -298,7 +302,7 @@ export function crearMotorActivacion(prefijo: string = CLAVE_RONDA): MotorActiva
     // Si cambia cuántos equipos hay, el original rehace las fichas: los "+N" que subían se van.
     const cambios: Partial<EstadoActivacion> = {
       animarCifras: false, unidad: unidadDe(conteo), invitacion: invitacionDe(conteo, numero),
-      ronda: ronda ?? 0, final: normalizarFinal(cfg), widget: String(cfg.w || ''), modoNumero: numero,
+      ronda: ronda ?? 0, final: normalizarFinal(cfg), widget: String(cfg.w || ''), modoNumero: numero, liga: normalizarLiga(cfg),
     };
     if (equipos.length !== cantidadAntes) cambios.sumas = [];
     publicar(cambios);

@@ -327,6 +327,52 @@ export const leerResultados = (widget: string): Promise<Resultado[]> =>
 
 
 // -----------------------------------------------------------------------------
+// 7b. Liga de la semana (ver supabase/liga.sql y src/nucleo/liga.ts)
+// -----------------------------------------------------------------------------
+// Cada competencia anota sus rondas en la liga; la liga (y las competencias, para la insignia
+// de la líder) leen la tabla ya sumada. El panel lee el detalle y puede anular una ronda.
+
+/** Una ronda de la liga: c = competencia · g = lado ganador (-1 = nadie) · e = [[ids, monedas]] por lado. */
+export interface DatosLiga {
+  c: string;
+  g: number;
+  e: [string[], number][];
+}
+
+/** Una ronda leída: w = widget · r = ronda · d = datos · t = hora (ms). */
+export interface RondaLiga {
+  w: string;
+  r: number;
+  d: DatosLiga;
+  t: number;
+}
+
+/** Una fila de la tabla: b = bailarina · v = victorias · m = monedas · j = rondas jugadas. */
+export interface FilaLiga {
+  b: string;
+  v: number;
+  m: number;
+  j: number;
+}
+
+/** Anota (o reemplaza) una ronda en la liga. Lo llama el widget de la competencia en OBS. */
+export const anotarLiga = (liga: string, widget: string, ronda: number, semana: number, datos: DatosLiga): Promise<unknown> =>
+  llamar('anotar_liga', { p_liga: liga, p_widget: widget, p_ronda: ronda, p_semana: semana, p_datos: datos });
+
+/** Las rondas de una semana, de la más vieja a la más nueva. */
+export const leerLiga = (liga: string, semana: number): Promise<RondaLiga[]> =>
+  llamar<RondaLiga[] | null>('leer_liga', { p_liga: liga, p_semana: semana }).then((r) => r || []);
+
+/** La tabla de una semana ya sumada (de la primera a la última). */
+export const leerTablaLiga = (liga: string, semana: number): Promise<FilaLiga[]> =>
+  llamar<FilaLiga[] | null>('leer_tabla_liga', { p_liga: liga, p_semana: semana }).then((r) => r || []);
+
+/** Anula una ronda de la liga (pide el secreto). Devuelve cuántas borró (0 o 1). */
+export const borrarRondaLiga = (liga: string, secreto: string, widget: string, ronda: number): Promise<number> =>
+  llamar<number>('borrar_ronda_liga', { p_liga: liga, p_secreto: secreto, p_widget: widget, p_ronda: ronda });
+
+
+// -----------------------------------------------------------------------------
 // 8. Bailarinas en pantalla (ver supabase/pantalla.sql)
 // -----------------------------------------------------------------------------
 // Lo que se ve en pantalla del LIVE actual del registro: no pide el secreto.

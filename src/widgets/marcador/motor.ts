@@ -32,6 +32,7 @@
 // (Port de legado/js/widgets/marcador.js.)
 // =============================================================================
 
+import { normalizarLiga, SIN_LIGA, type Liga } from '../../nucleo/liga';
 import { crearEstadoObservable, type Observable } from '../../hooks/useMotor';
 import { multiplicador, type HoraFeliz } from '../../nucleo/conteo';
 import { equipoPorNumero, modoNumero, rondaEnCurso } from '../../nucleo/numeros';
@@ -91,6 +92,9 @@ export interface EstadoMarcador {
   golpes: Record<string, number>;
   /** Modo número: se unen escribiendo el número de una bailarina (se ve sobre su foto). */
   modoNumero: boolean;
+  /** Liga de la semana (lg, sm) y el `w` del widget (para anotar cada ronda). */
+  liga: Liga;
+  widget: string;
 }
 
 export interface MotorMarcador extends Observable<EstadoMarcador> {
@@ -105,7 +109,7 @@ export function crearMotorMarcador(): MotorMarcador {
   const estado = crearEstadoObservable<EstadoMarcador>({
     titulo: '', integrantes: [], reloj: { e: 'listo', d: 300 }, soloConReloj: false, sonido: true,
     segundosActiva: 0, segundosPorMoneda: 0, mostrarPuntos: true, ronda: null, puntos: {}, activas: {}, largos: {}, seguidores: {}, cualquierRegalo: false, imagenesAprendidas: {}, animarPuntos: false, pintadas: 0, golpes: {},
-    unaALaVez: false, fila: [], espera: {}, opacidadInactiva: 0.45, inactivasGris: true, modoNumero: false,
+    unaALaVez: false, fila: [], espera: {}, opacidadInactiva: 0.45, inactivasGris: true, modoNumero: false, liga: SIN_LIGA, widget: '',
   });
   let claveGuardado = '';
   let estadoAnterior: LecturaReloj['estado'] | null = null;
@@ -200,6 +204,8 @@ export function crearMotorMarcador(): MotorMarcador {
         opacidadInactiva: opacidadInactiva(cfg),
         inactivasGris: cfg.gi !== 0,
         modoNumero: modoNumero(cfg),
+        liga: normalizarLiga(cfg),
+        widget: String(cfg.w || ''),
         titulo: String(cfg.ti || ''),
         ronda: rondaNueva ? nuevaRonda : e.ronda,
         ...(rondaNueva ? restaurar(nuevaRonda) : { puntos: e.puntos, activas: e.activas, largos: e.largos, seguidores: e.seguidores, fila: e.fila, espera: e.espera }),

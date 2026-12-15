@@ -1,0 +1,191 @@
+/* ==========================================================================
+   liga.css — Widget "Liga de la semana" (liga.html → Liga.tsx)
+   La tabla ocupa todo el alto: cada fila mide según cuántas se muestran (--filas), así 3 o 12
+   caben igual. Medidas en --u (el menor entre el ancho y el alto repartido entre las filas).
+   Recomendado 600 × 1000 (o cualquier rectángulo vertical).
+
+   Secciones: 1. Escena · 2. Filas · 3. Cartel de la campeona · 4. Animaciones
+   ========================================================================== */
+
+
+/* ---------- 1. Escena ---------- */
+.liga {
+  --u: min(2.3vw, calc(100vh / (var(--filas) * 5.8 + 14)));
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 1);
+  padding: calc(var(--u) * 2);
+  box-sizing: border-box;
+}
+.encabezado { display: grid; justify-items: center; gap: calc(var(--u) * .4); }
+.liga .titulo {
+  margin: 0;
+  background: linear-gradient(180deg, #FFF7DA, var(--activo) 55%, #C9992A);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 800;
+  font-size: calc(var(--u) * 3.6);
+  letter-spacing: var(--espaciado-widget);
+  line-height: 1.1;
+  text-align: center;
+  text-transform: var(--mayus);
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .6));
+}
+.semana {
+  padding: calc(var(--u) * .25) calc(var(--u) * 1.2);
+  border-radius: 999px;
+  background: var(--filo-oro);
+  color: #1B1508;
+  font-weight: 800;
+  font-size: calc(var(--u) * 1.4);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.columnas, .fila {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 3) calc(var(--u) * 4.4) minmax(0, 1fr) calc(var(--u) * 6) calc(var(--u) * 9);
+  align-items: center;
+  gap: calc(var(--u) * 1);
+}
+.tabla.sin-monedas .fila, .columnas.sin-monedas { grid-template-columns: calc(var(--u) * 3) calc(var(--u) * 4.4) minmax(0, 1fr) calc(var(--u) * 6); }
+.columnas { padding: 0 calc(var(--u) * 1.2); color: var(--oro-texto); font-weight: 700; font-size: calc(var(--u) * 1.1); letter-spacing: .08em; text-transform: uppercase; opacity: .8; }
+.col-victorias, .col-monedas { text-align: center; }
+.liga .vacio, .nota-ejemplo, .error-liga { margin: 0; color: var(--texto-sec); font-size: calc(var(--u) * 1.4); text-align: center; opacity: .7; }
+.liga .vacio { margin: auto; font-size: calc(var(--u) * 1.8); }
+.error-liga { color: #FFB4B4; opacity: 1; }
+
+
+/* ---------- 2. Filas ---------- */
+.tabla { display: grid; gap: calc(var(--u) * 1); margin: 0; padding: 0; list-style: none; }
+.fila {
+  position: relative;
+  height: calc(var(--u) * 4.8);
+  padding: 0 calc(var(--u) * 1.2);
+  box-sizing: border-box;
+  border-left: calc(var(--u) * .35) solid var(--color);
+  transition: transform .5s cubic-bezier(.2, .8, .2, 1), box-shadow .4s ease;
+}
+.puesto { color: var(--texto-sec); font-weight: 800; font-size: calc(var(--u) * 2); text-align: center; opacity: .75; }
+.podio-1 .puesto { color: #FFD76A; opacity: 1; }
+.podio-2 .puesto { color: #D9E2EC; opacity: 1; }
+.podio-3 .puesto { color: #E0A36F; opacity: 1; }
+.fila .circulo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 3.8);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--color);
+  box-shadow: 0 0 0 calc(var(--u) * .2) var(--color);
+}
+.circulo .inicial { color: #fff; font-weight: 800; font-size: calc(var(--u) * 1.7); }
+.fila .nombre {
+  overflow: hidden;
+  color: var(--texto-sec);
+  font-weight: 700;
+  font-size: calc(var(--u) * 2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.victorias {
+  color: var(--oro-texto);
+  font-weight: 800;
+  font-size: calc(var(--u) * 2.6);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.monedas { color: var(--texto-sec); font-weight: 600; font-size: calc(var(--u) * 1.5); text-align: center; font-variant-numeric: tabular-nums; opacity: .8; }
+.fila.lider { box-shadow: 0 0 0 calc(var(--u) * .2) var(--activo), 0 0 calc(var(--u) * 2.4) rgba(212, 175, 55, .55); }
+.fila.lider .nombre { color: var(--oro-texto); }
+.corona-lider {
+  position: absolute;
+  top: calc(var(--u) * -1.6);
+  left: 50%;
+  z-index: 3;
+  color: #FFD76A;
+  font-size: calc(var(--u) * 2.2);
+  line-height: 1;
+  text-shadow: 0 0 .3em rgba(255, 215, 106, .9), 0 2px 3px rgba(0, 0, 0, .7);
+  transform: translateX(-50%) rotate(-12deg);
+}
+.fila.brilla { animation: fila-brilla 1.3s ease-in-out 2; }
+.fila.brilla .victorias { animation: cifra-salta .6s cubic-bezier(.2, .8, .2, 1.4) 2; }
+
+
+/* ---------- 3. Cartel de la campeona ---------- */
+.cartel-campeona {
+  --uc: min(1vw, 1.6vh);
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, rgba(40, 30, 8, .9), rgba(8, 8, 10, .96) 70%);
+  animation: cartel-entrar .7s ease both;
+}
+.rayos {
+  position: absolute;
+  inset: -50%;
+  background: repeating-conic-gradient(from 0deg, rgba(243, 223, 162, .14) 0deg 8deg, transparent 8deg 20deg);
+  animation: rayos-girar 24s linear infinite;
+}
+.cartel-campeona .contenido { position: relative; display: grid; justify-items: center; gap: calc(var(--uc) * 1.6); padding: calc(var(--uc) * 3); text-align: center; }
+.corona-grande {
+  color: #FFD76A;
+  font-size: calc(var(--uc) * 9);
+  line-height: .8;
+  text-shadow: 0 0 .3em rgba(255, 215, 106, .9);
+  animation: corona-caer .9s cubic-bezier(.2, .8, .2, 1.3) .2s both;
+}
+.antetitulo {
+  margin: 0;
+  color: var(--oro-texto);
+  font-weight: 800;
+  font-size: calc(var(--uc) * 3);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.cartel-campeona .circulo.grande {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(var(--uc) * 26);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--color);
+  box-shadow: 0 0 0 calc(var(--uc) * .6) #FFD76A, 0 0 calc(var(--uc) * 8) rgba(255, 215, 106, .7);
+  animation: foto-crecer .9s cubic-bezier(.2, .8, .2, 1.2) .35s both;
+}
+.cartel-campeona .circulo.grande .inicial { font-size: calc(var(--uc) * 11); }
+.nombre-campeona {
+  margin: 0;
+  background: linear-gradient(180deg, #FFF7DA, #F3DFA2 55%, #C9992A);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 800;
+  font-size: calc(var(--uc) * 7);
+  line-height: 1.05;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .7));
+}
+.cifras { display: flex; gap: calc(var(--uc) * 3); margin: 0; color: #fff; font-size: calc(var(--uc) * 2.6); }
+.cifras b { color: #FFD76A; font-weight: 800; }
+
+
+/* ---------- 4. Animaciones ---------- */
+@keyframes fila-brilla {
+  50% { transform: scale(1.03); box-shadow: 0 0 0 calc(var(--u) * .3) var(--activo), 0 0 calc(var(--u) * 4) rgba(243, 223, 162, .85); }
+}
+@keyframes cifra-salta { 50% { transform: scale(1.45); } }
+@keyframes cartel-entrar { from { opacity: 0; } }
+@keyframes rayos-girar { to { transform: rotate(360deg); } }
+@keyframes corona-caer { from { opacity: 0; transform: translateY(-120%) rotate(-30deg); } }
+@keyframes foto-crecer { from { opacity: 0; transform: scale(.4); } }
+@media (prefers-reduced-motion: reduce) {
+  .fila.brilla, .fila.brilla .victorias, .rayos, .corona-grande, .cartel-campeona .circulo.grande, .cartel-campeona { animation: none; }
+}

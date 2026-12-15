@@ -23,6 +23,7 @@
 //     ({ ro, p, per: [[persona, id]] }) y se olvida con la ronda nueva.
 // =============================================================================
 
+import { normalizarLiga, SIN_LIGA, type Liga } from '../../nucleo/liga';
 import { crearEstadoObservable, type Observable } from '../../hooks/useMotor';
 import { multiplicador, type HoraFeliz } from '../../nucleo/conteo';
 import { equipoPorNumero, modoNumero, rondaEnCurso } from '../../nucleo/numeros';
@@ -70,6 +71,9 @@ export interface EstadoCarrera {
   golpes: Record<string, number>;
   /** Modo número: se unen escribiendo el número de una bailarina (se ve sobre su foto). */
   modoNumero: boolean;
+  /** Liga de la semana (lg, sm) y el `w` del widget (para anotar cada ronda). */
+  liga: Liga;
+  widget: string;
 }
 
 export interface MotorCarrera extends Observable<EstadoCarrera> {
@@ -95,6 +99,8 @@ const ESTADO_INICIAL: EstadoCarrera = {
   sumas: [],
   golpes: {},
   modoNumero: false,
+  liga: SIN_LIGA,
+  widget: '',
 };
 
 export function crearMotorCarrera(): MotorCarrera {
@@ -153,6 +159,8 @@ export function crearMotorCarrera(): MotorCarrera {
         animarPuntos: false,
         pintadas: e.pintadas + 1,
         modoNumero: numero,
+        liga: normalizarLiga(cfg),
+        widget: String(cfg.w || ''),
       };
     });
   }

@@ -21,6 +21,8 @@
 //        fila con su tiempo guardado y, cuando se apaga la encendida, sale la siguiente de la fila
 //        (sin `ut`, todas a la vez, como siempre)
 //   oi = opacidad de las inactivas (0.1 a 1; sin `oi` = 0.45) · gi = 0: las inactivas sin gris
+//   lg, sm = LIGA DE LA SEMANA (2026-12-14, ver src/nucleo/liga.ts): al terminar cada ronda se anota
+//        quién ganó · bi = ids de las bailarinas de cada integrante (para la liga y la coronita de la líder)
 //   nm = 1: MODO NÚMERO (2026-12-14, ver src/nucleo/numeros.ts): cada integrante lleva el número de
 //        su bailarina (`nu`); quien lo escribe en el chat con la ronda en curso queda con ella y
 //        CUALQUIER regalo suyo la enciende y le suma (como `cq`, pero sin activador: el regalo de
@@ -28,6 +30,7 @@
 // =============================================================================
 
 import { normalizarFotos } from '../../nucleo/fotos';
+import { normalizarIdsBailarinas, type ConfigLiga } from '../../nucleo/liga';
 import { normalizarNumeros } from '../../nucleo/numeros';
 import { normalizarTexto } from '../../nucleo/juego';
 import type { RelojRonda } from '../../tipos/reloj';
@@ -45,9 +48,11 @@ export interface IntegranteConfigMarcador {
   img?: string;
   f?: string[];
   nu?: number[];
+  /** Ids de sus bailarinas (Liga de la semana). */
+  bi?: string[];
 }
 
-export interface ConfigMarcador extends ConfigBase {
+export interface ConfigMarcador extends ConfigBase, ConfigLiga {
   ti?: string;
   j?: IntegranteConfigMarcador[];
   t?: RelojRonda;
@@ -102,6 +107,8 @@ export interface IntegranteMarcador {
   fotos: string[];
   /** Modo número: el número de su bailarina ([] = nadie puede unirse a esta integrante). */
   numeros: number[];
+  /** Ids de sus bailarinas (Liga de la semana; [] = ninguna). */
+  bailarinas: string[];
 }
 
 export function normalizarIntegrante(j: IntegranteConfigMarcador | undefined, i: number): IntegranteMarcador {
@@ -115,5 +122,6 @@ export function normalizarIntegrante(j: IntegranteConfigMarcador | undefined, i:
     imagen: String(j?.img || ''),
     fotos: normalizarFotos(j?.f),
     numeros: normalizarNumeros(j?.nu),
+    bailarinas: normalizarIdsBailarinas(j?.bi),
   };
 }

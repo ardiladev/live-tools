@@ -16,6 +16,7 @@ import {
   claveConteo, claveFinal, claveHoraFeliz, type AjustesConteo, type AjustesFinal,
 } from '../../modulos';
 import { CLAVE_MODO_NUMERO, claveNumeros } from '../../numeros';
+import { claveBailarinas, claveLiga } from '../../liga';
 import { idColaDe } from '../cola/compartido';
 import { ajustesDe } from '../../estado/almacen';
 import { registrar } from '../../estado/sincronizar';
@@ -90,6 +91,7 @@ export function configBatalla(estado: EstadoPanel): ConfigBatalla {
       av: urlValida(e.avatar) ? textoLimpio(e.avatar) : '',
       ...claveFotos(e.fotos),
       ...claveNumeros(estado, e.miembros.map((x) => x.id)),
+      ...claveBailarinas(e.miembros.map((x) => x.id)),
     };
   });
   return {
@@ -97,6 +99,7 @@ export function configBatalla(estado: EstadoPanel): ConfigBatalla {
     // Con números siempre hay cronómetro: el público se une con la ronda en curso.
     cr: 1, t: { ...cfg.reloj, d: duracionDe(cfg) }, rv: cfg.rondaVictorias,
     ...CLAVE_MODO_NUMERO,
+    ...claveLiga(estado), // Liga de la semana (panel/liga.ts)
     un: 'activador', pr: preciosDelCatalogo(estado),
     // Módulos (solo si se cambiaron: si no, la configuración queda como siempre).
     ...claveConteo({ ...cfg, chat: false }), // el chat ya es la forma de unirse (con el número)

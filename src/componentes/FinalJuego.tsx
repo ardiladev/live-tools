@@ -13,7 +13,9 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { castigoDeRonda, mandarResultado, perdedorDe, unaVezPorRonda, type Final } from '../nucleo/final';
-import { GRACIA_MS, mandarReto } from '../nucleo/juego';
+import { mandarReto } from '../nucleo/juego';
+import { useAnotarLiga, useRondaCerrada } from '../hooks/useLiga';
+import { datosDeRonda, SIN_LIGA, type Competencia, type Liga } from '../nucleo/liga';
 import { sonar } from '../nucleo/sonido';
 import type { LecturaReloj, RelojRonda } from '../tipos/reloj';
 import './finalJuego.css';
@@ -36,23 +38,15 @@ export interface PropsFinalJuego {
   /** El `w` del widget (sin él, no se anota nada en Supabase). */
   widget?: string;
   sonido: boolean;
+  /** Liga de la semana (src/nucleo/liga.ts): a qué liga va la ronda, qué competencia es y los ids
+   *  de las bailarinas de cada equipo. Sin liga, no se anota nada. */
+  liga?: Liga;
+  competencia?: Competencia;
+  bailarinas?: readonly (readonly string[])[];
 }
 
-/** ¿Terminó la ronda del todo (pasada la gracia)? Vuelve a pintar justo cuando se cumple. */
-function useRondaCerrada(lectura: LecturaReloj, reloj: RelojRonda): boolean {
-  const fin = Number(reloj.fin) || 0;
-  const [, repintar] = useState(0);
-  const cerrada = lectura.estado === 'fin' && Date.now() - fin >= GRACIA_MS;
-  useEffect(() => {
-    if (lectura.estado !== 'fin' || cerrada) return undefined;
-    const espera = setTimeout(() => repintar((n) => n + 1), Math.max(0, fin + GRACIA_MS - Date.now()) + 30);
-    return () => clearTimeout(espera);
-  }, [lectura.estado, fin, cerrada]);
-  return cerrada;
-}
-
-export function FinalJuego({ reloj, lectura, puntos, equipos, final, ronda, widget, sonido }: PropsFinalJuego) {
-  const cerrada = useRondaCerrada(lectura, reloj);
+export function FinalJuego({ reloj, lectura, puntos, equipos, final, ronda, widget, sonido, liga = SIN_LIGA, competencia = 'batalla', bailarinas = [] }: PropsFinalJuego) {
+  const cerrada = useRondaCerrada(lectura, reloj); // (hooks/useLiga.ts)
   const perdedor = perdedorDe(puntos);
   const maximo = Math.max(0, ...puntos);
   const ganador = maximo > 0 && puntos.filter((p) => p === maximo).length === 1 ? puntos.indexOf(maximo) : -1;
@@ -63,6 +57,10 @@ export function FinalJuego({ reloj, lectura, puntos, equipos, final, ronda, widg
   useEffect(() => {
     if (cerrada) mandarResultado(widget, ronda, { g: ganador, p: [...puntos] });
   }, [cerrada, ronda]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 1b. La victoria, a la Liga de la semana (una vez por ronda).
+  useAnotarLiga(cerrada, liga, widget, ronda, () =>
+    datosDeRonda(competencia, puntos.map((monedas, i) => ({ bailarinas: bailarinas[i] ?? [], monedas }))));
 
   // 2. La ruleta de castigos: solo si se vio terminar la ronda en esta página.
   const [fase, setFase] = useState<'nada' | 'gira' | 'resultado'>('nada');

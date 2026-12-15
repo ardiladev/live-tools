@@ -16,6 +16,7 @@ import { MAX_INTEGRANTES, type ConfigCarrera } from '../../../widgets/carrera/co
 import { claveFotos, completarParticipante } from '../../bailarinas';
 import { claveHoraFeliz } from '../../modulos';
 import { CLAVE_MODO_NUMERO, claveNumeros } from '../../numeros';
+import { claveBailarinas, claveLiga } from '../../liga';
 import { preciosDelCatalogo } from '../bailarinas/config';
 import { ajustesDe } from '../../estado/almacen';
 import { registrar } from '../../estado/sincronizar';
@@ -104,9 +105,11 @@ export function configCarrera(estado: EstadoPanel): ConfigCarrera {
         m: Math.max(1, Number(j.meta) || 1),
         ...claveFotos(j.fotos),
         ...claveNumeros(estado, j.miembros.map((b) => b.id)),
+        ...claveBailarinas(j.miembros.map((b) => b.id)),
       };
     }),
     ...CLAVE_MODO_NUMERO,
+    ...claveLiga(estado), // Liga de la semana (panel/liga.ts)
     pr: preciosDelCatalogo(estado),
     t: { ...cfg.reloj, d: duracionDe(cfg) },
     ro: cfg.ronda,

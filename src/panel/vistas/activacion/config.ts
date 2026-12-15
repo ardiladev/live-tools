@@ -19,6 +19,7 @@ import {
   claveConteo, claveFinal, claveHoraFeliz, clavePalabras, palabrasEquipo, type AjustesConteo, type AjustesFinal,
 } from '../../modulos';
 import { CLAVE_MODO_NUMERO, claveNumeros } from '../../numeros';
+import { claveBailarinas, claveLiga } from '../../liga';
 import { idColaDe } from '../cola/compartido';
 import { ajustesDe } from '../../estado/almacen';
 import { registrar } from '../../estado/sincronizar';
@@ -136,11 +137,13 @@ function configBarra(estado: EstadoPanel, cfg: AjustesActivacion): ConfigActivac
       c: b.color,
       ...claveFotos(b.fotos),
       ...claveNumeros(estado, b.miembros.map((x) => x.id)),
+      ...claveBailarinas(b.miembros.map((x) => x.id)),
     };
   });
   return {
     eq, pr: preciosDelCatalogo(estado), ro: cfg.ronda, s: cfg.sonido ? 1 : 0, t: { ...cfg.reloj, d: duracionDe(cfg) },
     ...CLAVE_MODO_NUMERO,
+    ...claveLiga(estado), // Liga de la semana (panel/liga.ts)
     ...claveConteo({ ...cfg, chat: false }), // el chat ya es la forma de unirse (con el número)
     ...claveFinal(cfg, cfg.castigoACola ? idColaDe(estado) : ''),
   };

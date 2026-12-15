@@ -12,7 +12,9 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { conFotos, Fotos } from '../../componentes/Fotos';
-import { conNumeros, Numeros } from '../../componentes/Numeros';
+import { conNumeros, esLider, Numeros } from '../../componentes/Numeros';
+import { useAnotarLiga, useLiderLiga, useRondaCerrada } from '../../hooks/useLiga';
+import { datosDeRonda } from '../../nucleo/liga';
 import { PildoraEstado } from '../../componentes/PildoraEstado';
 import { useCifraAnimada } from '../../hooks/useCifraAnimada';
 import { useIntervalo } from '../../hooks/useIntervalo';
@@ -45,6 +47,13 @@ export function Marcador() {
   const lectura = useRondaReloj(estado.reloj);
   const segundo = Math.ceil(lectura.restanteMs / 1000);
   useEffect(() => { motor.alPintarReloj(lectura); }, [lectura.estado, segundo]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Liga de la semana: al cerrarse la ronda (pasada la gracia) se anota quién ganó, y la que va
+  // primera en la semana lleva una coronita (src/nucleo/liga.ts).
+  const cerrada = useRondaCerrada(lectura, estado.reloj);
+  useAnotarLiga(cerrada, estado.liga, estado.widget, estado.ronda ?? 0, () =>
+    datosDeRonda('marcador', estado.integrantes.map((j) => ({ bailarinas: j.bailarinas, monedas: estado.puntos[j.id] || 0 }))));
+  const liderSemana = useLiderLiga(estado.liga);
 
   // Activador: la hora se repinta solo mientras alguna siga encendida.
   const [ahora, setAhora] = useState(Date.now);
@@ -91,6 +100,7 @@ export function Marcador() {
               lider={maximo > 0 && (estado.puntos[j.id] || 0) === maximo}
               restanteMs={activador ? Math.max(0, (estado.activas[j.id] || 0) - ahora) : null}
               verNumeros={numerosVisibles(estado.modoNumero, lectura.estado, prueba)}
+              liderSemana={esLider(j.bailarinas, liderSemana)}
             />
           ))}
         </div>
@@ -101,10 +111,12 @@ export function Marcador() {
 }
 
 /** `restanteMs`: null = sin activación (el marcador de siempre); 0 = apagada; > 0 = encendida. */
-function TarjetaIntegrante({ j, estado, lider, restanteMs, verNumeros = false }: {
+function TarjetaIntegrante({ j, estado, lider, restanteMs, verNumeros = false, liderSemana = false }: {
   j: IntegranteMarcador; estado: EstadoMarcador; lider: boolean; restanteMs: number | null;
   /** Modo número con la ronda en curso: el número de su bailarina encima de la foto. */
   verNumeros?: boolean;
+  /** Va primera en la Liga de la semana: coronita en la esquina de la foto. */
+  liderSemana?: boolean;
 }) {
   const nodo = useRef<HTMLElement>(null);
   const golpes = estado.golpes[j.id] || 0;
@@ -129,11 +141,11 @@ function TarjetaIntegrante({ j, estado, lider, restanteMs, verNumeros = false }:
   return (
     <article ref={nodo} className={clases} style={estilo}>
       <div className="nombre">{j.nombre}</div>
-      <div className={['regalo', conFotos(j.fotos) && 'con-fotos', verNumeros && conNumeros(j.numeros) && 'con-numero'].filter(Boolean).join(' ')}>
+      <div className={['regalo', conFotos(j.fotos) && 'con-fotos', ((verNumeros && conNumeros(j.numeros)) || liderSemana) && 'con-numero'].filter(Boolean).join(' ')}>
         <img alt="" src={imagen || undefined} hidden={!imagen} />
         <span className="sin-imagen" aria-hidden="true" hidden={Boolean(imagen)}>🎁</span>
         <Fotos ids={j.fotos} />
-        {verNumeros ? <Numeros numeros={j.numeros} /> : null}
+        <Numeros numeros={verNumeros ? j.numeros : []} lider={liderSemana} />
       </div>
       {estado.mostrarPuntos && <div className="puntos">{formato.format(mostrado)}</div>}
       {restanteMs !== null && (
