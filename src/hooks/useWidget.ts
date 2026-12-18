@@ -9,7 +9,9 @@
 // Qué hace, en este orden (el mismo de siempre):
 //   1. Lee la URL: #c= (usuario, clave y, o bien el identificador `w`, o bien toda la
 //      configuración), ?fondo=1 (fondo gris y píldora de estado, vista previa del panel) y
-//      ?prueba=1 (no se conecta a TikTok: solo recibe eventos de prueba del panel).
+//      ?prueba=1 (no se conecta a TikTok: solo recibe eventos de prueba del panel) y
+//      ?escena=1 (va dentro de la escena única, escena.html: no se conecta por su cuenta; la
+//      escena tiene LA conexión y le pasa cada evento real con { tipo: 'live' }).
 //   2. Antes de pintar: aplica el estilo (`est`) y entrega la configuración inicial a
 //      `alConfig`: la de la URL o, con `w`, la última recibida de Supabase (caché en
 //      localStorage "live-tools:widget:<w>"), por si Supabase no responde.
@@ -19,6 +21,7 @@
 //      la URL. Si cambia el usuario, espera 2 s sin cambios y se reconecta con el nuevo.
 //   4. Mensajes del panel (postMessage del mismo origen): simular → alEvento;
 //      tema → solo el estilo; config → la configuración completa (sin recargar).
+//      En la escena (?escena=1), también live → alEvento (solo de la página que lo contiene).
 //      Si cambia el #c= de la URL, recarga la página (lo más seguro es empezar de cero).
 //   5. Se conecta al LIVE con useTikTokLive (salvo en prueba, si faltan usuario o clave, o si el
 //      widget no lo necesita: `conLive: false`) y avisa el estado a la vista previa del panel
@@ -48,6 +51,7 @@ export const MENSAJES_WIDGET = {
   prueba: 'Modo prueba: sin conexión a TikTok',
   faltan: 'Falta el usuario de TikTok o la clave de Euler Stream en la URL.',
   sinLive: 'Este widget no se conecta al LIVE: solo lee lo que anota el Registro de bailarinas.',
+  escena: 'En la escena única: recibe el LIVE de la escena',
 } as const;
 
 export interface OpcionesWidget<C extends ConfigBase = ConfigWidget> {
@@ -67,6 +71,8 @@ export interface EstadoWidget {
   prueba: boolean;
   /** ?fondo=1: fondo gris y píldora de estado visible. */
   vistaPrevia: boolean;
+  /** ?escena=1: dentro de la escena única (los eventos del LIVE los pasa la escena). */
+  enEscena: boolean;
 }
 
 
@@ -97,6 +103,7 @@ const combinarConUrl = (config: ConfigWidget, cfgUrl: ConfigWidget): ConfigWidge
 interface Arranque {
   vistaPrevia: boolean;
   prueba: boolean;
+  enEscena: boolean;
   danada: boolean;
   /** Lo que trae el #c= (null si no trae nada o viene dañado). */
   cfgUrl: ConfigWidget | null;
@@ -126,16 +133,19 @@ function prepararArranque(): Arranque {
     }
   }
   const prueba = parametros.get('prueba') === '1';
+  const enEscena = parametros.get('escena') === '1';
   const usuario = limpiarUsuario(inicial?.u || cfgUrl?.u || '');
   return {
     vistaPrevia: parametros.get('fondo') === '1',
     prueba,
+    enEscena,
     danada,
     cfgUrl,
     inicial,
     version,
     usuario,
-    puedeConectar: !danada && !prueba && Boolean(usuario) && Boolean(cfgUrl?.k),
+    // En la escena no se conecta: una sola conexión (la de la escena) para todos los widgets.
+    puedeConectar: !danada && !prueba && !enEscena && Boolean(usuario) && Boolean(cfgUrl?.k),
   };
 }
 
@@ -198,6 +208,10 @@ export function useWidget<C extends ConfigBase = ConfigWidget>({ alConfig, alEve
       if (datos?.tipo === 'simular' && datos.evento) manejadores.current.alEvento(datos.evento);
       if (datos?.tipo === 'tema' && datos.est) aplicarTema(datos.est);
       if (datos?.tipo === 'config' && datos.config) aplicarConfig(datos.config);
+      // Eventos reales que reparte la escena única: solo de la página que contiene al widget.
+      if (datos?.tipo === 'live' && datos.evento && arranque.enEscena && ev.source === window.parent) {
+        manejadores.current.alEvento(datos.evento);
+      }
     };
     addEventListener('hashchange', alCambiarHash);
     addEventListener('message', alMensaje);
@@ -206,7 +220,7 @@ export function useWidget<C extends ConfigBase = ConfigWidget>({ alConfig, alEve
       removeEventListener('message', alMensaje);
       clearTimeout(esperaUsuario.current);
     };
-  }, [aplicarConfig]);
+  }, [aplicarConfig, arranque]);
 
   // 5. Conexión al LIVE y su estado.
   const conexion = useTikTokLive({
@@ -217,6 +231,7 @@ export function useWidget<C extends ConfigBase = ConfigWidget>({ alConfig, alEve
   });
   const estado = arranque.danada ? { ok: false, mensaje: MENSAJES_WIDGET.danada }
     : arranque.prueba ? { ok: true, mensaje: MENSAJES_WIDGET.prueba }
+      : arranque.enEscena ? { ok: true, mensaje: MENSAJES_WIDGET.escena }
       : !conLive ? { ok: true, mensaje: MENSAJES_WIDGET.sinLive }
       : !arranque.puedeConectar ? { ok: false, mensaje: MENSAJES_WIDGET.faltan }
         : conexion;
@@ -227,5 +242,5 @@ export function useWidget<C extends ConfigBase = ConfigWidget>({ alConfig, alEve
     avisarPadre({ tipo: 'estado', ok: estado.ok, mensaje: estado.mensaje });
   }, [estado.ok, estado.mensaje]);
 
-  return { ok: estado.ok, mensaje: estado.mensaje, prueba: arranque.prueba, vistaPrevia: arranque.vistaPrevia };
+  return { ok: estado.ok, mensaje: estado.mensaje, prueba: arranque.prueba, vistaPrevia: arranque.vistaPrevia, enEscena: arranque.enEscena };
 }

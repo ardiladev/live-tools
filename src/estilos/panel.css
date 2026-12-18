@@ -29,6 +29,7 @@
      4. Estructura del panel    10. Juegos (filas, reloj)    16. Movimiento
      5. Tarjetas y rejilla      11. Tablas                   17. Pantallas angostas
      6. Formularios y botones   12. Actividad                18. Bailarinas
+                                                             19. Escena única
    ========================================================================== */
 
 
@@ -1788,5 +1789,146 @@
     .bailarina-fila.encabezado { display: none; }
     .bailarina-fila { padding-bottom: 8px; border-bottom: 1px solid var(--hilo); }
     .editor-foto-cuerpo { grid-template-columns: 1fr; justify-items: center; }
+  }
+}
+
+
+/* ---------- 19. Escena única (Superposiciones → Escena: dinámicas y editor de arrastrar) ---------- */
+@layer components {
+  /* Qué dinámicas van: un recuadro por grupo, en columnas. */
+  .grupos-escena {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 14px;
+  }
+  .grupo-escena {
+    min-width: 0;
+    margin: 0;
+    padding: 10px 14px 12px;
+    border: 1px solid var(--hilo-oro);
+    border-radius: 14px;
+    background: rgba(0, 0, 0, .18);
+  }
+  .grupo-escena legend {
+    padding: 0 6px;
+    color: var(--oro-texto);
+    font: 600 11px/1 var(--fuente);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+  }
+  .fila-dinamica {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+  }
+  .fila-dinamica > label.casilla { flex: 1; min-width: 0; }
+  .fila-dinamica .mini,
+  .elegida-escena .mini {
+    min-height: 26px;
+    padding: 0 9px;
+    font-size: 12px;
+  }
+  .fila-dinamica a.mini { font-size: 12px; }
+
+  /* Editor: la escena (monitor) y, al lado, la dinámica elegida y la consola de pruebas. */
+  .editor-escena {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 26px;
+    align-items: start;
+    margin-top: 14px;
+  }
+  .editor-escena.horizontal { grid-template-columns: minmax(0, 1fr); }
+  .editor-escena.horizontal .monitor::after { content: "16 : 9"; }
+  .lado-escena { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+  .elegida-escena { display: flex; flex-direction: column; gap: 12px; }
+  .elegida-escena .subtitulo { margin: 0; }
+  .campos.cuatro { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  /* El lienzo: la escena real de fondo y, encima, los marcos que se arrastran. */
+  .lienzo-escena {
+    position: relative;
+    overflow: hidden;
+    border-radius: 6px;
+    background: #2C2C33;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .06);
+    user-select: none;
+    touch-action: none;
+  }
+  .lienzo-escena.vertical { height: min(74vh, 780px); aspect-ratio: 9 / 16; }
+  .lienzo-escena.horizontal { width: 100%; aspect-ratio: 16 / 9; }
+  .lienzo-previa {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    pointer-events: none;
+  }
+  .lienzo-marcos { position: absolute; inset: 0; }
+
+  /* Un marco por dinámica: borde punteado; la elegida, borde dorado y asas. */
+  .marco-capa {
+    position: absolute;
+    box-sizing: border-box;
+    border: 1px dashed rgba(255, 255, 255, .55);
+    border-radius: 3px;
+    cursor: move;
+    outline: none;
+  }
+  .marco-capa:hover { border-color: var(--oro); background: rgba(212, 175, 55, .06); }
+  .marco-capa.elegida {
+    border: 1.5px solid var(--oro);
+    background: rgba(212, 175, 55, .08);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, .5);
+  }
+  .marco-capa.oculta { border-color: rgba(255, 255, 255, .3); background: rgba(0, 0, 0, .35); }
+  .marco-capa:focus-visible { box-shadow: var(--anillo); }
+  .marco-nombre {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    max-width: calc(100% - 6px);
+    overflow: hidden;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: rgba(10, 10, 13, .78);
+    color: var(--texto);
+    font: 600 11px/1.3 var(--fuente-cuerpo);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .marco-capa.elegida .marco-nombre { background: var(--oro-boton); color: var(--texto-sobre-oro); }
+
+  /* Asas: cuadritos dorados en las esquinas y en la mitad de cada lado. */
+  .asa {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    margin: -6px 0 0 -6px;
+    border: 1.5px solid #1B1508;
+    border-radius: 3px;
+    background: #F3DFA2;
+    touch-action: none;
+  }
+  .asa-no { left: 0; top: 0; cursor: nwse-resize; }
+  .asa-n { left: 50%; top: 0; cursor: ns-resize; }
+  .asa-ne { left: 100%; top: 0; cursor: nesw-resize; }
+  .asa-e { left: 100%; top: 50%; cursor: ew-resize; }
+  .asa-se { left: 100%; top: 100%; cursor: nwse-resize; }
+  .asa-s { left: 50%; top: 100%; cursor: ns-resize; }
+  .asa-so { left: 0; top: 100%; cursor: nesw-resize; }
+  .asa-o { left: 0; top: 50%; cursor: ew-resize; }
+
+  /* Guías que aparecen mientras un borde está pegado. */
+  .guia-escena { position: absolute; z-index: 1000; background: #FF4FA3; pointer-events: none; }
+  .guia-escena.vertical { top: 0; bottom: 0; width: 1px; }
+  .guia-escena.horizontal { left: 0; right: 0; height: 1px; }
+
+  @media (max-width: 900px) {
+    .editor-escena { grid-template-columns: minmax(0, 1fr); }
+    .lienzo-escena.vertical { height: auto; width: min(100%, 420px); }
   }
 }

@@ -21,7 +21,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-/** Las páginas publicadas: el panel (index) y los 20 widgets. */
+/** Las páginas publicadas: el panel (index), los widgets y la escena única (que los contiene). */
 export const PAGINAS = [
   'index',
   'ruleta', 'tragamonedas',
@@ -29,6 +29,7 @@ export const PAGINAS = [
   'cola', 'jefe', 'boveda', 'subathon', 'extensible', 'repertorio',
   'meta', 'alertas', 'destacado', 'trono',
   'registro', 'hora-feliz', 'torneo', 'liga', 'pantalla', 'encuesta',
+  'escena',
 ] as const;
 
 const soloEstas = (process.env.SOLO || '').split(',').map((p) => p.trim()).filter(Boolean);

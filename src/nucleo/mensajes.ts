@@ -8,6 +8,9 @@
 //                    { tipo: 'tema', est }         el estilo nuevo, sin recargar
 //                    { tipo: 'config', config }    la configuración completa, sin recargar
 //                                                  (claves `sinRecargar`, p. ej. el reloj)
+//   Escena → widget: { tipo: 'live', evento }      un evento REAL del LIVE: la escena única
+//                                                  (escena.html) tiene la única conexión y se lo
+//                                                  pasa a cada widget que contiene (?escena=1)
 //   Widget → panel:  { fuente: 'widget', tipo: 'estado', ok, mensaje }
 // =============================================================================
 
@@ -18,7 +21,8 @@ import type { ConfigWidget } from '../tipos/widgets';
 export type MensajeAlWidget =
   | { tipo: 'simular'; evento: EventoLive }
   | { tipo: 'tema'; est: TemaEntrada }
-  | { tipo: 'config'; config: ConfigWidget };
+  | { tipo: 'config'; config: ConfigWidget }
+  | { tipo: 'live'; evento: EventoLive };
 
 export interface MensajeDelWidget {
   fuente: 'widget';

@@ -27,7 +27,7 @@ con **Supabase** para los cambios en vivo: no hay servidor propio ni nada que in
 1. [Qué se necesita](#1-qué-se-necesita)
 2. [Guía rápida](#2-guía-rápida)
 3. [Qué hace cada sección del panel](#3-qué-hace-cada-sección-del-panel)
-4. [Cómo funciona por dentro](#4-cómo-funciona-por-dentro) (bailarinas: [4.10](#410-bailarinas-registro-palomitas-y-registro-de-regalos) · módulos y Hora feliz: [4.11](#411-módulos-de-los-juegos-y-hora-feliz) · al terminar y torneo: [4.12](#412-al-terminar-corona-castigo-y-torneo-por-llaves) · bailarinas en pantalla y resumen: [4.13](#413-bailarinas-en-pantalla-créditos-y-resumen-del-live) · variantes de los juegos: [4.14](#414-variantes-bomba-mascota-dado-subasta-y-mapa) · fase 5: [4.15](#415-fase-5-encuesta-trivia-sorteo-bingo-pausa-y-lluvia) · cada modo en su vista: [4.16](#416-cada-modo-es-su-propia-vista) · competencias con números: [4.17](#417-competencias-con-números))
+4. [Cómo funciona por dentro](#4-cómo-funciona-por-dentro) (bailarinas: [4.10](#410-bailarinas-registro-palomitas-y-registro-de-regalos) · módulos y Hora feliz: [4.11](#411-módulos-de-los-juegos-y-hora-feliz) · al terminar y torneo: [4.12](#412-al-terminar-corona-castigo-y-torneo-por-llaves) · bailarinas en pantalla y resumen: [4.13](#413-bailarinas-en-pantalla-créditos-y-resumen-del-live) · variantes de los juegos: [4.14](#414-variantes-bomba-mascota-dado-subasta-y-mapa) · fase 5: [4.15](#415-fase-5-encuesta-trivia-sorteo-bingo-pausa-y-lluvia) · cada modo en su vista: [4.16](#416-cada-modo-es-su-propia-vista) · competencias con números: [4.17](#417-competencias-con-números) · liga: [4.18](#418-liga-de-la-semana) · escena única: [4.19](#419-escena-única-varias-dinámicas-en-una-sola-url))
 5. [Estructura de archivos](#5-estructura-de-archivos)
 6. [Agregar una función nueva](#6-agregar-una-función-nueva)
 7. [Publicación en GitHub Pages](#7-publicación-en-github-pages)
@@ -126,7 +126,8 @@ las URLs de OBS y lo guardado siguen igual.
 |  | Alertas | Alertas de eventos | Aviso animado por regalos, seguidores y compartidos, en fila, con sonido y mínimo de monedas. **Lluvia de regalos** (Personalizar): con un regalo grande caen confeti y monedas a pantalla completa, del color de la bailarina. Ver [4.15](#415-fase-5-encuesta-trivia-sorteo-bingo-pausa-y-lluvia). |
 |  | Reconocimiento | Mensaje VIP destacado | Cuando alguien envía regalos por encima del **umbral**, fija en pantalla su último mensaje del chat por unos segundos (si no escribió, un agradecimiento con su nombre). Los VIP hacen fila. **Quitar el mensaje actual** y **Probar en OBS** en vivo. |
 |  |  | Trono | El rey del LIVE: muestra a quien más ha dado, en uno de dos modos: **combo más grande** (de una vez) o **más acumulado en la sesión**. Corona dorada, título («Áurea VIP»), nombre y monedas; transición al cambiar de rey y aviso «Fulano desafía el trono…». Monedas mínimas para reinar y **Reiniciar trono** en vivo. |
-|  | Escena | Pantalla de pausa | Para los descansos (`pantalla.html` en modo pausa): «Volvemos en…» con cuenta regresiva en un anillo, lo que viene después, los mejores apoyos del LIVE y un mensaje. **Empezar pausa**, **+1 min**, **Terminar ahora**. Ver [4.15](#415-fase-5-encuesta-trivia-sorteo-bingo-pausa-y-lluvia). |
+|  | Escena | Escena única | **Una sola URL** (`escena.html`, a pantalla completa) para **varias dinámicas a la vez**: se encienden con palomitas (agrupadas como en el menú) y se acomodan **arrastrando** sobre la vista previa real de la escena: mover, estirar por las 8 asas, bordes que se pegan al centro, a las orillas y a las otras dinámicas (con Alt, no), flechas del teclado, posición exacta en %, capa (al frente / subir / bajar / al fondo), **Ocultar** (no se ve pero sigue contando) y **Quitar de la escena**. Apagada, una dinámica **recuerda dónde estaba**. Usa **una sola conexión** con el LIVE para todas. Cada dinámica se configura en su vista de siempre. Consola de pruebas para toda la escena. Ver [4.19](#419-escena-única-varias-dinámicas-en-una-sola-url). |
+|  |  | Pantalla de pausa | Para los descansos (`pantalla.html` en modo pausa): «Volvemos en…» con cuenta regresiva en un anillo, lo que viene después, los mejores apoyos del LIVE y un mensaje. **Empezar pausa**, **+1 min**, **Terminar ahora**. Ver [4.15](#415-fase-5-encuesta-trivia-sorteo-bingo-pausa-y-lluvia). |
 | Actividad | En vivo | Eventos en vivo | Conecta el panel al LIVE: contadores (espectadores, likes, seguidores, compartidos, monedas, regalos, mensajes), lista de eventos con filtros y regalos de la sesión. |
 |  | Regalos | Buscador de regalos | Catálogo permanente con el ID de cada regalo recibido. Nombres propios, búsqueda, “Copiar ID”, “Usar en ruleta” / “Usar en premium”, agregar a mano, conexión automática y seguimiento de regalos que cambian de código. |
 | Ajustes | Cuenta | Conexión con TikTok | Usuario de TikTok y API key de Euler Stream, compartidos por todos los widgets. |
@@ -830,6 +831,52 @@ semana, puestos) y `src/panel/vistas/liga/`. Widget: `src/widgets/liga/` (`liga.
 muestra datos de ejemplo y tiene pruebas «Sumar una victoria» y «Ver el cartel de la campeona»). Supabase:
 `supabase/liga.sql`. Pruebas: `src/nucleo/liga.test.ts` (las cifras de la tabla son las mismas que dio el SQL en PGlite).
 
+### 4.19 Escena única: varias dinámicas en una sola URL
+
+Pedido del usuario (2026-12-17): manejar todas las dinámicas con **una sola URL**, con **varias visibles a la vez**,
+acomodándolas **arrastrando y estirando**, y que al apagar una **se guarde su posición** para la próxima vez.
+
+**Cómo es.** `escena.html` va en LIVE Studio / OBS como una fuente de navegador del tamaño de la pantalla (1080 × 1920 o
+1920 × 1080), transparente. Adentro, cada dinámica encendida es un `<iframe>` con su **página de siempre** (`batalla.html`,
+`meta.html`…) en la posición y el tamaño elegidos (en % del lienzo: sirven en cualquier resolución). Por ser la misma
+página, cada una conserva su CSS, su estilo, su configuración (el **mismo `w`** de su fuente suelta) y su progreso guardado
+(`live-tools:<juego>:<w>`). Se eligió así —y no juntar todos los widgets en un solo programa— porque casi todos ponen
+estilos globales (`:root { --u }`, el tema en `<html>`, clases en `<body>`) que se pisarían entre sí.
+
+**Una sola conexión.** La escena es la única que se conecta a Euler Stream (con `useWidget`, como cualquier widget) y le
+pasa cada evento a cada recuadro con `postMessage({ tipo: 'live', evento })`. Los recuadros se abren con `?escena=1`:
+`useWidget` no los conecta por su cuenta y acepta los eventos `live` solo de la página que los contiene. Los eventos llegan
+ya normalizados (combos y likes resueltos por `euler.ts`), así que cada juego cuenta exactamente igual que suelto. Un
+recuadro que todavía carga guarda lo que llega en un **buzón** (hasta 400 eventos de los últimos 30 s) y lo recibe en
+cuanto avisa que está listo (`{ tipo: 'estado' }`): no se pierde ningún regalo al encender una dinámica.
+
+**Ocultar, apagar y capas.** *Ocultar* deja el recuadro cargado con `visibility: hidden` (sigue contando). *Apagar*
+(quitar la palomita) lo saca de la escena, pero su caja queda guardada en los ajustes del panel y vuelve ahí al
+encenderla; lo que estaba en el aire (una ruleta girando, un combo a medias) se pierde. La capa es el `z-index`: los
+recuadros se pintan siempre en el mismo orden (por id), porque mover un `<iframe>` dentro de la página lo recargaría.
+La primera vez, una dinámica aparece con la proporción de su vista previa, en el primer lugar libre de arriba hacia abajo.
+
+**Configuración** (`escena`, por Supabase como todas): `c` = lista de capas `{ i: id de la dinámica, a: página, w (o cf:
+toda su configuración, sin Supabase), x, y, an, al (%), z, h: 1 si está oculta }`. Solo se aceptan páginas
+`nombre.html` de este mismo sitio. Al recuadro le va `#c=` con `u` y `w` (nunca la clave de Euler).
+
+**El editor** (*Superposiciones → Escena → Escena única*, `#/escena`): detrás, la escena real en modo prueba
+(`?prueba=1&fondo=1`: sus recuadros tampoco guardan nada); encima, un marco por dinámica. Mientras se arrastra, la caja
+vive en el editor y se le manda a la vista previa por mensaje (`{ tipo: 'config' }`, sin recargar); al soltar se guarda y
+se sube al instante (con las flechas o los números, 0,6 s después de la última tecla). Al encender una dinámica se le crea
+su identificador y se sube primero su configuración y luego la de la escena. La consola de pruebas le manda cada evento a
+la escena de la vista previa, que lo reparte como uno real.
+
+**Dónde está.** `src/nucleo/escena.ts` (capas válidas, URL de cada recuadro, buzón), `src/widgets/escena/` (la escena),
+`useWidget` (modo `?escena=1`) y `src/panel/vistas/escena/` (`catalogo.ts` = qué dinámicas pueden ir y con qué página;
+`geometria.ts` = tamaño inicial, mover, redimensionar e imanes; `config.ts` = ajustes y órdenes; `Lienzo.tsx` = el editor).
+Pruebas: `src/nucleo/escena.test.ts`, `src/panel/vistas/escena/{geometria,config}.test.ts` y la prueba visual
+`pruebas/salida/escena.mjs` (comprueba, entre otras cosas, que con dos dinámicas se abre **una** conexión a Euler).
+Para sumar un widget nuevo a la escena, basta agregarlo en `catalogo.ts`.
+
+**Ojo.** Si una dinámica está en la escena **y** como fuente suelta, corre dos veces (y el Registro anotaría dos veces
+cada regalo): quita la fuente suelta. Muchas dinámicas pesadas a la vez cargan más el computador (cada una es una página).
+
 ## 5. Estructura de archivos
 
 ```
@@ -838,6 +885,7 @@ live-tools/
 ├── ruleta.html, meta.html, …        los 23 widgets: una página cada uno, con los MISMOS nombres de antes
 │                                    (las URLs ya pegadas en OBS siguen sirviendo). Cada una solo carga
 │                                    src/widgets/<widget>/main.tsx
+├── escena.html                      la escena única: varias dinámicas (los widgets de arriba) en una sola URL
 ├── src/
 │   ├── tipos/                       interfaces estrictas: eventos del LIVE (y mensajes crudos de Euler),
 │   │                                reloj, estilo, configuración de los widgets y estado del panel
@@ -856,6 +904,7 @@ live-tools/
 │   │   ├── reloj.ts                 reloj por rondas (guarda la hora de término)
 │   │   ├── juego.ts                 piezas de los juegos: modo prueba, guardado de la ronda, gracia del
 │   │   │                            reloj, cifras animadas, regalo → integrante, mandar retos
+│   │   ├── escena.ts                escena única: capas válidas, URL de cada recuadro, buzón de eventos
 │   │   ├── tema.ts                  estilo de los widgets: presets, variables CSS, colores de la ruleta
 │   │   ├── sonido.ts                sonidos (Web Audio)
 │   │   └── mensajes.ts              mensajes widget → panel (vista previa)
@@ -872,7 +921,8 @@ live-tools/
 │   ├── widgets/<widget>/            uno por widget (ruleta, meta, alertas, carrera, batalla, activacion, duelo,
 │   │   │                            jefe, subathon (+ extensible), boveda, trono, marcador, repertorio,
 │   │   │                            cola, destacado, tragamonedas, registro, horafeliz, torneo, liga,
-│   │   │                            pantalla = bailarinas en pantalla, créditos y pausa, encuesta):
+│   │   │                            pantalla = bailarinas en pantalla, créditos y pausa, encuesta,
+│   │   │                            escena = la escena única, que contiene a los demás):
 │   │   ├── main.tsx                 entrada de su .html (monta el componente)
 │   │   ├── <Widget>.tsx             lo que se ve
 │   │   ├── motor.ts                 sus reglas (sin React)
@@ -956,7 +1006,8 @@ Ejemplo: un widget **“Último seguidor”**.
    - si es un juego con reloj por rondas o pide IDs de regalos, usa `componentes/piezasJuego.tsx`
      (`useRelojDeRonda`, `PanelReloj`, `BotonesReloj`, `CampoDuracion`, `ListaRegalos`).
 3. **El menú**: agrégala a un grupo en `src/panel/rutas.ts` (o crea un grupo o una categoría nueva). El menú y
-   la navegación se arman solos.
+   la navegación se arman solos. Para que también se pueda poner en la **escena única**, agrégala en
+   `src/panel/vistas/escena/catalogo.ts` (id, título, página y forma).
 4. **Pruebas**: un escenario en `pruebas/paridad/` si reemplaza algo que ya existía, y pruebas en Vitest
    para sus reglas.
 
@@ -1068,7 +1119,8 @@ Si algún día hay que rehacer la base (otro proyecto, por ejemplo): Dashboard �
 - **No es una API oficial de TikTok.** Euler Stream lee el servicio interno de
   TikTok. Funciona, pero puede fallar cuando TikTok cambia algo.
 - **Plan gratuito de Euler Stream:** 60 solicitudes por minuto, 500 por hora y 2500 por día, y conexiones
-  limitadas. Cada widget en OBS y el panel conectado gastan conexiones por separado.
+  limitadas. Cada widget en OBS y el panel conectado gastan conexiones por separado; la **escena única**
+  ([4.19](#419-escena-única-varias-dinámicas-en-una-sola-url)) usa una sola para todas sus dinámicas.
 - **Nombre y precio de los regalos no siempre llegan.** Consecuencias: la meta de **monedas** solo suma los
   regalos que traen precio; las **alertas** muestran “un regalo” si no llega el nombre (y no aplican el mínimo
   de monedas a los regalos sin precio); en el buscador, los regalos que llegan sin nombre lo esperan de ti (los que sí lo traen quedan con el
@@ -1185,7 +1237,9 @@ válida». Quítalo al terminar (con `fondo=1` el fondo deja de ser transparente
 | Un widget cuenta los likes y otro no, en el mismo LIVE | Las dos fuentes no están conectadas igual (cuenta, clave o versión) | Revisa las dos con `?fondo=1` y vuelve a copiar la URL de la que falla |
 | La meta de likes va por detrás del contador de TikTok | La meta cuenta desde que se abrió la fuente (o la fuente tiene código de antes de la corrección de likes) | Abre o recarga la fuente al empezar el LIVE |
 | Cambié de cuenta en Ajustes y todo sigue con la anterior | Panel o fuentes con código viejo | Recarga el panel y las fuentes; desde entonces el usuario llega solo a los widgets (la clave no: si la cambias, copia de nuevo las URLs) |
-| «Demasiadas conexiones» o deja de conectar al final del día | Límites del plan gratuito de Euler (2.500 solicitudes al día): cada fuente abierta reintenta cada minuto mientras no estás en vivo | Cierra o desactiva las fuentes que no usas |
+| «Demasiadas conexiones» o deja de conectar al final del día | Límites del plan gratuito de Euler (2.500 solicitudes al día): cada fuente abierta reintenta cada minuto mientras no estás en vivo | Cierra o desactiva las fuentes que no usas, o pasa las dinámicas a la **escena única** (una sola conexión para todas) |
+| En la escena única una dinámica no aparece o sale con sus ajustes por defecto | Su configuración tiene un problema (la vista de la escena lo muestra en rojo) o la fuente de LIVE Studio se cargó antes de publicar | Corrige el aviso en su vista; en LIVE Studio, «Actualizar» la fuente de la escena |
+| En la escena una dinámica cuenta doble | La misma dinámica está también como fuente suelta | Quita la fuente suelta: en la escena ya recibe el LIVE |
 | Publiqué un cambio y no se ve | Caché de GitHub Pages o fuente abierta desde antes | Ver la [sección 7](#7-publicación-en-github-pages) |
 
 **Ver qué cuenta usa cada fuente de TikTok LIVE Studio** sin abrirlas: los registros de LIVE Studio

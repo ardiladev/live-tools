@@ -29,6 +29,7 @@ import { conexion } from './vistas/conexion';
 import { destacado } from './vistas/destacado';
 import { duelo } from './vistas/duelo';
 import { encuesta, sorteo, trivia } from './vistas/encuesta';
+import { escena } from './vistas/escena';
 import { jefe, mascota } from './vistas/jefe';
 import { marcador } from './vistas/marcador';
 import { metaCompartidos, metaLikes, metaMonedas, metaSeguidores } from './vistas/metas';
@@ -101,8 +102,9 @@ export const CATEGORIAS: Categoria[] = [
       { id: 'metas', titulo: 'Metas', vistas: [metaLikes, metaSeguidores, metaCompartidos, metaMonedas] },
       { id: 'alertas', titulo: 'Alertas', vistas: [alertas] },
       { id: 'reconocimiento', titulo: 'Reconocimiento', vistas: [destacado, trono] },
-      // Pantallas completas para el LIVE (fase 5).
-      { id: 'escena', titulo: 'Escena', vistas: [pausa] },
+      // Pantallas completas para el LIVE (fase 5). La escena única (2026-12-17): varias dinámicas
+      // a la vez en UNA sola URL, acomodadas arrastrando.
+      { id: 'escena', titulo: 'Escena', vistas: [escena, pausa] },
     ],
   },
   {

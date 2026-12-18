@@ -1,0 +1,21 @@
+<!doctype html>
+<!--
+  escena.html — La escena única para OBS / TikTok LIVE Studio (toda la pantalla: 1080 × 1920 o 1920 × 1080).
+  UNA sola URL para varias dinámicas a la vez: cada una encendida en el panel (index.html →
+  Superposiciones → Escena → Escena única) se dibuja aquí en un recuadro, con la posición y el
+  tamaño que se eligen arrastrando. La escena tiene la única conexión con el LIVE y le pasa cada
+  evento a cada recuadro (que es el widget de siempre, abierto con ?escena=1).
+  #c= lleva usuario, clave e identificador; la lista de dinámicas llega en vivo desde Supabase.
+  Código (React + TypeScript): src/widgets/escena/ · se compila con Vite (ver vite.config.ts).
+-->
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Escena única — overlay</title>
+</head>
+<body>
+  <div id="raiz"></div>
+  <script type="module" src="/src/widgets/escena/main.tsx"></script>
+</body>
+</html>

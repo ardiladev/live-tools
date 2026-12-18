@@ -1,0 +1,33 @@
+/* ==========================================================================
+   escena.css — La escena única (escena.html → Escena.tsx)
+   Toda la fuente es el lienzo; cada dinámica es un <iframe> transparente con posición y
+   tamaño en % (los fija el panel). Cada widget, adentro, mide en vw/vh de SU recuadro: se ve
+   igual que como fuente suelta del mismo tamaño.
+   Ojo: no poner color-scheme aquí (si la escena y el widget no coinciden, el navegador pinta un
+   fondo opaco detrás del recuadro y se pierde la transparencia).
+
+   Secciones: 1. Lienzo · 2. Recuadros
+   ========================================================================== */
+
+
+/* ---------- 1. Lienzo ---------- */
+.escena-unica {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+
+/* ---------- 2. Recuadros ---------- */
+.escena-capa {
+  position: absolute;
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+/* Oculta: no se ve, pero sigue cargada y recibiendo el LIVE (no display:none, para que no se pause). */
+.escena-capa.oculta { visibility: hidden; }
