@@ -30,6 +30,7 @@
      5. Tarjetas y rejilla      11. Tablas                   17. Pantallas angostas
      6. Formularios y botones   12. Actividad                18. Bailarinas
                                                              19. Escena única
+                                                             20. Show por rondas
    ========================================================================== */
 
 
@@ -1931,4 +1932,56 @@
     .editor-escena { grid-template-columns: minmax(0, 1fr); }
     .lienzo-escena.vertical { height: auto; width: min(100%, 420px); }
   }
+}
+
+
+/* ---------- 20. Show por rondas (Juegos → Competencias → Show por rondas) ---------- */
+@layer components {
+  /* Estado en vivo: «Ronda 1 de 5 · Pausa · 0:07», personas unidas y etiquetas. */
+  .show-estado {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    color: var(--suave);
+    font-size: 13px;
+  }
+  .show-estado b { color: var(--texto); font-size: 15px; font-weight: 600; }
+  .show-estado .etiqueta,
+  .tabla-show .etiqueta {
+    padding: 2px 9px;
+    border: 1px solid var(--borde);
+    border-radius: 999px;
+    font-size: 11px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .show-estado .etiqueta.roja,
+  .tabla-show .etiqueta.roja { border-color: rgba(242, 140, 91, .4); color: var(--mal); }
+  .show-estado .etiqueta.oro { border-color: var(--borde-hover); color: var(--oro); }
+  .tabla-show .etiqueta { margin-left: 8px; }
+  .show-progreso {
+    height: 4px;
+    margin-top: 10px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, .08);
+    overflow: hidden;
+  }
+  .show-progreso i { display: block; height: 100%; background: var(--oro-boton); transition: width .4s linear; }
+  .tabla-show .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .tabla-show small { color: var(--suave); }
+  .tabla-show tr.fuera td { opacity: .5; }
+  .tabla-show .acciones { display: flex; gap: 6px; justify-content: flex-end; }
+  .tabla-show .mini { min-height: 26px; padding: 0 9px; font-size: 12px; }
+  .punto-color {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 4px;
+    border-radius: 50%;
+    vertical-align: middle;
+  }
+  /* Reglas: los comodines en una fila (los subtítulos son h3.subtitulo, como en los demás juegos). */
+  .fila-comodin { align-items: end; margin-top: 8px; }
+  .reglas-ocultos textarea { width: 100%; min-height: 70px; resize: vertical; }
 }

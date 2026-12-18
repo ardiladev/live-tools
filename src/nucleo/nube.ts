@@ -22,7 +22,7 @@
 // (Port 1:1 de legado/js/nube.js; la librería ahora sale de npm, misma versión 2.117.2.)
 // Secciones: 1. Proyecto · 2. Identificadores · 3. Leer y guardar · 4. Escuchar cambios
 //            5. Cola de retos · 6. Bailarinas · 7. Resultados de las rondas
-//            8. Bailarinas en pantalla
+//            8. Bailarinas en pantalla · 9. Show por rondas en vivo
 // =============================================================================
 
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
@@ -332,11 +332,18 @@ export const leerResultados = (widget: string): Promise<Resultado[]> =>
 // Cada competencia anota sus rondas en la liga; la liga (y las competencias, para la insignia
 // de la líder) leen la tabla ya sumada. El panel lee el detalle y puede anular una ronda.
 
-/** Una ronda de la liga: c = competencia · g = lado ganador (-1 = nadie) · e = [[ids, monedas]] por lado. */
+/**
+ * Una ronda de la liga: c = competencia · g = lado ganador (-1 = nadie) · e = [[ids, monedas]] por lado.
+ * Solo el «Show por rondas» (2026-12-18) manda además: p = cuántas victorias vale (sin `p`, 1) ·
+ * x = 1 si es un premio y no una ronda jugada (la campeona del show) · n = qué fue («FINAL»…).
+ */
 export interface DatosLiga {
   c: string;
   g: number;
   e: [string[], number][];
+  p?: number;
+  x?: 1;
+  n?: string;
 }
 
 /** Una ronda leída: w = widget · r = ronda · d = datos · t = hora (ms). */
@@ -397,3 +404,50 @@ export interface LiveEnPantalla {
 /** El LIVE actual del registro con hasta `personas` apoyos por bailarina (0 a 300). Lo llaman los widgets en OBS. */
 export const leerPantalla = (registro: string, personas: number): Promise<LiveEnPantalla | null> =>
   llamar<LiveEnPantalla | null>('leer_pantalla', { p_registro: registro, p_personas: personas });
+
+
+// -----------------------------------------------------------------------------
+// 9. Show por rondas en vivo (2026-12-18): Realtime Broadcast "show-<w>", sin tabla
+// -----------------------------------------------------------------------------
+// El widget show.html en OBS manda cada segundo lo que se ve (fase, puntos, MVP…) por el canal
+// público "show-<w>"; el panel y la pantalla de retorno (show.html?vista=retorno) lo escuchan.
+// No se guarda nada: es solo para mirar. Cualquiera que conozca el `w` podría mandar algo por el
+// canal, por eso quien lo escucha solo lo muestra y nunca decide nada con eso.
+
+export interface CanalShow {
+  /** Manda el estado (si el canal todavía no está listo, se descarta: el siguiente llega en 1 s). */
+  enviar(datos: unknown): void;
+  cerrar(): void;
+}
+
+/** Abre el canal para mandar el estado del show. */
+export async function abrirCanalShow(id: string): Promise<CanalShow> {
+  const { createClient } = await import('@supabase/supabase-js');
+  cliente ??= createClient(SUPABASE_URL, SUPABASE_CLAVE, { auth: { persistSession: false } });
+  const actual = cliente;
+  let listo = false;
+  const canal = actual
+    .channel(`show-${id}`, { config: { private: false, broadcast: { self: false } } })
+    .subscribe((estado) => { listo = estado === 'SUBSCRIBED'; });
+  return {
+    enviar(datos) {
+      if (listo) void canal.send({ type: 'broadcast', event: 'estado', payload: datos });
+    },
+    cerrar() { void actual.removeChannel(canal); },
+  };
+}
+
+/** Escucha el estado del show que manda OBS. Devuelve una función para dejar de escuchar. */
+export async function escucharShow(id: string, alRecibir: (datos: unknown) => void, alEstado: AlEstadoNube = () => {}): Promise<() => void> {
+  const { createClient } = await import('@supabase/supabase-js');
+  cliente ??= createClient(SUPABASE_URL, SUPABASE_CLAVE, { auth: { persistSession: false } });
+  const actual = cliente;
+  const canal = actual
+    .channel(`show-${id}`, { config: { private: false } })
+    .on('broadcast', { event: 'estado' }, (mensaje: { payload?: unknown }) => alRecibir(mensaje.payload))
+    .subscribe((estado) => {
+      if (estado === 'SUBSCRIBED') alEstado(true, 'Escuchando el show de OBS');
+      else if (estado !== 'CLOSED') alEstado(false, 'Show en vivo: reconectando…');
+    });
+  return () => { void actual.removeChannel(canal); };
+}

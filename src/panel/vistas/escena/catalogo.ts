@@ -33,6 +33,7 @@ export const GRUPOS_ESCENA: GrupoEscena[] = [
     dinamicas: [
       d('batalla', 'Batalla de regalos', 'batalla.html', 'horizontal'),
       d('duelo', 'Duelo VS', 'duelo.html', 'vertical'),
+      d('show', 'Show por rondas', 'show.html', 'vertical'),
       d('carrera', 'Carrera de regalos', 'carrera.html', 'horizontal'),
       d('marcador', 'Activador', 'marcador.html', 'horizontal'),
       d('activacion', 'Barra de activación', 'activacion.html', 'horizontal'),

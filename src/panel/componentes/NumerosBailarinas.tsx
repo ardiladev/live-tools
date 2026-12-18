@@ -13,7 +13,7 @@
 import { bailarinasActivas, type Bailarina } from '../bailarinas';
 import { usarAlmacen } from '../estado/almacen';
 import {
-  competenciasEnCurso, horaSorteo, NOMBRE_COMPETENCIA, numerosVigentes, relojDe, sortearAhora, subirNumeros,
+  competenciasEnCurso, horaSorteo, ID_SHOW, NOMBRE_COMPETENCIA, numerosVigentes, relojDe, showEnCurso, sortearAhora, subirNumeros,
   type IdCompetencia,
 } from '../numeros';
 import { rondaEnCurso } from '../../nucleo/numeros';
@@ -39,13 +39,18 @@ function Fichas({ lista, numeros }: { lista: readonly Bailarina[]; numeros: Reco
 }
 
 /** El estado del sorteo, visto desde una competencia (o desde Bailarinas, sin `id`). */
-function textoSorteo(estado: Parameters<typeof horaSorteo>[0], id?: IdCompetencia): string {
+function textoSorteo(estado: Parameters<typeof horaSorteo>[0], id?: IdCompetencia | typeof ID_SHOW): string {
   const sorteo = horaSorteo(estado);
   const ahora = Date.now();
-  if (id && rondaEnCurso(relojDe(estado, id), ahora)) {
+  const enCurso = id === ID_SHOW ? showEnCurso(estado, ahora) : Boolean(id && rondaEnCurso(relojDe(estado, id), ahora));
+  if (id === ID_SHOW && enCurso) {
+    return `Los números de este show${sorteo ? ` (sorteados a las ${hora.format(sorteo)})` : ''}: el público escribe en el chat el de su bailarina para unirse.`;
+  }
+  if (id && enCurso) {
     return `Los números de esta ronda${sorteo ? ` (sorteados a las ${hora.format(sorteo)})` : ''}: el público escribe en el chat el de su bailarina para unirse.`;
   }
   const otras = competenciasEnCurso(estado, ahora, id);
+  if (id !== ID_SHOW && showEnCurso(estado, ahora)) return 'El show por rondas está en curso: al iniciar se usan estos mismos números.';
   if (otras[0]) return `${NOMBRE_COMPETENCIA[otras[0]].replace(/^./, (c) => c.toUpperCase())} está en curso: al iniciar se usan estos mismos números.`;
   return id
     ? 'Al pulsar Iniciar se sortean números nuevos para todas las bailarinas (los de abajo pueden cambiar).'
@@ -53,7 +58,7 @@ function textoSorteo(estado: Parameters<typeof horaSorteo>[0], id?: IdCompetenci
 }
 
 /** En la tarjeta del reloj de una competencia: el número de las bailarinas que juegan. */
-export function NumerosCompetencia({ id, ids }: { id: IdCompetencia; ids: readonly string[] }) {
+export function NumerosCompetencia({ id, ids }: { id: IdCompetencia | typeof ID_SHOW; ids: readonly string[] }) {
   const estado = usarAlmacen((e) => e);
   const activas = bailarinasActivas(estado);
   const lista = ids.map((x) => activas.find((b) => b.id === x)).filter((b): b is Bailarina => Boolean(b));

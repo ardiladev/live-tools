@@ -7,6 +7,9 @@
 // semana, que se cierra a mano desde el panel («Nueva semana»). Desempate: monedas de la semana.
 // Con varias bailarinas en un lado, todas suman la victoria y las monedas del lado se reparten en
 // partes iguales (como en el Registro de bailarinas).
+// Desde el 2026-12-18 el «Show por rondas» (widgets/show) también anota, con wins por ronda
+// configurables: `p` (peso de la victoria, 0 a 10; sin `p` vale 1), `x: 1` (premio de la
+// campeona del show: no cuenta como ronda jugada) y `n` (el nombre de la ronda, para el panel).
 //
 // Claves de configuración de las competencias (sin ellas, no se anota nada):
 //   lg = id de la liga (el widget liga.html) · sm = la semana (hora en que empezó, ms)
@@ -52,7 +55,11 @@ export function normalizarIdsBailarinas(bi: unknown): string[] {
 }
 
 /** Las competencias que suman a la liga (el `c` de cada ronda). */
-export type Competencia = 'carrera' | 'marcador' | 'batalla' | 'activacion' | 'duelo';
+export type Competencia = 'carrera' | 'marcador' | 'batalla' | 'activacion' | 'duelo' | 'show';
+
+/** Cuántas victorias vale una ronda: `p` (el Show por rondas, de 0 a 10) o 1. */
+export const pesoDe = (d: Pick<DatosLiga, 'p'>): number =>
+  (d.p === undefined ? 1 : Math.min(10, Math.max(0, Math.round(Number(d.p) || 0))));
 
 
 // -----------------------------------------------------------------------------
@@ -158,9 +165,9 @@ export function tablaDeRondas(rondas: readonly DatosLiga[]): FilaLiga[] {
       const parte = (Number(monedas) || 0) / Math.max(1, ids.length);
       for (const b of ids) {
         const f = filas.get(b) ?? { b, v: 0, m: 0, j: 0 };
-        f.j += 1;
+        if (r.x !== 1) f.j += 1; // un premio (la campeona del show) no es una ronda jugada
         f.m = Math.round((f.m + parte) * 100) / 100;
-        if (r.g === lado) f.v += 1;
+        if (r.g === lado) f.v += pesoDe(r);
         filas.set(b, f);
       }
     });

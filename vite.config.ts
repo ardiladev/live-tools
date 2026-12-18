@@ -25,7 +25,7 @@ import { defineConfig } from 'vite';
 export const PAGINAS = [
   'index',
   'ruleta', 'tragamonedas',
-  'carrera', 'marcador', 'batalla', 'activacion', 'duelo',
+  'carrera', 'marcador', 'batalla', 'activacion', 'duelo', 'show',
   'cola', 'jefe', 'boveda', 'subathon', 'extensible', 'repertorio',
   'meta', 'alertas', 'destacado', 'trono',
   'registro', 'hora-feliz', 'torneo', 'liga', 'pantalla', 'encuesta',

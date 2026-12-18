@@ -27,7 +27,7 @@ con **Supabase** para los cambios en vivo: no hay servidor propio ni nada que in
 1. [Qué se necesita](#1-qué-se-necesita)
 2. [Guía rápida](#2-guía-rápida)
 3. [Qué hace cada sección del panel](#3-qué-hace-cada-sección-del-panel)
-4. [Cómo funciona por dentro](#4-cómo-funciona-por-dentro) (bailarinas: [4.10](#410-bailarinas-registro-palomitas-y-registro-de-regalos) · módulos y Hora feliz: [4.11](#411-módulos-de-los-juegos-y-hora-feliz) · al terminar y torneo: [4.12](#412-al-terminar-corona-castigo-y-torneo-por-llaves) · bailarinas en pantalla y resumen: [4.13](#413-bailarinas-en-pantalla-créditos-y-resumen-del-live) · variantes de los juegos: [4.14](#414-variantes-bomba-mascota-dado-subasta-y-mapa) · fase 5: [4.15](#415-fase-5-encuesta-trivia-sorteo-bingo-pausa-y-lluvia) · cada modo en su vista: [4.16](#416-cada-modo-es-su-propia-vista) · competencias con números: [4.17](#417-competencias-con-números) · liga: [4.18](#418-liga-de-la-semana) · escena única: [4.19](#419-escena-única-varias-dinámicas-en-una-sola-url))
+4. [Cómo funciona por dentro](#4-cómo-funciona-por-dentro) (bailarinas: [4.10](#410-bailarinas-registro-palomitas-y-registro-de-regalos) · módulos y Hora feliz: [4.11](#411-módulos-de-los-juegos-y-hora-feliz) · al terminar y torneo: [4.12](#412-al-terminar-corona-castigo-y-torneo-por-llaves) · bailarinas en pantalla y resumen: [4.13](#413-bailarinas-en-pantalla-créditos-y-resumen-del-live) · variantes de los juegos: [4.14](#414-variantes-bomba-mascota-dado-subasta-y-mapa) · fase 5: [4.15](#415-fase-5-encuesta-trivia-sorteo-bingo-pausa-y-lluvia) · cada modo en su vista: [4.16](#416-cada-modo-es-su-propia-vista) · competencias con números: [4.17](#417-competencias-con-números) · liga: [4.18](#418-liga-de-la-semana) · escena única: [4.19](#419-escena-única-varias-dinámicas-en-una-sola-url) · show por rondas: [4.20](#420-show-por-rondas))
 5. [Estructura de archivos](#5-estructura-de-archivos)
 6. [Agregar una función nueva](#6-agregar-una-función-nueva)
 7. [Publicación en GitHub Pages](#7-publicación-en-github-pages)
@@ -102,6 +102,7 @@ las URLs de OBS y lo guardado siguen igual.
 |  |  | Barra de activación | Una sola barra repartida en 2, 3 o 4 cuadrantes (selector *Equipos*), uno por equipo de bailarinas. **Con números** ([4.17](#417-competencias-con-números)): quien escribe en el chat el número de una bailarina del equipo **se une** a él y desde ahí **cualquier** regalo suyo le suma; si escribe el de otro, se cambia (lo sumado se queda donde estaba). Los regalos de quien no se ha unido no suman. Cada cuadrante ocupa de la barra el **porcentaje de monedas** de su equipo (al empezar, todos miden lo mismo). Reloj de la ronda (Iniciar / Pausar / Nueva ronda / **Reiniciar ronda**): unirse se puede solo con la ronda en curso, y las monedas solo suman con el reloj en marcha; al llegar a 0 gana el equipo con más monedas. Debajo de la barra, cada equipo muestra sus monedas, cuántas personas tiene (👥) y quién aportó más (⭐). |
 |  |  | Subasta de canciones | La Barra de activación vista como **tablero de subasta** (`activacion.html`, su propia URL): cada equipo es una canción, el público puja con regalos (o escribiendo su nombre), se ordenan por lo que llevan y al cerrar «¡Se baila!» la que más juntó. Título del tablero, reloj y equipos como en la barra. Ver [4.14](#414-variantes-bomba-mascota-dado-subasta-y-mapa). |
 |  |  | Duelo VS | Para dos bailarinas en **pantalla completa**: cada una en su mitad, con una **línea divisoria** de oro en el centro y el «VS» sobre ella. Arriba, el reloj, una **barra de activación de 2 cuadrantes** (las mismas reglas de la Barra de activación: quien escribe el número de una se une a su equipo y desde ahí todos sus regalos le suman) y la ficha de cada una. **Durante todo el duelo, la mitad de quien va perdiendo se ve atrapada** con el efecto elegido (si la pasa, se libera y el efecto cae sobre la otra); al acabarse el tiempo (o con **Terminar ahora**) se cuentan los últimos regalos 3 s y quien perdió se queda así con su cartel. Efectos: **Celda** (bajan barrotes, travesaños y un candado), **Invierno** (escarcha, carámbanos, nieve y un bloque de hielo), **Telaraña** (telarañas y una araña que baja) o **Tormenta** (nube negra, lluvia, rayos y charco); o **Al azar** (uno distinto cada ronda; el panel dice cuál tocará). La mitad de quien ganó se ilumina con destellos. Carteles editables («¡Atrapada!», «¡Ganadora!»; salen al final), opción de que el efecto caiga solo al final y sonido para cada efecto. Queda así hasta **Nueva ronda** o **Reiniciar duelo**; si empatan, nadie queda atrapada. |
+|  |  | Show por rondas | Un **show completo de varias rondas** entre 2 y 8 bailarinas (palomitas; sin marcar, todas las activas), a **pantalla completa** (`show.html`, 1080 × 1920). El público se une escribiendo el **número** de su bailarina; cada ronda (pausa → prepárate → ronda → validación → MVP) reparte la barra según los **puntos** (1 moneda = 1 punto; los taps, 1 punto cada 10), con **burbujas** de quienes apoyan, el **MVP** de cada bailarina, multiplicador **×3** al final de la FINAL y **asientos** (×3 si se llenan), **comodines** por regalo (turbo, escudo, congelar), **pronóstico** del público en las pausas («P3»), **ronda relámpago de taps** y formato **eliminación** con remontada y repechaje. Al final, **podio** con la campeona y los **wins de la semana**. El motor corre en el widget; el panel lo maneja con **Iniciar / Pausar / Saltar fase / Terminar ronda / Abrir asientos / Eliminar…** y **ve en vivo** lo que pasa en OBS (Realtime). URLs extra: **pantalla de retorno** para la TV del estudio y **tabla de la serie**. Anota en la Liga de la semana con wins configurables (ronda +1, FINAL +2, campeona +3…). Port del proyecto de pruebas aurea-tools. Ver [4.20](#420-show-por-rondas). |
 |  |  | Torneo por llaves | De 2 a 8 bailarinas (con palomitas) en un cuadro de eliminación: **Armar el cuadro** (en el orden marcado o al azar; si no son 2, 4 u 8, las primeras pasan directo). **Jugar este duelo** pone a las dos en el Duelo VS con una ronda nueva y desde la misma vista se maneja su reloj; al terminar, la ganadora **pasa sola** al cruce siguiente (el widget del duelo anota el resultado en Supabase y la vista lo lee) o se elige a mano. Su widget (`torneo.html`, 1920 × 1080) muestra el cuadro, el cruce en juego y la campeona con corona. |
 |  | Retos del público | Cola de retos | Fila de retos pendientes para hacerlos con calma cuando llegan muchos regalos seguidos. En OBS se ve el reto de **Ahora** y los siguientes («+N más en espera»). Los retos llegan de la **ruleta** y el **tragamonedas** (casilla *Mandar a la Cola de retos* en su *Personalizar*; en la ruleta se elige qué premios van), de los **retos por regalo** (regalo → reto fijo; un combo es un solo reto «×5») y **a mano**. El panel muestra la cola real: **Hecho**, **Deshacer**, **Vaciar la cola** (pide un segundo clic). Necesita Supabase. |
 |  |  | Jefe del LIVE | Reto cooperativo (boss raid): el chat le quita vida a un jefe con likes y regalos antes de que se acabe el tiempo. Un **monstruo** se va rompiendo a medida que baja la barra (grietas, cuernos rotos, ojo morado, ojos en espiral), retrocede con cada golpe y, al vencerlo, cae noqueado y su núcleo estalla en monedas; si se acaba el tiempo se burla y en pausa se duerme. Nombre, vida total, tiempo límite, texto de victoria y daño por like y por moneda. Raid con **Iniciar / Pausar / Reiniciar** que llegan a OBS al instante. En 0 muestra «Reto desbloqueado» con brillo dorado; si se acaba el tiempo, «Tiempo agotado». Se acomoda solo a la forma de la fuente: franja (monstruo a un lado) o escenario (monstruo en grande). **Cinco monstruos para elegir**, del menos al más amenazante: Gelatón (travieso), Bestia de obsidiana (gruñón, el de siempre), Gólem de piedra (peligroso), Dragón de brasas (temible) y Rey del abismo (legendario); cada uno se rompe a su manera. |
@@ -228,6 +229,7 @@ documenta, con su interfaz TypeScript, en `src/widgets/<widget>/config.ts`):
 | `batalla.html` | `a`, `b` equipos `{n nombre, g id del regalo, v monedas por regalo, c color, av foto (URL https), img imagen del regalo}` · `ro` ronda (al cambiar, puntos a 0) · `s` sonido · `cr` con cronómetro (1/0) · `t` reloj `{e, d, fin, r}` · `rv` ronda de victorias (al cambiar, victorias a 0) |
 | `activacion.html` | `eq` equipos (2 a 4) `[{n nombre, g id del regalo activador, v monedas del activador, c color, img imagen del regalo}]` · `pr` precios del Buscador `{giftId: monedas}` · `ro` ronda (al cambiar, monedas y equipos a 0) · `s` sonido · `t` reloj `{e, d, fin, r}` · `md` `subasta` = Subasta de canciones y `ti` su título |
 | `duelo.html` | Las mismas de `activacion.html` con 2 equipos (el 1 = mitad izquierda, el 2 = derecha) · `ef` efecto sobre quien pierde (`celda`, `hielo`, `telarana`, `tormenta` o `azar`) · `am` quien va perdiendo se ve atrapada durante todo el duelo (1/0; en 0, solo al final) · `tp` cartel de quien pierde · `tg` cartel de quien gana (vacíos = los de siempre) |
+| `show.html` | `b` bailarinas `[{i id, n nombre, c color, nu número, f foto}]` · `cf` reglas (formato, rondas, tiempos, wins, multiplicadores, comodines, pronóstico, repechaje, burbujas, ocultos…; ver `src/widgets/show/config.ts`) · `sh` hora de inicio del show (0 = sin show) · `o` órdenes `[[hora, orden, id?]]` · `pr` precios del Buscador · `si` simulador de público (solo vista previa) · `lg`, `sm` liga. Con `?vista=retorno` o `?vista=serie`, solo mira el show de OBS |
 | `jefe.html` | `ti` nombre del jefe · `hp` vida total · `t` reloj (como en la carrera) · `ro` ronda (al cambiar, vida llena) · `dl` vida por like · `dr` vida por moneda de regalo · `v` monedas de un regalo sin precio · `tv` texto de victoria · `sr` solo con el reloj en marcha · `s` sonido · `mo` monstruo (`gelaton`, `golem`, `dragon` o `rey`; sin `mo` = la bestia) · `md` `mascota` = Mascota del LIVE (con ella: `hp` puntos por nivel, `dl`/`dr` puntos por like y por moneda, `mc` color, `zz` segundos sin chat para dormirse) |
 | `subathon.html` | `ti` título · `t` reloj base (como en la carrera) · `ro` ronda (al cambiar, se borra lo sumado) · `ex` ms agregados con «+5 min» · `cap` tope en segundos · `sl` segundos por 100 likes · `sd` segundos por moneda · `v` monedas de un regalo sin precio · `s` sonido · `md` `bomba` = Bomba de tiempo (con ella, `sd` RESTA, `cap` = la mecha completa, `rt` retos y `rc` Cola de retos) |
 | `extensible.html` | Las mismas claves del subathon (usa el mismo componente, `src/widgets/subathon/`) más `mt` = monedas de la meta: hasta juntarlas, ni regalos ni likes suman tiempo; del regalo que la cruza cuenta solo lo que sobra |
@@ -815,6 +817,11 @@ victorias en la semana**. Reglas que eligió:
 - **Cruces a mano**, como siempre: cada vista elige quién juega; la liga solo suma lo que pasa.
 - **Qué cuenta:** solo rondas que terminan por el reloj (también «Terminar ahora»), pasados los 3 s de gracia, y solo en
   el widget de OBS (la vista previa del panel no anota). La Subasta de canciones no suma.
+- **Show por rondas (2026-12-18, «una sola liga con wins»):** anota cada competencia del show con su **peso** `p`
+  (wins configurables: ronda +1, FINAL +2, ronda de taps +1, remontada +2, repechaje +1) y, al final, el **premio de la
+  campeona** (`x: 1`, +3; no cuenta como ronda jugada). Las demás competencias siguen valiendo 1. `leer_tabla_liga` suma
+  `p` (0 a 10; sin `p`, 1): hay que volver a ejecutar `supabase/liga.sql` (no toca las rondas guardadas). Con el SQL
+  viejo, cada ronda del show valdría 1.
 
 **Cómo viaja.** El panel manda a las cinco competencias `lg` (id de la liga = el `w` de `liga.html`), `sm` (la semana:
 la hora en que empezó) y, por integrante o equipo, `bi` (ids de sus bailarinas). Al cerrarse la ronda, el widget llama una
@@ -877,6 +884,51 @@ Para sumar un widget nuevo a la escena, basta agregarlo en `catalogo.ts`.
 **Ojo.** Si una dinámica está en la escena **y** como fuente suelta, corre dos veces (y el Registro anotaría dos veces
 cada regalo): quita la fuente suelta. Muchas dinámicas pesadas a la vez cargan más el computador (cada una es una página).
 
+### 4.20 Show por rondas
+
+Pedido del usuario (2026-12-18): integrar en Live Tools las dinámicas que se probaron en el proyecto aparte
+**aurea-tools** (un show de rondas con servidor propio). Decisiones: **un juego nuevo completo** (sin tocar los demás),
+**una sola liga** (la Liga de la semana, con wins ponderados) y que **el panel vea el show en vivo**.
+
+**Dónde corre.** En aurea-tools el motor vivía en un servidor local; aquí **corre dentro del widget** (`show.html`), como
+los demás juegos. El panel no le manda el estado sino **órdenes**: `sh` = la hora en que se pulsó «Iniciar show» (el
+programa de fases sale de esa hora, así OBS y la vista previa van iguales) y `o` = las últimas 12 órdenes
+`[hora, orden, id?]` (pausar, reanudar, saltar, terminarRonda, asientos, eliminar, deshacer, repechaje, borrarUniones).
+El widget aplica cada orden **una sola vez**, a su hora, y recuerda la última aplicada. Cada 2 s guarda el show en
+`live-tools:show:<w>`: si OBS se recarga, sigue donde iba. Si abre tarde (o en otro computador), **se pone al día**: empieza
+el show a la hora `sh` y aplica las órdenes en orden; lo que pasó hace más de un minuto no se anota en la liga (ya lo anotó
+el OBS que estaba abierto).
+
+**Del LIVE al motor** (`controlador.ts`). Chat → unirse por número (acepta «3», «#3», «3 💖»; los números son los del
+sorteo global de las competencias) o pronóstico («P3»). Regalos: llegan **una vez, al terminar el combo** (así es Live
+Tools; en aurea llegaban por partes), con su precio o el del Buscador de regalos; los que llegan en la **validación**
+valen para la ronda que acaba de terminar, con el multiplicador de su último momento. Taps: los de **esa persona**
+(`likeCount`), corregidos al final con el total de likes del LIVE (factor de entrega). Desde este cambio, los eventos
+traen también la **foto de perfil** y la **cuenta** de quien los manda (`euler.ts`, `crearPerfiles`): salen en las
+burbujas y en el MVP; la paridad con la versión anterior no cambia (las pruebas viejas no traen foto).
+
+**El panel lo ve en vivo.** El widget de OBS manda cada segundo lo que se ve (fase, puntos, MVP, avisos…) por Realtime
+Broadcast, canal `show-<w>` (`abrirCanalShow` / `escucharShow` en `nube.ts`; no se guarda nada). Lo escuchan la tarjeta
+*Show en vivo* del panel y dos URLs extra: `show.html?vista=retorno` (pantalla de retorno para la TV del estudio, letra
+grande) y `show.html?vista=serie` (tabla de la serie de la noche, 600 × 1000). Sin OBS abierto, la tarjeta muestra lo de
+la vista previa (que se lo manda al panel con `postMessage`). La vista previa tiene además un **simulador de público**
+(Calmado… Locura) para ensayar; OBS nunca lo usa.
+
+**Liga.** Cada competencia del show que se cierra se anota con `anotar_liga` (ronda = id del show + bloque; la campeona,
+id del show + 999) con `p` = wins de esa competencia y `n` = su nombre («Ronda 2», «FINAL»…), y la campeona con `x: 1`
+(ver 4.18). El podio muestra la tabla de la semana (`useTablaLiga`) con lo que sumó cada una en este show.
+
+**Qué no se trajo de aurea-tools:** el podio de la semana «en vivo» (ya lo hace el widget de la liga con el cartel de la
+campeona), el MVP de la semana (la liga no guarda quién regaló) y el fondo de prueba propio (la vista previa usa el de
+siempre). La librería de animaciones `motion` se cambió por animaciones de CSS (sin dependencias nuevas).
+
+**Dónde está.** `src/widgets/show/`: `tipos.ts`, `programa.ts` (las fases y el reloj), `motor.ts` (las reglas, sin React),
+`config.ts` (claves de la URL y órdenes), `controlador.ts` (motor + órdenes + guardado + liga + Realtime), `simulador.ts`,
+`Show.tsx`, `piezas.tsx`, `Avatar.tsx`, `Retorno.tsx`, `EnVivo.tsx` (retorno y serie), `formato.ts`, `show.css`,
+`serie.css`. Panel: `src/panel/vistas/show/` (`config.ts` = ajustes, configuración y órdenes; `VistaShow.tsx`). Los
+números: `panel/numeros.ts` (`showEnCurso`: mientras hay un show, las demás competencias no sortean números nuevos).
+Pruebas: `src/widgets/show/{programa,motor,controlador,vistas}.test.ts(x)` (las de aurea-tools, adaptadas).
+
 ## 5. Estructura de archivos
 
 ```
@@ -922,7 +974,8 @@ live-tools/
 │   │   │                            jefe, subathon (+ extensible), boveda, trono, marcador, repertorio,
 │   │   │                            cola, destacado, tragamonedas, registro, horafeliz, torneo, liga,
 │   │   │                            pantalla = bailarinas en pantalla, créditos y pausa, encuesta,
-│   │   │                            escena = la escena única, que contiene a los demás):
+│   │   │                            escena = la escena única, que contiene a los demás,
+│   │   │                            show = el Show por rondas: motor, programa, controlador, simulador):
 │   │   ├── main.tsx                 entrada de su .html (monta el componente)
 │   │   ├── <Widget>.tsx             lo que se ve
 │   │   ├── motor.ts                 sus reglas (sin React)
@@ -1083,7 +1136,7 @@ las otras, así ninguna borra lo de las demás.
 | `anotar_regalos(registro, filas)` | **Sin secreto** (lo llama el widget en OBS), solo a un registro que exista, hasta 200 filas; una fila con un id ya guardado no se repite; la hora no puede ser del futuro ni de hace más de 2 días. |
 | `leer_sesiones(registro, secreto)` · `leer_registro(registro, secreto, sesiones)` · `borrar_sesion(registro, secreto, sesion)` | Los LIVE (hasta 300), sus filas (hasta 31 LIVE y 60.000 filas) y borrar un LIVE. Piden el secreto. |
 | `leer_pantalla(registro, personas)` (`supabase/pantalla.sql`) | El LIVE del último regalo anotado: por bailarina, sus monedas, cuántas personas y sus mayores apoyos `[apodo, monedas]` (0 a 300). **Sin secreto** (es lo que se ve en pantalla). Lo leen las tarjetas y los créditos. |
-| Tabla `liga_rondas` (`supabase/liga.sql`) | Una fila por ronda de la liga: `liga` · `semana` · `widget` · `ronda` · `datos` `{c, g, e}` (máx. 2000 bytes) · `creado`. Se borran solas a los 400 días. |
+| Tabla `liga_rondas` (`supabase/liga.sql`) | Una fila por ronda de la liga: `liga` · `semana` · `widget` · `ronda` · `datos` `{c, g, e}` (y en el Show por rondas `p`, `x`, `n`; máx. 2000 bytes) · `creado`. Se borran solas a los 400 días. |
 | `anotar_liga(liga, widget, ronda, semana, datos)` | **Sin secreto** (lo llama el widget de la competencia), solo a una liga y un widget que existan, hasta 5000 rondas por semana; la misma ronda se reemplaza. |
 | `leer_tabla_liga(liga, semana)` · `leer_liga(liga, semana)` · `borrar_ronda_liga(liga, secreto, widget, ronda)` | La tabla sumada `[{b, v, m, j}]`, las rondas `[{w, r, d, t}]` y anular una ronda (pide el secreto). |
 
@@ -1214,7 +1267,10 @@ Hace falta **Node.js 24** (con npm). Una vez: `npm ci`.
    pone todo en 0. **Duelo VS**: *Iniciar* y «Unirme a Bailarina 2»: la mitad de la bailarina 1 ya se ve atrapada;
    «Mi regalo de 25», «Unirme a Bailarina 1» y *Terminar ahora*: a los 3 s la bailarina 1 se queda atrapada con su cartel (cambia el efecto en la tarjeta *Efecto para
    quien pierde*: la vista previa no se recarga ni pierde los regalos de prueba); *Reiniciar duelo* la libera. **Subathon extensible**: con la meta de 1.000, «Regalo de 500» dos veces la cumple; desde ahí,
-   «+100 likes» y los regalos suman tiempo.
+   «+100 likes» y los regalos suman tiempo. **Show por rondas**: en *Personalizar* elige el público simulado (por ejemplo
+   *Movido*) y pulsa *Iniciar show*: la vista previa juega sola y la tarjeta *Show en vivo* muestra la fase, los puntos y
+   el MVP; prueba *Saltar fase*, *Pausar* y, en eliminación, *Eliminar*. También «Escribir un número (unirse)» y los
+   regalos de prueba.
 6. **Publicado:** después del `git push`, espera la publicación (pestaña *Actions* del repositorio) y
    recarga el panel en `https://ardiladev.github.io/live-tools/`.
 

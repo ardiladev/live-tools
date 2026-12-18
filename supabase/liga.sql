@@ -17,9 +17,16 @@
 -- conocer el id de la liga (no hay nada privado: es lo mismo que se ve en pantalla); anular una
 -- ronda pide el secreto del panel.
 --
--- datos = { c: competencia ('carrera', 'marcador', 'batalla', 'activacion', 'duelo'),
+-- datos = { c: competencia ('carrera', 'marcador', 'batalla', 'activacion', 'duelo', 'show'),
 --           g: lado ganador (0, 1… o -1 = empate / sin regalos),
---           e: [[[ids de sus bailarinas], monedas], …] (un elemento por lado) }
+--           e: [[[ids de sus bailarinas], monedas], …] (un elemento por lado),
+--           y, solo el Show por rondas (2026-12-18):
+--           p: cuántas victorias vale (0 a 10; sin `p`, 1): ronda +1, FINAL +2, campeona +3…,
+--           x: 1 = premio y no ronda jugada (la campeona del show: no suma a «rondas jugadas»),
+--           n: qué fue («Ronda 2», «FINAL», «Remontada»…), para el detalle del panel }
+--
+-- Actualización del 2026-12-18 (Show por rondas): solo cambia leer_tabla_liga (cuenta `p` y `x`).
+-- Volver a ejecutar este archivo completo la aplica sin tocar las rondas guardadas.
 --
 -- Secciones: 1. Tabla · 2. Anotar una ronda · 3. Leer · 4. Anular una ronda · 5. Permisos
 -- =============================================================================
@@ -107,8 +114,8 @@ as $$
 $$;
 
 -- La tabla de la semana ya sumada (para los widgets, que la leen seguido):
---   [{ b: bailarina, v: victorias, m: monedas (las de un equipo se reparten en partes iguales),
---      j: rondas jugadas }]
+--   [{ b: bailarina, v: victorias (cada ronda ganada vale su `p`, o 1), m: monedas (las de un equipo
+--      se reparten en partes iguales), j: rondas jugadas (sin los premios `x`) }]
 -- de la que va primera a la última (victorias, luego monedas).
 create or replace function public.leer_tabla_liga(p_liga text, p_semana bigint)
 returns jsonb
@@ -122,7 +129,12 @@ as $$
       (r.datos ->> 'g')::integer as ganador,
       (l.orden - 1)::integer as lado,
       l.equipo -> 0 as ids,
-      coalesce((l.equipo ->> 1)::numeric, 0) as monedas
+      coalesce((l.equipo ->> 1)::numeric, 0) as monedas,
+      -- Cuántas victorias vale (Show por rondas); cualquier otra cosa que no sea un número, 1.
+      case when jsonb_typeof(r.datos -> 'p') = 'number'
+        then least(10, greatest(0, round((r.datos ->> 'p')::numeric)))::integer
+        else 1 end as peso,
+      coalesce(r.datos ->> 'x', '') = '1' as premio
     from public.liga_rondas r
     cross join lateral jsonb_array_elements(r.datos -> 'e') with ordinality as l(equipo, orden)
     where r.liga = p_liga and r.semana = p_semana
@@ -131,13 +143,14 @@ as $$
   por_bailarina as (
     select
       b.id as bailarina,
-      case when lados.ganador = lados.lado then 1 else 0 end as victoria,
-      lados.monedas / greatest(jsonb_array_length(lados.ids), 1) as monedas
+      case when lados.ganador = lados.lado then lados.peso else 0 end as victoria,
+      lados.monedas / greatest(jsonb_array_length(lados.ids), 1) as monedas,
+      lados.premio
     from lados
     cross join lateral jsonb_array_elements_text(lados.ids) as b(id)
   ),
   tabla as (
-    select bailarina, sum(victoria)::integer as v, round(sum(monedas), 2) as m, count(*)::integer as j
+    select bailarina, sum(victoria)::integer as v, round(sum(monedas), 2) as m, (count(*) filter (where not premio))::integer as j
     from por_bailarina
     group by bailarina
   )

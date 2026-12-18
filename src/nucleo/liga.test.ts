@@ -102,6 +102,22 @@ describe('la tabla', () => {
     ]);
   });
 
+  it('el Show por rondas: cada victoria vale su peso `p` y el premio de la campeona no es ronda jugada', () => {
+    const show = [
+      { c: 'show', g: 0, e: [[['ana'], 30], [['bea'], 10]] as [string[], number][], p: 1, n: 'Ronda 1' },
+      { c: 'show', g: 1, e: [[['ana'], 5], [['bea'], 50]] as [string[], number][], p: 2, n: 'FINAL' },
+      { c: 'show', g: 0, e: [[['bea'], 0]] as [string[], number][], p: 3, x: 1 as const, n: 'Campeona del show' },
+      { c: 'show', g: 0, e: [[['ana'], 1]] as [string[], number][], p: 99 }, // como mucho 10
+    ];
+    expect(tablaDeRondas(show)).toEqual([
+      { b: 'bea', v: 5, m: 60, j: 2 },
+      { b: 'ana', v: 11, m: 36, j: 3 },
+    ].sort((x, y) => y.v - x.v));
+    // Sin `p` (las demás competencias), 1 victoria.
+    expect(tablaDeRondas([{ c: 'carrera', g: 0, e: [[['ana'], 1]] }])[0]?.v).toBe(1);
+    expect(tablaDeRondas([{ c: 'show', g: 0, e: [[['ana'], 1]], p: 0 }])[0]?.v).toBe(0);
+  });
+
   it('normaliza lo que llega de Supabase y lo ordena', () => {
     expect(normalizarTabla([{ b: 'x', v: 1, m: 5, j: 1 }, { b: '', v: 9 }, { b: 'y', v: '2', m: 1, j: 2 }, null]))
       .toEqual([{ b: 'y', v: 2, m: 1, j: 2 }, { b: 'x', v: 1, m: 5, j: 1 }]);

@@ -39,6 +39,19 @@ export const NOMBRE_COMPETENCIA: Record<IdCompetencia, string> = {
 
 export const usaNumeros = (id: string): id is IdCompetencia => (COMPETENCIAS_CON_NUMERO as readonly string[]).includes(id);
 
+/**
+ * El «Show por rondas» (2026-12-18, vistas/show) también usa los números, pero no tiene reloj de
+ * ronda: está en curso desde «Iniciar show» hasta «Terminar show» (como mucho 6 horas). Mientras
+ * tanto, las demás competencias no sortean números nuevos (y él tampoco, si otra está en curso).
+ */
+export const ID_SHOW = 'show' as const;
+const SHOW_MAXIMO_MS = 6 * 3600 * 1000;
+
+export function showEnCurso(estado: EstadoPanel, ahora: number = Date.now()): boolean {
+  const inicio = Number((estado.widgets[ID_SHOW] as { inicio?: unknown } | undefined)?.inicio) || 0;
+  return inicio > 0 && ahora - inicio < SHOW_MAXIMO_MS;
+}
+
 /** Lo que va en la configuración de cada competencia para el modo número. */
 export const CLAVE_MODO_NUMERO = { nm: 1 } as const;
 
@@ -102,7 +115,7 @@ export function sortearAhora(azar: () => number = Math.random): void {
 /** Sube ya los números a todas las competencias con URL copiada y al registro. */
 export function subirNumeros(excepto = ''): void {
   const estado = obtener();
-  for (const id of [...COMPETENCIAS_CON_NUMERO, ID_REGISTRO]) {
+  for (const id of [...COMPETENCIAS_CON_NUMERO, ID_SHOW, ID_REGISTRO]) {
     if (id !== excepto && tieneIdNube(estado, id)) void subir(id);
   }
 }
@@ -112,8 +125,9 @@ export function subirNumeros(excepto = ''): void {
  * competencia esté en marcha o en pausa. Devuelve si sorteó. (Lo llama useRelojDeRonda.)
  */
 export function sortearAlIniciar(id: string): boolean {
-  if (!usaNumeros(id)) return false;
+  if (!usaNumeros(id) && id !== ID_SHOW) return false;
   if (competenciasEnCurso(obtener(), Date.now(), id).length) return false;
+  if (id !== ID_SHOW && showEnCurso(obtener())) return false;
   sortearAhora();
   return true;
 }

@@ -36,7 +36,16 @@ const CONFIRMAR_MS = 4000;
 
 const NOMBRE: Record<string, string> = {
   carrera: 'Carrera', marcador: 'Activador', batalla: 'Batalla', activacion: 'Barra de activación', duelo: 'Duelo VS',
+  show: 'Show por rondas',
 };
+
+/** «Show por rondas · Ronda 2 (+2)»: el nombre de la competencia, con lo que anotó el show. */
+function competenciaDe(d: { c: string; n?: string; p?: number; x?: 1 }): string {
+  const nombre = NOMBRE[d.c] ?? d.c;
+  const detalle = d.n ? ` · ${d.n}` : '';
+  const peso = d.p !== undefined && d.p !== 1 ? ` (+${d.p})` : '';
+  return `${nombre}${detalle}${peso}`;
+}
 
 const formatoFecha = new Intl.DateTimeFormat('es-CO', { weekday: 'short', day: 'numeric', month: 'short' });
 const formatoHora = new Intl.DateTimeFormat('es-CO', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
@@ -212,7 +221,9 @@ export function VistaLiga() {
           activación o el Duelo VS le da <strong>1 victoria</strong> a la bailarina que más monedas juntó; con un empate arriba, o
           sin regalos, nadie gana. En un equipo, todas suman la victoria y las monedas se reparten. La tabla se ordena por
           victorias y, en empate, por monedas. La anota el widget de cada competencia en OBS (la vista previa del panel no
-          cuenta). La Subasta de canciones no suma.
+          cuenta). La Subasta de canciones no suma. El <a href="#/show">Show por rondas</a> anota cada ronda con los wins que
+          tenga configurados (por ejemplo, la FINAL vale 2) y, al final, un premio para la campeona del show (no cuenta como
+          ronda jugada).
         </Nota>
       </Tarjeta>
 
@@ -228,7 +239,7 @@ export function VistaLiga() {
                   return (
                     <tr key={clave}>
                       <td className="primera-mayuscula">{formatoHora.format(new Date(r.t))}</td>
-                      <td>{NOMBRE[r.d.c] ?? r.d.c}</td>
+                      <td>{competenciaDe(r.d)}</td>
                       <td>{r.d.e.map(([ids, m]) => `${ids.map(nombreDe).join(' + ')} (${monedas(m)})`).join(' · ')}</td>
                       <td>{ganadora ? <strong>{ganadora[0].map(nombreDe).join(' + ')}</strong> : 'Nadie'}</td>
                       <td>
@@ -330,7 +341,7 @@ function exportar(
       nombre: 'Rondas',
       columnas: [{ titulo: 'Fecha', formato: 'fecha', ancho: 18 }, { titulo: 'Competencia', ancho: 20 }, { titulo: 'Ganó', ancho: 24 }, { titulo: 'Quién jugó (monedas)', ancho: 60 }],
       filas: rondas.map((r) => [
-        new Date(r.t), NOMBRE[r.d.c] ?? r.d.c, r.d.e[r.d.g]?.[0].map(nombreDe).join(' + ') ?? 'Nadie',
+        new Date(r.t), competenciaDe(r.d), r.d.e[r.d.g]?.[0].map(nombreDe).join(' + ') ?? 'Nadie',
         r.d.e.map(([ids, m]) => `${ids.map(nombreDe).join(' + ')} (${Math.round(m)})`).join(' · '),
       ]),
     },

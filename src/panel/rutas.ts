@@ -28,6 +28,7 @@ import { cola } from './vistas/cola';
 import { conexion } from './vistas/conexion';
 import { destacado } from './vistas/destacado';
 import { duelo } from './vistas/duelo';
+import { show } from './vistas/show';
 import { encuesta, sorteo, trivia } from './vistas/encuesta';
 import { escena } from './vistas/escena';
 import { jefe, mascota } from './vistas/jefe';
@@ -69,7 +70,7 @@ export const CATEGORIAS: Categoria[] = [
     icono: 'juegos',
     grupos: [
       { id: 'sorteos', titulo: 'Sorteos', vistas: [ruletaNormal, ruletaPremium, tragamonedas, dado] },
-      { id: 'competencias', titulo: 'Competencias', vistas: [carrera, marcador, batalla, activacion, subasta, duelo, torneo] },
+      { id: 'competencias', titulo: 'Competencias', vistas: [carrera, marcador, batalla, activacion, subasta, duelo, show, torneo] },
       // Desde el 2026-11-29 cada modo de juego es su propia vista (antes, «Modo de juego» en Personalizar).
       { id: 'retos', titulo: 'Retos del público', vistas: [cola, jefe, mascota, boveda, mapa, bingo, subathon, extensible, bomba, repertorio] },
       // Lo que se suma a todos los juegos a la vez (2026-11-24).

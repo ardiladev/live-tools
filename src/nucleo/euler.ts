@@ -7,9 +7,9 @@
 // (Port 1:1 de la sección 3 de legado/js/comun.js.)
 // =============================================================================
 
-import type { EventoLive, MensajeEuler } from '../tipos/eventos';
+import type { EventoLive, MensajeEuler, UsuarioEuler } from '../tipos/eventos';
 import { crearContadorLikes } from './contadorLikes';
-import { normalizar } from './eventos';
+import { imagenDe, normalizar } from './eventos';
 import { crearRastreadorRegalos } from './rastreadorRegalos';
 
 export const URL_EULER = 'wss://ws.eulerstream.com';
@@ -53,6 +53,37 @@ export interface ConexionLive {
 /** Normaliza el usuario como lo escribe la persona: sin @ y sin espacios a los lados. */
 export const limpiarUsuario = (usuario: unknown): string => String(usuario || '').replace(/^@/, '').trim();
 
+/** Cuántas personas recuerda el directorio de perfiles (las más viejas se olvidan). */
+const MAX_PERFILES = 3000;
+
+/**
+ * Directorio de perfiles (2026-12-18, Show por rondas): recuerda la foto y el @ de cada cuenta (por
+ * su id) y se los agrega a sus eventos. Así un regalo, que se cuenta después (rastreadorRegalos),
+ * también lleva la foto. Solo se agrega lo que TikTok mandó; sin id de cuenta, nada.
+ */
+export function crearPerfiles() {
+  const perfiles = new Map<string, { foto?: string; cuenta?: string }>();
+  return {
+    anotar(user: UsuarioEuler | undefined): void {
+      const uid = String(user?.userId || '');
+      if (!uid) return;
+      const foto = imagenDe(user?.profilePicture);
+      const perfil: { foto?: string; cuenta?: string } = {};
+      if (/^https:\/\//i.test(foto)) perfil.foto = foto;
+      if (user?.uniqueId) perfil.cuenta = String(user.uniqueId).replace(/^@/, '');
+      if (!perfil.foto && !perfil.cuenta) return;
+      perfiles.delete(uid);
+      perfiles.set(uid, perfil);
+      if (perfiles.size > MAX_PERFILES) perfiles.delete(perfiles.keys().next().value as string);
+    },
+    agregar<E extends EventoLive>(evento: E): E {
+      const uid = 'uid' in evento ? evento.uid : undefined;
+      const perfil = uid ? perfiles.get(uid) : undefined;
+      return perfil ? { ...evento, ...perfil } : evento;
+    },
+  };
+}
+
 /** Se conecta al LIVE de `usuario` y reintenta solo cuando tiene sentido. */
 export function conectarTikTok({
   usuario: usuarioPedido, clave, alEvento, alEstado, crearSocket = (url) => new WebSocket(url),
@@ -62,7 +93,8 @@ export function conectarTikTok({
   let temporizador: ReturnType<typeof setTimeout> | undefined;
   let cerrado = false;
   let espera = ESPERA_INICIAL_MS;
-  const alRegalo = crearRastreadorRegalos(alEvento);
+  const perfiles = crearPerfiles();
+  const alRegalo = crearRastreadorRegalos((e) => alEvento(perfiles.agregar(e)));
   const likes = crearContadorLikes(); // vive entre reconexiones: recupera los likes del corte
 
   function procesarMensaje(m: MensajeEuler): void {
@@ -72,12 +104,13 @@ export function conectarTikTok({
       alEstado(true, `Conectado al LIVE de @${usuario}`);
       return;
     }
+    perfiles.anotar(m.data?.user);
     if (m.type === 'WebcastGiftMessage') {
       if (m.data) alRegalo(m.data);
       return;
     }
     const evento = normalizar(m);
-    if (evento) alEvento(evento.tipo === 'like' ? likes.ajustar(evento) : evento);
+    if (evento) alEvento(perfiles.agregar(evento.tipo === 'like' ? likes.ajustar(evento) : evento));
   }
 
   function conectar(): void {

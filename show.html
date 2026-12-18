@@ -1,0 +1,25 @@
+<!doctype html>
+<!--
+  show.html — Widget «Show por rondas» para OBS / TikTok LIVE Studio (pantalla completa, 1080 × 1920).
+  Un show de varias rondas entre varias bailarinas (port del proyecto de pruebas aurea-tools): el
+  público se une escribiendo el número de su bailarina; barra de puntos, burbujas de apoyo, MVP de
+  cada bailarina, multiplicadores, comodines, pronóstico, ronda de taps, eliminación con remontada
+  y repechaje, y podio con la campeona y los wins de la Liga de la semana.
+  Vistas que miran el show de OBS (misma URL + ?vista=…): retorno (TV del estudio) y serie (tabla).
+  La URL la genera el panel (index.html): #c= lleva usuario, clave e identificador del widget,
+  y la configuración y las órdenes llegan en vivo desde Supabase.
+  Código (React + TypeScript): src/widgets/show/ · se compila con Vite (ver vite.config.ts).
+-->
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Show por rondas — overlay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@500;600;700;800&family=Montserrat:wght@300;500;600;700;800&display=swap">
+</head>
+<body>
+  <div id="raiz"></div>
+  <script type="module" src="/src/widgets/show/main.tsx"></script>
+</body>
+</html>

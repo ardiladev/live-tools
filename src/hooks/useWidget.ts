@@ -61,6 +61,8 @@ export interface OpcionesWidget<C extends ConfigBase = ConfigWidget> {
   alEvento: (evento: EventoLive) => void;
   /** false = no se conecta al LIVE (el widget solo lee Supabase); los eventos de prueba sí llegan. */
   conLive?: boolean;
+  /** Con conLive false: lo que dice la píldora (por defecto, el texto de los widgets del Registro). */
+  mensajeSinLive?: string;
 }
 
 export interface EstadoWidget {
@@ -154,7 +156,7 @@ function prepararArranque(): Arranque {
 // Hook
 // -----------------------------------------------------------------------------
 
-export function useWidget<C extends ConfigBase = ConfigWidget>({ alConfig, alEvento, conLive = true }: OpcionesWidget<C>): EstadoWidget {
+export function useWidget<C extends ConfigBase = ConfigWidget>({ alConfig, alEvento, conLive = true, mensajeSinLive = MENSAJES_WIDGET.sinLive }: OpcionesWidget<C>): EstadoWidget {
   const [arranque] = useState(prepararArranque);
   const manejadores = useRef({ alConfig, alEvento });
   manejadores.current = { alConfig, alEvento };
@@ -232,7 +234,7 @@ export function useWidget<C extends ConfigBase = ConfigWidget>({ alConfig, alEve
   const estado = arranque.danada ? { ok: false, mensaje: MENSAJES_WIDGET.danada }
     : arranque.prueba ? { ok: true, mensaje: MENSAJES_WIDGET.prueba }
       : arranque.enEscena ? { ok: true, mensaje: MENSAJES_WIDGET.escena }
-      : !conLive ? { ok: true, mensaje: MENSAJES_WIDGET.sinLive }
+      : !conLive ? { ok: true, mensaje: mensajeSinLive }
       : !arranque.puedeConectar ? { ok: false, mensaje: MENSAJES_WIDGET.faltan }
         : conexion;
 

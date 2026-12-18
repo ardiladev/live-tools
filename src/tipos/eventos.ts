@@ -17,8 +17,20 @@
 // 1. Eventos normalizados
 // -----------------------------------------------------------------------------
 
+/**
+ * La foto de perfil y el @ de quien manda el evento (2026-12-18, para el Show por rondas: burbujas,
+ * MVP y la lista de ocultos). Los agrega nucleo/euler.ts SOLO si TikTok los manda (y el @, solo
+ * con el id de la cuenta): los demás widgets no los usan.
+ */
+export interface PerfilEvento {
+  /** Foto de perfil (https). */
+  foto?: string;
+  /** El @ de la cuenta, sin @. */
+  cuenta?: string;
+}
+
 /** Un regalo, ya contado una sola vez (ver crearRastreadorRegalos). */
-export interface EventoRegalo {
+export interface EventoRegalo extends PerfilEvento {
   tipo: 'regalo';
   usuario: string;
   /** Id de la cuenta de TikTok: no cambia aunque la persona cambie su apodo. Las pruebas del panel no lo traen. */
@@ -34,7 +46,7 @@ export interface EventoRegalo {
 }
 
 /** Likes. `cantidad` = lo que subió el total de TikTok (ver crearContadorLikes); `propios` = los de esta persona. */
-export interface EventoLike {
+export interface EventoLike extends PerfilEvento {
   tipo: 'like';
   usuario: string;
   /** Id de la cuenta de TikTok (si viene): el mismo `uid` de sus regalos. */
@@ -54,7 +66,7 @@ export interface EventoShare {
   usuario: string;
 }
 
-export interface EventoChat {
+export interface EventoChat extends PerfilEvento {
   tipo: 'chat';
   usuario: string;
   /** Id de la cuenta de TikTok (si viene): el mismo `uid` de sus regalos. */
@@ -87,6 +99,7 @@ export interface UsuarioEuler {
   userId?: string | number;
   uniqueId?: string;
   nickname?: string;
+  profilePicture?: ImagenEuler;
 }
 
 export interface ImagenEuler {

@@ -1,0 +1,194 @@
+/* ==========================================================================
+   serie.css — show.html?vista=serie: la tabla de la serie de la noche (600 × 1000)
+   Port de aurea-tools (apps/web/src/liga/liga.css). Las variables de color están en show.css.
+   ========================================================================== */
+
+.liga-marco {
+  position: fixed;
+  inset: 0;
+}
+
+.liga {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 600px;
+  height: 1000px;
+  transform-origin: 0 0;
+  padding: 44px 34px;
+  border-radius: 40px;
+  color: #fff;
+  background: linear-gradient(180deg, #251636 0%, #1b1027 100%);
+  border: 2px solid rgba(255, 214, 140, 0.25);
+  overflow: hidden;
+}
+
+.liga h1 {
+  font: 400 58px var(--anton);
+  letter-spacing: 1px;
+  line-height: 1.05;
+}
+
+.liga .sub {
+  margin-top: 8px;
+  font: 500 17px var(--inter);
+  opacity: 0.85;
+}
+
+.encabezado {
+  display: flex;
+  justify-content: space-between;
+  margin: 22px 8px 8px 268px;
+  font: 700 13px var(--inter);
+  letter-spacing: 2px;
+  opacity: 0.7;
+}
+
+.filas {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fila-liga {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 74px;
+  padding: 0 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.fila-liga.primera {
+  background: rgba(255, 211, 110, 0.14);
+  border-color: rgba(255, 211, 110, 0.7);
+}
+
+.fila-liga .pos {
+  width: 18px;
+  font: 400 26px var(--anton);
+  color: #ffd36e;
+}
+
+.foto-liga {
+  position: relative;
+}
+
+.corona-liga {
+  position: absolute;
+  left: 50%;
+  top: -18px;
+  transform: translateX(-50%);
+}
+
+.quien {
+  width: 150px;
+  flex: none;
+}
+
+.quien b {
+  display: block;
+  font: 700 20px var(--inter);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.quien small {
+  font: 600 13px var(--inter);
+  opacity: 0.7;
+}
+
+.quien span {
+  font: 500 13px var(--inter);
+  opacity: 0.7;
+}
+
+.chips {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.chip {
+  padding: 3px 7px;
+  border-radius: 7px;
+  font: 800 12px var(--inter);
+}
+
+.chip.r {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.chip.f {
+  background: rgba(255, 224, 138, 0.22);
+  color: #ffe7a0;
+}
+
+.chip.c {
+  background: linear-gradient(180deg, #ffe08a, #e3a23a);
+  color: #2a1a00;
+}
+
+.wins {
+  min-width: 48px;
+  text-align: right;
+  font: 400 40px var(--anton);
+  display: inline-block;
+}
+
+.leyenda {
+  margin-top: 12px;
+  font: 500 13px var(--inter);
+  opacity: 0.7;
+}
+
+.liga h2 {
+  margin-top: 26px;
+  font: 400 34px var(--anton);
+  letter-spacing: 1px;
+}
+
+.mvps {
+  margin-top: 10px;
+}
+
+.mvp-fila {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 58px;
+}
+
+.mvp-fila .pos {
+  width: 18px;
+  font: 400 22px var(--anton);
+  color: #ffd36e;
+}
+
+.mvp-fila b {
+  flex: 1;
+  font: 700 19px var(--inter);
+}
+
+.mvp-fila span:last-child {
+  font: 600 15px var(--inter);
+  opacity: 0.8;
+}
+
+.vacio {
+  opacity: 0.6;
+  font: 500 15px var(--inter);
+}
+
+.fila-liga.out {
+  opacity: 0.5;
+}
+
+.fila-liga.out b {
+  text-decoration: line-through;
+}
