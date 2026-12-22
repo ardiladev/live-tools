@@ -6,7 +6,7 @@
 // más monedas juntó (la anota su widget en OBS, ver src/nucleo/liga.ts) y la tabla las suma toda
 // la semana (desempate: monedas). Aquí: el widget liga.html, la tabla, las rondas de la semana
 // (con «Anular» para una prueba o un error), «Nueva semana» (guarda la tabla en el historial,
-// corona a la campeona y empieza de cero), las semanas anteriores y el Excel.
+// corona a la campeona, reparte los números según los puestos y empieza de cero), las semanas anteriores y el Excel.
 // Ajustes y reglas del panel: src/panel/liga.ts. Supabase: supabase/liga.sql.
 // Secciones: 1. Vista · 2. Leer la semana · 3. Excel
 // =============================================================================
@@ -27,7 +27,7 @@ import { subir } from '../../estado/sincronizar';
 import {
   cerrarSemana, MAX_HISTORIAL, puestosDe, segundosCartelDe, type SemanaCerrada,
 } from '../../liga';
-import { COMPETENCIAS_CON_NUMERO } from '../../numeros';
+import { COMPETENCIAS_CON_NUMERO, fijarAlCerrarSemana, subirNumeros } from '../../numeros';
 import { crearXlsx, descargar, type Hoja } from '../../xlsx';
 import { ID, POR_DEFECTO } from './config';
 
@@ -118,10 +118,15 @@ export function VistaLiga() {
       a.semana = Date.now();
       a.numero = Math.max(1, a.numero + 1);
     });
+    const conNumeros = fijarAlCerrarSemana();
     subirTodo();
-    avisar(campeona
+    if (conNumeros) subirNumeros();
+    const numeros = conNumeros
+      ? ' Los números de las bailarinas ya son los de esta semana.'
+      : ' Hay una competencia en curso: los números nuevos salen al iniciar la siguiente.';
+    avisar((campeona
       ? `¡${campeona.nombre} es la campeona de la semana ${semana.numero}! Su cartel sale ${segundos} s en el widget. Ya empezó la semana ${cfg.numero + 1}.`
-      : `Semana ${semana.numero} cerrada sin campeona (nadie ganó una ronda o quedaron empatadas). Ya empezó la semana ${cfg.numero + 1}.`);
+      : `Semana ${semana.numero} cerrada sin campeona (nadie ganó una ronda o quedaron empatadas). Ya empezó la semana ${cfg.numero + 1}.`) + numeros);
   }
 
   function mostrarCartel(si: boolean): void {
@@ -223,7 +228,8 @@ export function VistaLiga() {
           victorias y, en empate, por monedas. La anota el widget de cada competencia en OBS (la vista previa del panel no
           cuenta). La Subasta de canciones no suma. El <a href="#/show">Show por rondas</a> anota cada ronda con los wins que
           tenga configurados (por ejemplo, la FINAL vale 2) y, al final, un premio para la campeona del show (no cuenta como
-          ronda jugada).
+          ronda jugada). Al pulsar <strong>Nueva semana</strong>, el puesto de cada una en esta tabla pasa a ser su{' '}
+          <a href="#/bailarinas">número</a> en las competencias durante la semana siguiente.
         </Nota>
       </Tarjeta>
 

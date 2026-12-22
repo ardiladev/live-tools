@@ -4,9 +4,9 @@
 // Pedido del usuario: en las competencias (Carrera, Activador, Batalla, Barra de activación y
 // Duelo VS) la ÚNICA forma de unirse a una bailarina es escribir su número en el chat. Reglas
 // elegidas por el usuario:
-//   - Al iniciar una competencia, el panel sortea un número para cada bailarina activa: del 1 al
-//     N, revueltos. El sorteo es GLOBAL: todas las competencias usan los mismos números. Si otra
-//     competencia ya está en marcha o en pausa, no se sortea de nuevo (se usan los que hay).
+//   - Desde el 2026-12-22 el número es SEMANAL: su puesto en la Liga de la semana pasada (la primera
+//     lleva el 1). Quien no estuvo en esa tabla recibe los siguientes. Son los mismos en todas las
+//     competencias y toda la semana (antes se sorteaban al iniciar cada una).
 //   - El número se ve encima de la foto de cada bailarina, en todas las competencias.
 //   - Quien escribe el número queda con esa bailarina y desde ahí CUALQUIER regalo suyo le suma.
 //     Si escribe otro, se cambia (lo que ya sumó se queda donde estaba). Regalar un «activador»
@@ -17,7 +17,7 @@
 //   - La Subasta de canciones sigue con su regalo activador (no lleva números).
 // Claves de configuración (las manda el panel; sin ellas, cada widget funciona como antes):
 //   nm = 1: modo número · nu = [números] de cada equipo o integrante (uno por bailarina)
-// Secciones: 1. Leer · 2. El mensaje del chat · 3. Cuándo se puede unir · 4. Sorteo
+// Secciones: 1. Leer · 2. El mensaje del chat · 3. Cuándo se puede unir · 4. Reparto
 // =============================================================================
 
 import { palabraClave } from './conteo';
@@ -31,7 +31,7 @@ export const MAX_NUMEROS = 8;
 
 /** Lo que se muestra en el widget cuando nadie se ha unido todavía. */
 export const INVITACION_NUMERO = 'Escribe en el chat el número de tu bailarina para unirte';
-/** Antes de iniciar: los números se sortean al empezar. */
+/** Antes de iniciar: los números se muestran al empezar. */
 export const ESPERA_NUMERO = 'Los números salen al iniciar';
 
 
@@ -87,33 +87,24 @@ export const numerosVisibles = (modo: boolean, estadoReloj: EstadoReloj, enPrueb
 
 
 // -----------------------------------------------------------------------------
-// 4. Sorteo
+// 4. Reparto
 // -----------------------------------------------------------------------------
 
-/**
- * Reparte los números del 1 al N (N = cuántos ids hay) en un orden al azar: { id: número }.
- * `azar` se puede cambiar en las pruebas.
- */
-export function sortearNumeros(ids: readonly string[], azar: () => number = Math.random): Record<string, number> {
-  const numeros = ids.map((_, i) => i + 1);
-  for (let i = numeros.length - 1; i > 0; i--) {
-    const j = Math.floor(azar() * (i + 1));
-    [numeros[i], numeros[j]] = [numeros[j] as number, numeros[i] as number];
-  }
-  return Object.fromEntries(ids.map((id, i) => [id, numeros[i] as number]));
-}
+/** El número de cada una según su puesto: la primera de la lista lleva el 1. */
+export const numerosPorPuesto = (ids: readonly string[]): Record<string, number> =>
+  Object.fromEntries(ids.map((id, i) => [id, i + 1]));
 
 /**
- * Los números de un sorteo para las bailarinas `ids` (en ese orden). A las que no estaban en el
- * sorteo (se activaron después) se les da el siguiente número libre, para que nadie se quede sin
- * número hasta el próximo sorteo. Un número repetido (no debería pasar) se le deja a la primera.
+ * Los números de un reparto para las bailarinas `ids` (en ese orden). A las que no estaban en el
+ * reparto (no jugaron la semana pasada o se activaron después) se les da el siguiente número libre,
+ * para que nadie se quede sin número hasta la semana siguiente. Un número repetido (no debería pasar) se le deja a la primera.
  */
-export function completarNumeros(sorteo: Readonly<Record<string, number>> | undefined, ids: readonly string[]): Record<string, number> {
+export function completarNumeros(reparto: Readonly<Record<string, number>> | undefined, ids: readonly string[]): Record<string, number> {
   const resultado: Record<string, number> = {};
   const usados = new Set<number>();
   const faltan: string[] = [];
   for (const id of ids) {
-    const n = Math.round(Number(sorteo?.[id]));
+    const n = Math.round(Number(reparto?.[id]));
     if (n >= 1 && n <= MAX_NUMERO && !usados.has(n)) {
       resultado[id] = n;
       usados.add(n);

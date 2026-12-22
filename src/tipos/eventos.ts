@@ -20,7 +20,8 @@
 /**
  * La foto de perfil y el @ de quien manda el evento (2026-12-18, para el Show por rondas: burbujas,
  * MVP y la lista de ocultos). Los agrega nucleo/euler.ts SOLO si TikTok los manda (y el @, solo
- * con el id de la cuenta): los demás widgets no los usan.
+ * con el id de la cuenta): el Duelo VS usa la foto (burbujas de quienes apoyan);
+ * los demás widgets no los usan.
  */
 export interface PerfilEvento {
   /** Foto de perfil (https). */

@@ -18,7 +18,7 @@
 //        hay una competencia en curso queda con ella y sus regalos se le anotan. Cuando ya no hay
 //        ninguna en curso (pasada la gracia del final), nadie sigue con nadie.
 //   cp = relojes de las competencias que usan números (para saber si hay alguna en curso)
-//   so = sorteo: al cambiar (números nuevos), se olvida quién escribió qué número
+//   so = hora de la última ronda: al cambiar, se olvida quién escribió qué número
 //   (Los equipos `eq` quedan solo para la Subasta de canciones, que sigue con su regalo.)
 // =============================================================================
 
@@ -60,7 +60,7 @@ export interface BailarinaRegistro {
   /** ID del regalo activador ('' = nadie puede activarla con un regalo). */
   giftId: string;
   valor: number;
-  /** Modo número: su número del sorteo (0 = sin número). */
+  /** Modo número: su número de la semana (0 = sin número). */
   numero: number;
 }
 

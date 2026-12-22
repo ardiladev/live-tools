@@ -1,5 +1,5 @@
 // =============================================================================
-// vistas/activacion/config.ts — Ajustes de la "Barra de activación" y configuración de su widget
+// vistas/barraActivacion/config.ts — Ajustes de la "Barra de activación" y configuración de su widget
 //
 // Se registra en sincronizar AL CARGAR; config() es PURA. Se guardan siempre los 4 equipos
 // (la clave se llama `barras` desde la primera versión); al widget van solo los que están en
@@ -13,7 +13,7 @@
 
 import type { EstadoPanel } from '../../../tipos/panel';
 import type { RelojRonda } from '../../../tipos/reloj';
-import type { ConfigActivacion } from '../../../widgets/activacion/config';
+import type { ConfigBarraActivacion } from '../../../widgets/barraActivacion/config';
 import { claveFotos, completarParticipante } from '../../bailarinas';
 import {
   claveConteo, claveFinal, claveHoraFeliz, clavePalabras, palabrasEquipo, type AjustesConteo, type AjustesFinal,
@@ -27,7 +27,7 @@ import { acotarDuracion, textoLimpio } from '../../piezas';
 
 export const ID = 'activacion';
 export const ID_SUBASTA = 'subasta';
-export type IdActivacion = typeof ID | typeof ID_SUBASTA;
+export type IdBarraActivacion = typeof ID | typeof ID_SUBASTA;
 export const MAX_NOMBRE = 24;
 export const CANTIDADES = [2, 3, 4] as const;
 
@@ -44,7 +44,7 @@ export type EquipoAjustes = {
   bailarinas?: string[];
 };
 
-export type AjustesActivacion = {
+export type AjustesBarraActivacion = {
   sonido: boolean;
   /** Equipos (cuadrantes) en juego: 2, 3 o 4. */
   cantidad: number;
@@ -60,9 +60,9 @@ export type AjustesActivacion = {
 } & AjustesConteo & AjustesFinal;
 
 export const TITULO_SUBASTA = 'Subasta de canciones';
-export const esSubasta = (id: IdActivacion): boolean => id === ID_SUBASTA;
+export const esSubasta = (id: IdBarraActivacion): boolean => id === ID_SUBASTA;
 
-export const POR_DEFECTO: AjustesActivacion = {
+export const POR_DEFECTO: AjustesBarraActivacion = {
   sonido: true,
   cantidad: 4,
   ronda: 0,
@@ -77,23 +77,23 @@ export const POR_DEFECTO: AjustesActivacion = {
 };
 
 /** La Subasta de canciones empieza con canciones en vez de equipos de regalos. */
-export const POR_DEFECTO_SUBASTA: AjustesActivacion = {
+export const POR_DEFECTO_SUBASTA: AjustesBarraActivacion = {
   ...POR_DEFECTO,
   barras: POR_DEFECTO.barras.map((b, i) => ({ ...b, nombre: ['Salsa', 'Bachata', 'Reggaetón', 'Merengue'][i] ?? b.nombre })),
 };
 
 /** Los ajustes de fábrica de cada vista. */
-export const POR_DEFECTO_DE: Record<IdActivacion, AjustesActivacion> = { activacion: POR_DEFECTO, subasta: POR_DEFECTO_SUBASTA };
+export const POR_DEFECTO_DE: Record<IdBarraActivacion, AjustesBarraActivacion> = { activacion: POR_DEFECTO, subasta: POR_DEFECTO_SUBASTA };
 
 /** Cuántos equipos están en juego (lo guardado, si es 2, 3 o 4). */
-export const cantidadDe = (a: AjustesActivacion): number =>
+export const cantidadDe = (a: AjustesBarraActivacion): number =>
   ((CANTIDADES as readonly unknown[]).includes(a.cantidad) ? a.cantidad : POR_DEFECTO.cantidad);
 
 /** Los equipos en juego. */
-export const enJuego = (a: AjustesActivacion): EquipoAjustes[] => a.barras.slice(0, cantidadDe(a));
+export const enJuego = (a: AjustesBarraActivacion): EquipoAjustes[] => a.barras.slice(0, cantidadDe(a));
 
 /** La duración de la ronda (segundos), acotada. */
-export const duracionDe = (a: AjustesActivacion): number => acotarDuracion(a.duracion, POR_DEFECTO.duracion);
+export const duracionDe = (a: AjustesBarraActivacion): number => acotarDuracion(a.duracion, POR_DEFECTO.duracion);
 
 /** Precios del Buscador de regalos { giftId: monedas }: para los regalos que TikTok manda sin precio. */
 function preciosDelCatalogo(estado: EstadoPanel): Record<string, number> {
@@ -104,7 +104,7 @@ function preciosDelCatalogo(estado: EstadoPanel): Record<string, number> {
   return precios;
 }
 
-export function configActivacion(estado: EstadoPanel, id: IdActivacion = ID): ConfigActivacion {
+export function configBarraActivacion(estado: EstadoPanel, id: IdBarraActivacion = ID): ConfigBarraActivacion {
   const cfg = ajustesDe(estado, id, POR_DEFECTO_DE[id]);
   const catalogo = estado.regalos;
   if (!esSubasta(id)) return configBarra(estado, cfg);
@@ -129,7 +129,7 @@ export function configActivacion(estado: EstadoPanel, id: IdActivacion = ID): Co
 }
 
 /** La Barra de activación, en modo número: sin regalos activadores (cada equipo lleva sus números). */
-function configBarra(estado: EstadoPanel, cfg: AjustesActivacion): ConfigActivacion {
+function configBarra(estado: EstadoPanel, cfg: AjustesBarraActivacion): ConfigBarraActivacion {
   const eq = enJuego(cfg).map((equipo, i) => {
     const b = completarParticipante(estado, equipo, equipo.bailarinas);
     return {
@@ -150,7 +150,7 @@ function configBarra(estado: EstadoPanel, cfg: AjustesActivacion): ConfigActivac
 }
 
 /** Problemas de la configuración (no impiden enviarla). */
-export function problemas(a: AjustesActivacion, estado?: EstadoPanel): string[] {
+export function problemas(a: AjustesBarraActivacion, estado?: EstadoPanel): string[] {
   const lista: string[] = [];
   const vistos = new Map<string, number>();
   enJuego(a).map((b) => (estado ? completarParticipante(estado, b, b.bailarinas) : b)).forEach((b, i) => {
@@ -164,5 +164,5 @@ export function problemas(a: AjustesActivacion, estado?: EstadoPanel): string[] 
 }
 
 for (const id of [ID, ID_SUBASTA] as const) {
-  registrar(id, { config: (estado) => ({ ...configActivacion(estado, id), ...claveHoraFeliz(estado) }) }); // + Hora feliz (panel/modulos.ts)
+  registrar(id, { config: (estado) => ({ ...configBarraActivacion(estado, id), ...claveHoraFeliz(estado) }) }); // + Hora feliz (panel/modulos.ts)
 }

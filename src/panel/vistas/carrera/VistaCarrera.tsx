@@ -3,7 +3,7 @@
 //
 // Configura el widget carrera.html: de 1 a 6 integrantes (bailarinas registradas), cada una con su
 // meta, y el reloj de la ronda (iniciar, pausar, reiniciar). Desde el 2026-12-14 el público se une
-// a una escribiendo su NÚMERO en el chat (se sortea al iniciar; panel/numeros.ts). Lo que se
+// a una escribiendo su NÚMERO en el chat (el de la semana; panel/numeros.ts). Lo que se
 // guarda aquí llega al widget por Supabase al instante. El reloj se guarda como la hora en que
 // termina: así el panel y OBS marcan lo mismo aunque el cambio tarde un momento en llegar.
 // (Port de la sección 3 de legado/js/panel/vistas/carrera.js.)
@@ -90,7 +90,7 @@ export function VistaCarrera() {
           <button onClick={reloj.reiniciar} title="Detiene el reloj y pone los puntos de todos en 0">Reiniciar</button>
         </div>
         <CampoDuracion etiqueta="Duración (segundos):" valor={cfg.duracion} duracionS={duracionS} alCambiar={(v) => cambiarCfg((a) => { a.duracion = v; })} />
-        <NumerosCompetencia id={ID} ids={enJuego} />
+        <NumerosCompetencia ids={enJuego} />
         <Nota>
           Iniciar, pausar y reiniciar llegan a OBS en uno o dos segundos. Reiniciar pone los puntos de todos en 0.{' '}
           Cómo se juega: el público escribe en el chat el número de su bailarina (se ve encima de su foto mientras la ronda está en curso){' '}
@@ -138,7 +138,7 @@ function FilaIntegrante({ j, vinculada, numero, i, total, cambiarCfg }: {
   j: IntegranteAjustes; i: number; total: number;
   /** Su bailarina: el nombre y el color son los de ella (se editan en Bailarinas). Sin ella, no juega. */
   vinculada?: Bailarina;
-  /** El número de su bailarina en el sorteo. */
+  /** El número de su bailarina de la semana. */
   numero?: number;
   cambiarCfg: (receta: (a: Draft<AjustesCarrera>) => void) => void;
 }) {

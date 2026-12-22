@@ -1,5 +1,5 @@
 // =============================================================================
-// tipos/reloj.ts — Reloj de una ronda (carrera, marcador, batalla, activación, jefe…)
+// tipos/reloj.ts — Reloj de una ronda (carrera, activador, batalla, activación, jefe…)
 //
 // El reloj no cuenta segundos: guarda la HORA en que termina. Así el panel y el widget en OBS
 // muestran lo mismo aunque el cambio tarde un segundo en llegar por Supabase, y el widget puede

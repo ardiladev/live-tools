@@ -1,27 +1,28 @@
 // @vitest-environment jsdom
-// Pruebas del Marcador: con el tiempo terminado los regalos ya no suman (salvo los 3 s de gracia).
+// Pruebas del Activador: con el tiempo terminado los regalos ya no suman (salvo los 3 s de gracia).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EventoRegalo } from '../../tipos/eventos';
 import type { RelojRonda } from '../../tipos/reloj';
-import type { ConfigMarcador } from './config';
-import { crearMotorMarcador } from './motor';
+import type { ConfigActivador } from './config';
+import { donantesVisibles } from './donantes';
+import { crearMotorActivador } from './motor';
 
 const T = 1_793_898_000_000; // una hora cualquiera (ms)
 
 const rosa: EventoRegalo = { tipo: 'regalo', usuario: 'A', giftId: '5655', nombre: 'Rose', cantidad: 1, diamantes: 1, imagen: '' };
 
 function motorCon(t: RelojRonda, sr = 0) {
-  const cfg: ConfigMarcador = { ti: '', j: [{ i: 'm1', n: 'Ana', g: '5655', gn: 'Rose', v: 1 }], t, ro: 1, sr, s: 0 };
-  const motor = crearMotorMarcador();
+  const cfg: ConfigActivador = { ti: '', j: [{ i: 'm1', n: 'Ana', g: '5655', gn: 'Rose', v: 1 }], t, ro: 1, sr, s: 0 };
+  const motor = crearMotorActivador();
   motor.aplicarConfig(cfg);
   return motor;
 }
-const puntos = (motor: ReturnType<typeof crearMotorMarcador>) => motor.obtener().puntos.m1 || 0;
+const puntos = (motor: ReturnType<typeof crearMotorActivador>) => motor.obtener().puntos.m1 || 0;
 
 beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(T); localStorage.clear(); });
 afterEach(() => { vi.useRealTimers(); });
 
-describe('marcador: cuándo suma un regalo', () => {
+describe('activador: cuándo suma un regalo', () => {
   it('con el reloj en marcha suma', () => {
     const motor = motorCon({ e: 'corre', d: 60, fin: T + 30000 });
     motor.alEvento(rosa);
@@ -75,8 +76,8 @@ describe('marcador: cuándo suma un regalo', () => {
 
 describe('activador: el regalo la enciende `ta` segundos', () => {
   function activador(ta: number | undefined, ps?: number) {
-    const cfg: ConfigMarcador = { ti: '', j: [{ i: 'm1', n: 'Ana', g: '5655', gn: 'Rose', v: 1 }], t: { e: 'listo', d: 60 }, ro: 1, s: 0, ta, ps };
-    const motor = crearMotorMarcador();
+    const cfg: ConfigActivador = { ti: '', j: [{ i: 'm1', n: 'Ana', g: '5655', gn: 'Rose', v: 1 }], t: { e: 'listo', d: 60 }, ro: 1, s: 0, ta, ps };
+    const motor = crearMotorActivador();
     motor.aplicarConfig(cfg);
     return motor;
   }
@@ -105,7 +106,7 @@ describe('activador: el regalo la enciende `ta` segundos', () => {
   });
 
   it('con el tiempo terminado no se enciende', () => {
-    const motor = crearMotorMarcador();
+    const motor = crearMotorActivador();
     motor.aplicarConfig({ j: [{ i: 'm1', g: '5655' }], t: { e: 'corre', d: 60, fin: T - 10000 }, ro: 1, ta: 20 });
     motor.alEvento(rosa);
     expect(motor.obtener().activas).toEqual({});
@@ -118,15 +119,15 @@ describe('activador: el regalo la enciende `ta` segundos', () => {
   });
 
   it('si OBS recarga la fuente, la que estaba activa sigue activa (misma ronda)', () => {
-    const cfg: ConfigMarcador = { w: 'prueba-activador', j: [{ i: 'm1', g: '5655' }], t: { e: 'listo', d: 60 }, ro: 7, ta: 20 };
-    const antes = crearMotorMarcador();
+    const cfg: ConfigActivador = { w: 'prueba-activador', j: [{ i: 'm1', g: '5655' }], t: { e: 'listo', d: 60 }, ro: 7, ta: 20 };
+    const antes = crearMotorActivador();
     antes.aplicarConfig(cfg);
     antes.alEvento(rosa);
     vi.setSystemTime(T + 5000);
-    const despues = crearMotorMarcador();
+    const despues = crearMotorActivador();
     despues.aplicarConfig(cfg);
     expect(despues.obtener().activas.m1).toBe(T + 20000);
-    const otraRonda = crearMotorMarcador();
+    const otraRonda = crearMotorActivador();
     otraRonda.aplicarConfig({ ...cfg, ro: 8 });
     expect(otraRonda.obtener().activas).toEqual({});
   });
@@ -135,7 +136,7 @@ describe('activador: el regalo la enciende `ta` segundos', () => {
 describe('activador por monedas (`tm`): el tiempo depende de lo que vale el regalo', () => {
   // 0,5 s por moneda: 10 monedas = 5 s, 20 monedas = 10 s.
   function porMonedas(tm = 0.5) {
-    const motor = crearMotorMarcador();
+    const motor = crearMotorActivador();
     motor.aplicarConfig({ j: [{ i: 'm1', g: '5655', v: 1 }, { i: 'm2', g: '5780', v: 10 }], t: { e: 'listo', d: 60 }, ro: 1, ta: 30, tm });
     return motor;
   }
@@ -185,7 +186,7 @@ describe('activador por monedas (`tm`): el tiempo depende de lo que vale el rega
     motor.alEvento({ ...ramo(3), diamantes: 0 });
     expect(motor.obtener().activas.m2).toBe(T + 15000);
     localStorage.clear();
-    const fijo = crearMotorMarcador();
+    const fijo = crearMotorActivador();
     fijo.aplicarConfig({ j: [{ i: 'm1', g: '5655' }], t: { e: 'listo', d: 60 }, ro: 1, ta: 30 });
     fijo.alEvento({ ...rosa, cantidad: 20 });
     expect(fijo.obtener().activas.m1).toBe(T + 30000);
@@ -196,7 +197,7 @@ describe('cualquier regalo (`cq`): quien activa a una queda con ella', () => {
   const ana = { ...rosa, uid: '111', usuario: 'Ana' };
   const leon: EventoRegalo = { tipo: 'regalo', usuario: 'Ana', uid: '111', giftId: '6369', nombre: 'Lion', cantidad: 1, diamantes: 0, imagen: 'leon.png' };
   function motorCq(cq?: number) {
-    const motor = crearMotorMarcador();
+    const motor = crearMotorActivador();
     motor.aplicarConfig({ w: 'cq', j: [{ i: 'm1', g: '5655', v: 1 }, { i: 'm2', g: '5780', v: 10 }], t: { e: 'listo', d: 60 }, ro: 1, ta: 30, tm: 0.5, cq, pr: { 6369: 100 } });
     return motor;
   }
@@ -245,9 +246,9 @@ describe('activador una a la vez (`ut`): las demás esperan turno', () => {
     { i: 'a', n: 'Tenshi', g: '1', gn: 'Uno', v: 10 },
     { i: 'b', n: 'Bea', g: '2', gn: 'Dos', v: 10 },
     { i: 'c', n: 'Cami', g: '3', gn: 'Tres', v: 10 },
-  ] } satisfies ConfigMarcador;
+  ] } satisfies ConfigActivador;
   const regalo = (g: string, diamantes = 10, usuario = 'X'): EventoRegalo => ({ tipo: 'regalo', usuario, giftId: g, nombre: '', cantidad: 1, diamantes, imagen: '' });
-  const nuevo = (cfg: ConfigMarcador = dos) => { const m = crearMotorMarcador(); m.aplicarConfig(cfg); return m; };
+  const nuevo = (cfg: ConfigActivador = dos) => { const m = crearMotorActivador(); m.aplicarConfig(cfg); return m; };
 
   it('si Tenshi está encendida, Bea suma puntos pero espera en fila con su tiempo', () => {
     const m = nuevo();
@@ -308,5 +309,70 @@ describe('activador una a la vez (`ut`): las demás esperan turno', () => {
     expect(e.opacidadInactiva).toBe(0.8);
     expect(e.inactivasGris).toBe(false);
     expect(nuevo({ ...dos, oi: 5 }).obtener().opacidadInactiva).toBe(1);
+  });
+});
+
+describe('donantes: cada uno se ve el tiempo que aportó', () => {
+  const j = [{ i: 'a', g: '1', v: 1 }, { i: 'b', g: '2', v: 1 }];
+  const nuevo = (extra: Partial<ConfigActivador> = {}) => {
+    const m = crearMotorActivador();
+    m.aplicarConfig({ w: 'don', j, t: { e: 'listo', d: 60 }, ro: 1, s: 0, ta: 30, tm: 0.5, ...extra });
+    return m;
+  };
+  const dona = (uid: string, g: string, diamantes: number): EventoRegalo =>
+    ({ tipo: 'regalo', uid, usuario: uid, foto: `https://x.com/${uid}.jpg`, giftId: g, nombre: '', cantidad: 1, diamantes, imagen: '' });
+  const ven = (m: ReturnType<typeof nuevo>, id = 'a') => donantesVisibles(m.obtener().donantes[id], Date.now()).map((d) => d.clave);
+
+  it('10 monedas = 5 s a la vista; otro regalo suyo se suma', () => {
+    const m = nuevo();
+    m.alEvento(dona('leo', '1', 20)); // 10 s
+    m.alEvento(dona('eva', '1', 10)); // 5 s
+    expect(ven(m)).toEqual(['leo', 'eva']);
+    expect(m.obtener().donantes.a?.[0]?.foto).toBe('https://x.com/leo.jpg');
+    vi.setSystemTime(T + 5000);
+    expect(ven(m)).toEqual(['leo']);
+    m.alEvento(dona('leo', '1', 10)); // le quedaban 5 s + 5 s
+    vi.setSystemTime(T + 14999);
+    expect(ven(m)).toEqual(['leo']);
+    vi.setSystemTime(T + 15000);
+    expect(ven(m)).toEqual([]);
+  });
+
+  it('como mínimo se ve 3 s, aunque ella ya se haya apagado, sin inflar los combos en partes', () => {
+    const m = nuevo();
+    m.alEvento(dona('leo', '1', 1)); // 0,5 s
+    expect(m.obtener().activas.a).toBe(T + 500);
+    vi.setSystemTime(T + 2999);
+    expect(ven(m)).toEqual(['leo']);
+    vi.setSystemTime(T + 3000);
+    expect(ven(m)).toEqual([]);
+    m.alEvento(dona('eva', '1', 1));
+    m.alEvento(dona('eva', '1', 1));
+    expect(m.obtener().donantes.a?.[0]?.fin).toBe(T + 6000);
+  });
+
+  it('con tiempo fijo, cada regalo suyo vuelve a empezar', () => {
+    const m = nuevo({ tm: undefined });
+    m.alEvento(dona('leo', '1', 1));
+    vi.setSystemTime(T + 20000);
+    m.alEvento(dona('leo', '1', 1));
+    expect(m.obtener().donantes.a?.[0]?.fin).toBe(T + 50000);
+  });
+
+  it('una a la vez: el tiempo del donante espera con su bailarina y corre al encenderse', () => {
+    const m = nuevo({ ut: 1 });
+    m.alEvento(dona('leo', '1', 10)); // a: 5 s
+    m.alEvento(dona('eva', '2', 20)); // b: 10 s, en fila
+    expect(ven(m, 'b')).toEqual([]);
+    vi.setSystemTime(T + 5100);
+    m.alTic();
+    expect(ven(m, 'b')).toEqual(['eva']);
+    expect(m.obtener().donantes.b?.[0]?.fin).toBe(T + 15000);
+  });
+
+  it('se recuerdan si OBS recarga, y la ronda nueva los borra', () => {
+    nuevo().alEvento(dona('leo', '1', 20));
+    expect(ven(nuevo())).toEqual(['leo']);
+    expect(ven(nuevo({ ro: 2 }))).toEqual([]);
   });
 });

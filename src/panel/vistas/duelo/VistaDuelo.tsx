@@ -6,8 +6,8 @@
 // (celda, invierno, telaraña, tormenta o uno al azar en cada ronda); al terminar, quien perdió se
 // queda así con su cartel. Iniciar/Pausar/Terminar ahora/
 // Reiniciar cambian el reloj (`t`) o la ronda (`ro`) y se suben a Supabase al instante.
-// Desde el 2026-12-14 el público se une escribiendo en el chat el NÚMERO de la bailarina (se sortea
-// al iniciar; panel/numeros.ts): el regalo activador ya no une a nadie.
+// Desde el 2026-12-14 el público se une escribiendo en el chat el NÚMERO de la bailarina (el de
+// la semana; panel/numeros.ts): el regalo activador ya no une a nadie.
 // Secciones: 1. Pruebas · 2. Vista · 3. Tarjeta de una bailarina
 // =============================================================================
 
@@ -54,7 +54,7 @@ const DESCRIPCION_EFECTO: Record<EleccionEfecto, string> = {
 };
 
 const TEXTOS: TextosReloj = {
-  listo: ['Listo: al iniciar se sortean los números y el público se une', 'Iniciar'],
+  listo: ['Listo: al iniciar salen los números y el público se une', 'Iniciar'],
   corre: ['En juego: los regalos suman', 'Iniciar'],
   pausa: ['En pausa: los regalos no suman', 'Reanudar'],
   fin: ['Terminó el duelo: quien perdió queda atrapada hasta la próxima ronda', 'Nueva ronda'],
@@ -148,7 +148,7 @@ export function VistaDuelo() {
           <button onClick={reiniciar} title="Detiene el reloj, pone a las dos en 0, las libera y saca a todos de sus equipos">Reiniciar duelo</button>
         </div>
         <CampoDuracion etiqueta="Duración de cada ronda (segundos):" valor={cfg.duracion} duracionS={duracionS} alCambiar={(v) => cambiarCfg((a) => { a.duracion = v; })} />
-        <NumerosCompetencia id={ID} ids={equipos.flatMap((e) => e.miembros.map((b) => b.id))} />
+        <NumerosCompetencia ids={equipos.flatMap((e) => e.miembros.map((b) => b.id))} />
         <Aviso aviso={avisoReinicio} />
         <div className="aviso error" role="status">{avisos.join(' ')}</div>
         <Nota>

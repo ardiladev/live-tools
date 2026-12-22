@@ -18,12 +18,12 @@
 //
 // Modo número (`nm`, 2026-12-14; elegido por el usuario: «solo con competencia en curso»):
 //   - El activador de una bailarina ya no une a nadie. Quien escribe en el chat el número de una
-//     (el del sorteo, ver src/nucleo/numeros.ts) MIENTRAS hay una competencia en curso (`cp`: en
+//     (el de la semana, ver src/nucleo/numeros.ts) MIENTRAS hay una competencia en curso (`cp`: en
 //     marcha o en pausa) queda con ella: el primer regalo después se anota como «activador» y los
 //     demás como «apoyo». Si escribe otro número, se cambia.
 //   - Cuando ya no hay ninguna competencia en curso (pasados los 3 s de gracia del final), nadie
 //     sigue con nadie: en la próxima competencia hay que volver a escribir el número. Lo mismo con
-//     un sorteo nuevo (`so`).
+//     cada ronda nueva (`so`).
 //   - Los equipos de la Subasta de canciones (`eq`) siguen como antes, con su regalo.
 // Precio: el que manda TikTok; si no, las «monedas del activador» de esa bailarina (o del
 // equipo) si ese regalo es su activador; si no, el del Buscador de regalos (`pr`); si no, 1.
@@ -124,7 +124,7 @@ interface Guardado {
   tot: Record<string, number>;
   /** Modo número: quién escribió el número de quién [persona, id de la bailarina, 1 = aún sin regalo]. */
   an?: [string, string, number][];
-  /** Modo número: el sorteo con que se escribieron esos números. */
+  /** Modo número: la ronda en que se escribieron esos números. */
   so?: number;
 }
 
@@ -176,7 +176,7 @@ export function crearMotorRegistro({
       guardado.ro = ro;
       guardar();
     }
-    // Números nuevos: lo que cada quien escribió era de otro sorteo.
+    // Ronda nueva: lo que cada quien escribió era de otra.
     if (sorteo !== (guardado.so ?? 0)) {
       porNumero = new Map();
       guardado.so = sorteo;

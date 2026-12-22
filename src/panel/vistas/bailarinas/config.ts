@@ -6,8 +6,8 @@
 // juegos (con su reloj, para que el regalo del equipo deje de unir gente cuando el juego
 // termina), los precios del Buscador de regalos y las órdenes «pausa» (`ac`) y «LIVE nuevo»
 // (`ro`). Las fotos NO van aquí (ver src/nucleo/fotos.ts). Claves en src/widgets/registro/config.ts.
-// Desde el 2026-12-14 va en MODO NÚMERO (panel/numeros.ts): cada bailarina lleva su número del
-// sorteo (`nu`), y van los relojes de las competencias (`cp`) y la hora del sorteo (`so`). Los
+// Desde el 2026-12-14 va en MODO NÚMERO (panel/numeros.ts): cada bailarina lleva su número de
+// la semana (`nu`), y van los relojes de las competencias (`cp`) y la hora de la última ronda (`so`). Los
 // equipos (`eq`) quedan solo para la Subasta de canciones, que sigue con su regalo.
 // =============================================================================
 
@@ -18,7 +18,7 @@ import { ajustesDe } from '../../estado/almacen';
 import { registrar } from '../../estado/sincronizar';
 import { COMPETENCIAS_CON_NUMERO, horaSorteo, numerosVigentes, relojDe } from '../../numeros';
 import { textoLimpio } from '../../piezas';
-import * as activacion from '../activacion/config';
+import * as barraActivacion from '../barraActivacion/config';
 
 export const ID = ID_REGISTRO;
 
@@ -37,10 +37,10 @@ export function preciosDelCatalogo(estado: EstadoPanel): Record<string, number> 
  */
 export function equiposDeVarias(estado: EstadoPanel): EquipoConfigRegistro[] {
   const lista: EquipoConfigRegistro[] = [];
-  if (!estado.widgets[activacion.ID_SUBASTA]) return lista; // la subasta, solo si se usa
-  const sub = ajustesDe(estado, activacion.ID_SUBASTA, activacion.POR_DEFECTO_SUBASTA);
-  const t = { ...sub.reloj, d: activacion.duracionDe(sub) };
-  for (const e of activacion.enJuego(sub)) {
+  if (!estado.widgets[barraActivacion.ID_SUBASTA]) return lista; // la subasta, solo si se usa
+  const sub = ajustesDe(estado, barraActivacion.ID_SUBASTA, barraActivacion.POR_DEFECTO_SUBASTA);
+  const t = { ...sub.reloj, d: barraActivacion.duracionDe(sub) };
+  for (const e of barraActivacion.enJuego(sub)) {
     const miembros = bailarinasDe(estado, e.bailarinas);
     const g = textoLimpio(e.giftId);
     if (miembros.length && g) lista.push({ g, v: Math.max(0, Number(e.valor) || 0), b: miembros.map((b) => b.id), t, sr: 1 });

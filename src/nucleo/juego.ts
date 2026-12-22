@@ -1,5 +1,5 @@
 // =============================================================================
-// nucleo/juego.ts — Piezas que comparten los widgets de juegos (carrera, marcador, batalla, jefe,
+// nucleo/juego.ts — Piezas que comparten los widgets de juegos (carrera, activador, batalla, jefe,
 // bóveda, subathon, trono, repertorio; ruleta, tragamonedas y cola de retos usan la sección 6)
 //
 //   - el modo prueba de la vista previa del panel (?prueba=1),

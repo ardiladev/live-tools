@@ -17,7 +17,7 @@
 // =============================================================================
 
 import type { NombreIcono } from './componentes/ui';
-import { activacion, subasta } from './vistas/activacion';
+import { barraActivacion, subasta } from './vistas/barraActivacion';
 import { actividad } from './vistas/actividad';
 import { alertas } from './vistas/alertas';
 import { bailarinas } from './vistas/bailarinas';
@@ -32,7 +32,7 @@ import { show } from './vistas/show';
 import { encuesta, sorteo, trivia } from './vistas/encuesta';
 import { escena } from './vistas/escena';
 import { jefe, mascota } from './vistas/jefe';
-import { marcador } from './vistas/marcador';
+import { activador } from './vistas/activador';
 import { metaCompartidos, metaLikes, metaMonedas, metaSeguidores } from './vistas/metas';
 import { creditos, pantalla, pausa } from './vistas/pantalla';
 import { regalos } from './vistas/regalos';
@@ -70,7 +70,7 @@ export const CATEGORIAS: Categoria[] = [
     icono: 'juegos',
     grupos: [
       { id: 'sorteos', titulo: 'Sorteos', vistas: [ruletaNormal, ruletaPremium, tragamonedas, dado] },
-      { id: 'competencias', titulo: 'Competencias', vistas: [carrera, marcador, batalla, activacion, subasta, duelo, show, torneo] },
+      { id: 'competencias', titulo: 'Competencias', vistas: [carrera, activador, batalla, barraActivacion, subasta, duelo, show, torneo] },
       // Desde el 2026-11-29 cada modo de juego es su propia vista (antes, «Modo de juego» en Personalizar).
       { id: 'retos', titulo: 'Retos del público', vistas: [cola, jefe, mascota, boveda, mapa, bingo, subathon, extensible, bomba, repertorio] },
       // Lo que se suma a todos los juegos a la vez (2026-11-24).

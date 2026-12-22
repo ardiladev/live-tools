@@ -97,11 +97,11 @@ las URLs de OBS y lo guardado siguen igual.
 |  |  | Tragamonedas | Como la ruleta, pero con **tres rodillos** (por ejemplo Quién · Qué · Cómo): con el regalo configurado giran y frenan uno tras otro. Textos de cada rodillo, tope por combo, ocultar en reposo y **Probar en OBS**. |
 |  |  | Dado del reto | (`tragamonedas.html`, su propia URL) Un **dado 3D** que rueda con el regalo y elige una de hasta seis opciones (estilo, canción o dificultad del siguiente baile). Título, seis caras (una vacía no sale), regalo, tope por combo, Cola de retos y **Probar en OBS**. Ver [4.14](#414-variantes-bomba-mascota-dado-subasta-y-mapa). |
 |  | Competencias | Carrera de regalos | Franja horizontal con 1 a 6 integrantes (bailarinas registradas), cada una con su meta. **Desde el 2026-12-14 se juega con números** ([4.17](#417-competencias-con-números)): el público escribe en el chat el número de su bailarina y desde ahí cada regalo suyo suma monedas (precio × cantidad) a su barra. Reloj por rondas en el centro que se **inicia, pausa y reinicia desde el panel** y llega a OBS al instante. Al terminar, muestra quién ganó. |
-|  |  | Activador (antes «Marcador») | De 1 a 6 integrantes (bailarinas registradas). **Con números** ([4.17](#417-competencias-con-números)): quien escribe el número de una en el chat queda con ella, y cada regalo suyo la **enciende** durante los segundos que elijas («Segundos que queda activa con su regalo», 30 por defecto) con una cuenta y una barra que se vacía, y luego **se apaga sola**; otro regalo suyo mientras sigue encendida vuelve a empezar la cuenta. Cada regalo suma además a su **puntaje** (sin barras ni metas), que se puede **mostrar u ocultar** («Mostrar el puntaje de cada bailarina»; oculto sigue sumando). Arriba, aparte, el reloj en una píldora pequeña (**Iniciar / Pausar / Reiniciar** en vivo). Color propio opcional por integrante. Por defecto los regalos suman también antes de iniciar el reloj y en pausa; **cuando se acaba el tiempo ya no suman** (solo los combos que cierran en los 3 s de gracia), hasta reiniciar. **Cómo se encienden**: *todas a la vez* (como siempre) o *una a la vez*: con una encendida, los regalos de las demás suman puntos pero su tiempo queda en espera y entran a una **fila** («En espera · 1.ª»); la encendida puede seguir sumando tiempo y, al apagarse, sale sola la siguiente con todo su tiempo. **Opacidad de las inactivas** (10–100 %, 70 % por defecto) y si van en blanco y negro. |
+|  |  | Activador (antes «Marcador») | De 1 a 6 integrantes (bailarinas registradas). Cada una es una **burbuja grande con su foto de perfil** (sin foto, su inicial), con el puntaje sobre el borde y el nombre debajo. Quienes donan aparecen debajo de ella en burbujas pequeñas (**solo su foto**, sin nombre) **el mismo tiempo que aportaron** (mínimo 3 s). **Con números** ([4.17](#417-competencias-con-números)): quien escribe el número de una en el chat queda con ella, y cada regalo suyo la **enciende** durante los segundos que elijas («Segundos que queda activa con su regalo», 30 por defecto) con una cuenta y un anillo que se vacía, y luego **se apaga sola**; otro regalo suyo mientras sigue encendida vuelve a empezar la cuenta. Cada regalo suma además a su **puntaje** (sin barras ni metas), que se puede **mostrar u ocultar** («Mostrar el puntaje de cada bailarina»; oculto sigue sumando). Arriba, aparte, el reloj en una píldora pequeña (**Iniciar / Pausar / Reiniciar** en vivo). Color propio opcional por integrante. Por defecto los regalos suman también antes de iniciar el reloj y en pausa; **cuando se acaba el tiempo ya no suman** (solo los combos que cierran en los 3 s de gracia), hasta reiniciar. **Cómo se encienden**: *todas a la vez* (como siempre) o *una a la vez*: con una encendida, los regalos de las demás suman puntos pero su tiempo queda en espera y entran a una **fila** («En espera · 1.ª»); la encendida puede seguir sumando tiempo y, al apagarse, sale sola la siguiente con todo su tiempo. **Opacidad de las inactivas** (10–100 %, 70 % por defecto) y si van en blanco y negro. |
 |  |  | Batalla de regalos | Tira y afloja entre dos equipos de bailarinas. **Con números** ([4.17](#417-competencias-con-números)): el público se une a un equipo escribiendo el número de una de sus bailarinas y desde ahí sus regalos le suman; siempre con cronómetro. La barra central empieza en 50 % y se corre hacia el equipo que lleva más monedas. Botón **Reiniciar batalla** que pone los puntos en 0 en OBS al instante. **Con cronómetro** (opción en *Personalizar*, encendida por defecto): los regalos solo suman con el reloj en marcha (Iniciar / Pausar / Nueva ronda, duración en segundos) y, al llegar a 0, el equipo con más monedas gana la ronda; arriba se ven las victorias de cada equipo y la racha («🔥 2 seguidas») cuando uno gana 2 o más rondas seguidas. Botón **Reiniciar victorias**. |
 |  |  | Barra de activación | Una sola barra repartida en 2, 3 o 4 cuadrantes (selector *Equipos*), uno por equipo de bailarinas. **Con números** ([4.17](#417-competencias-con-números)): quien escribe en el chat el número de una bailarina del equipo **se une** a él y desde ahí **cualquier** regalo suyo le suma; si escribe el de otro, se cambia (lo sumado se queda donde estaba). Los regalos de quien no se ha unido no suman. Cada cuadrante ocupa de la barra el **porcentaje de monedas** de su equipo (al empezar, todos miden lo mismo). Reloj de la ronda (Iniciar / Pausar / Nueva ronda / **Reiniciar ronda**): unirse se puede solo con la ronda en curso, y las monedas solo suman con el reloj en marcha; al llegar a 0 gana el equipo con más monedas. Debajo de la barra, cada equipo muestra sus monedas, cuántas personas tiene (👥) y quién aportó más (⭐). |
 |  |  | Subasta de canciones | La Barra de activación vista como **tablero de subasta** (`activacion.html`, su propia URL): cada equipo es una canción, el público puja con regalos (o escribiendo su nombre), se ordenan por lo que llevan y al cerrar «¡Se baila!» la que más juntó. Título del tablero, reloj y equipos como en la barra. Ver [4.14](#414-variantes-bomba-mascota-dado-subasta-y-mapa). |
-|  |  | Duelo VS | Para dos bailarinas en **pantalla completa**: cada una en su mitad, con una **línea divisoria** de oro en el centro y el «VS» sobre ella. Arriba, el reloj, una **barra de activación de 2 cuadrantes** (las mismas reglas de la Barra de activación: quien escribe el número de una se une a su equipo y desde ahí todos sus regalos le suman) y la ficha de cada una. **Durante todo el duelo, la mitad de quien va perdiendo se ve atrapada** con el efecto elegido (si la pasa, se libera y el efecto cae sobre la otra); al acabarse el tiempo (o con **Terminar ahora**) se cuentan los últimos regalos 3 s y quien perdió se queda así con su cartel. Efectos: **Celda** (bajan barrotes, travesaños y un candado), **Invierno** (escarcha, carámbanos, nieve y un bloque de hielo), **Telaraña** (telarañas y una araña que baja) o **Tormenta** (nube negra, lluvia, rayos y charco); o **Al azar** (uno distinto cada ronda; el panel dice cuál tocará). La mitad de quien ganó se ilumina con destellos. Carteles editables («¡Atrapada!», «¡Ganadora!»; salen al final), opción de que el efecto caiga solo al final y sonido para cada efecto. Queda así hasta **Nueva ronda** o **Reiniciar duelo**; si empatan, nadie queda atrapada. |
+|  |  | Duelo VS | Para dos bailarinas en **pantalla completa**: cada una en su mitad, con una **línea divisoria** de oro en el centro. Arriba, el reloj, una **barra de activación de 2 cuadrantes** con el puntaje de cada una adentro (quien va ganando **empuja** la barra de la otra, y cada una conserva siempre un pedazo de su color aunque no tenga puntos) y la burbuja de su foto a un lado, con su nombre encima y su número debajo (las mismas reglas de la Barra de activación: quien escribe el número de una se une a su equipo y desde ahí todos sus regalos le suman) y, debajo, **quienes apoyan a cada una como burbujas en fila** (su foto de TikTok; si no caben, pasan de derecha a izquierda; hasta 60 por lado). **Durante todo el duelo, la mitad de quien va perdiendo se ve atrapada** con el efecto elegido (si la pasa, se libera y el efecto cae sobre la otra); al acabarse el tiempo (o con **Terminar ahora**) se cuentan los últimos regalos 3 s y quien perdió se queda así con su cartel. Efectos: **Celda** (bajan barrotes, travesaños y un candado), **Invierno** (escarcha, carámbanos, nieve y un bloque de hielo), **Telaraña** (telarañas y una araña que baja) o **Tormenta** (nube negra, lluvia, rayos y charco); o **Al azar** (uno distinto cada ronda; el panel dice cuál tocará). La mitad de quien ganó se ilumina con destellos. Carteles editables («¡Atrapada!», «¡Ganadora!»; salen al final), opción de que el efecto caiga solo al final y sonido para cada efecto. Queda así hasta **Nueva ronda** o **Reiniciar duelo**; si empatan, nadie queda atrapada. |
 |  |  | Show por rondas | Un **show completo de varias rondas** entre 2 y 8 bailarinas (palomitas; sin marcar, todas las activas), a **pantalla completa** (`show.html`, 1080 × 1920). El público se une escribiendo el **número** de su bailarina; cada ronda (pausa → prepárate → ronda → validación → MVP) reparte la barra según los **puntos** (1 moneda = 1 punto; los taps, 1 punto cada 10), con **burbujas** de quienes apoyan, el **MVP** de cada bailarina, multiplicador **×3** al final de la FINAL y **asientos** (×3 si se llenan), **comodines** por regalo (turbo, escudo, congelar), **pronóstico** del público en las pausas («P3»), **ronda relámpago de taps** y formato **eliminación** con remontada y repechaje. Al final, **podio** con la campeona y los **wins de la semana**. El motor corre en el widget; el panel lo maneja con **Iniciar / Pausar / Saltar fase / Terminar ronda / Abrir asientos / Eliminar…** y **ve en vivo** lo que pasa en OBS (Realtime). URLs extra: **pantalla de retorno** para la TV del estudio y **tabla de la serie**. Anota en la Liga de la semana con wins configurables (ronda +1, FINAL +2, campeona +3…). Port del proyecto de pruebas aurea-tools. Ver [4.20](#420-show-por-rondas). |
 |  |  | Torneo por llaves | De 2 a 8 bailarinas (con palomitas) en un cuadro de eliminación: **Armar el cuadro** (en el orden marcado o al azar; si no son 2, 4 u 8, las primeras pasan directo). **Jugar este duelo** pone a las dos en el Duelo VS con una ronda nueva y desde la misma vista se maneja su reloj; al terminar, la ganadora **pasa sola** al cruce siguiente (el widget del duelo anota el resultado en Supabase y la vista lo lee) o se elige a mano. Su widget (`torneo.html`, 1920 × 1080) muestra el cuadro, el cruce en juego y la campeona con corona. |
 |  | Retos del público | Cola de retos | Fila de retos pendientes para hacerlos con calma cuando llegan muchos regalos seguidos. En OBS se ve el reto de **Ahora** y los siguientes («+N más en espera»). Los retos llegan de la **ruleta** y el **tragamonedas** (casilla *Mandar a la Cola de retos* en su *Personalizar*; en la ruleta se elige qué premios van), de los **retos por regalo** (regalo → reto fijo; un combo es un solo reto «×5») y **a mano**. El panel muestra la cola real: **Hecho**, **Deshacer**, **Vaciar la cola** (pide un segundo clic). Necesita Supabase. |
@@ -113,7 +113,7 @@ las URLs de OBS y lo guardado siguen igual.
 |  |  | Subathon | Reloj hacia atrás al que el público le suma tiempo: segundos por cada 100 likes y por cada moneda de regalo, con un **tope**. Tiempo inicial y tope en minutos. **Iniciar / Pausar / +5 min / Reiniciar** llegan a OBS al instante. Pulso dorado al sumarse tiempo y color de alerta con menos de 1 minuto. |
 |  |  | Bomba de tiempo | (`subathon.html`, su propia URL) Una bomba con la mecha encendida: los regalos le **quitan** tiempo, los likes la enfrían y en 0 explota con un reto (que puede ir a la Cola de retos). Mecha en segundos, cuánto quita cada moneda y enfrían los likes, lista de retos. Ver [4.14](#414-variantes-bomba-mascota-dado-subasta-y-mapa). |
 |  |  | Repertorio | Playlist o menú de bailes: lista de canciones, cada una con meta de monedas. Los regalos llenan la **activa**; al llegar a su meta queda «Desbloqueada · Sonando». **Activar**, **Hecha y siguiente**, **Deshacer**, ordenar y **Reiniciar repertorio** en vivo. |
-| Bailarinas | Equipo | Registro de bailarinas | Cada bailarina con **nombre, color**, **foto** (se sube y se encuadra: arrastrar, acercar, girar y brillo) y si está **activa**. Las activas aparecen con una **palomita** en la Barra de activación, el Duelo VS, la Batalla, la Carrera y el Activador. **Números de las competencias**: los del último sorteo y **Sortear ahora** ([4.17](#417-competencias-con-números)). Aquí va también la URL del widget **invisible** «Registro de bailarinas» (`registro.html`), que anota en Supabase los regalos de cada una: quien escribe su **número** en el chat con una competencia en curso **queda con ella** y todos sus regalos siguientes se le anotan, hasta que escriba otro o termine la competencia. Desde el 2026-12-14 las bailarinas **ya no tienen regalo activador** (con los números quedó obsoleto); la Subasta usa el regalo de cada canción. **Anotar / pausa** y **Empezar un LIVE nuevo**. Ver [4.10](#410-bailarinas-registro-palomitas-y-registro-de-regalos). |
+| Bailarinas | Equipo | Registro de bailarinas | Cada bailarina con **nombre, color**, **foto** (se sube y se encuadra: arrastrar, acercar, girar y brillo) y si está **activa**. Las activas aparecen con una **palomita** en la Barra de activación, el Duelo VS, la Batalla, la Carrera y el Activador. **Números de las competencias**: los de la semana, según el puesto de cada una en la Liga de la semana pasada ([4.17](#417-competencias-con-números)). Aquí va también la URL del widget **invisible** «Registro de bailarinas» (`registro.html`), que anota en Supabase los regalos de cada una: quien escribe su **número** en el chat con una competencia en curso **queda con ella** y todos sus regalos siguientes se le anotan, hasta que escriba otro o termine la competencia. Desde el 2026-12-14 las bailarinas **ya no tienen regalo activador** (con los números quedó obsoleto); la Subasta usa el regalo de cada canción. **Anotar / pausa** y **Empezar un LIVE nuevo**. Ver [4.10](#410-bailarinas-registro-palomitas-y-registro-de-regalos). |
 |  |  | Historial de regalos | Los LIVE anotados (uno por fila, con su total). Se marcan uno o varios con una palomita y se ve el **total de cada bailarina** (monedas, regalos, personas, activaciones), **quién la apoyó** y el **detalle** de cada regalo. **Exportar a Excel** (.xlsx con 4 hojas: Resumen, Por LIVE, Apoyos, Detalle) y **Borrar** un LIVE (por ejemplo, el de las pruebas). Solo desde el navegador del panel (pide su secreto). |
 |  |  | Resumen del LIVE | El tablero de un LIVE comparado con el anterior: **monedas, monedas por hora, personas, personas nuevas** (las que no regalaron en el LIVE anterior), **regalos y duración**, cada una con su ▲/▼; **gráfico de monedas** cada 15 min, 30 min o 1 hora (con tooltip y «Ver como tabla»), **momentos pico** (los 5 minutos con más monedas, con quién más regaló y el regalo más grande), **mejores regalos**, **mejores apoyos** y **cada bailarina** frente al LIVE anterior. Ver [4.13](#413-bailarinas-en-pantalla-créditos-y-resumen-del-live). |
 |  |  | Liga de la semana | Las competencias ya no son enfrentamientos sueltos: **cada ronda que termina** (con el reloj o «Terminar ahora») en la Carrera, el Activador, la Batalla, la Barra de activación o el Duelo VS le da **1 victoria** a la bailarina que más monedas juntó (empate arriba o sin regalos: nadie) y las victorias se suman **toda la semana**; desempate, las monedas. La vista muestra la tabla, las rondas de la semana (con **Anular** para una prueba o un error), **Nueva semana** (pide un segundo clic: guarda la tabla en el historial, corona a la campeona y empieza de cero), **Mostrar la campeona otra vez**, las semanas anteriores y **Exportar a Excel**. Su widget (`liga.html`, vertical) muestra la tabla con fotos, la corona de la primera y, al cerrar la semana, el **cartel de la campeona**. En las competencias, la líder lleva una coronita en su foto. Ver [4.18](#418-liga-de-la-semana). Necesita `supabase/liga.sql`. |
@@ -294,7 +294,7 @@ del original); el componente solo pinta lo que el motor publica:
   reloj en una sección aparte arriba. A diferencia de la carrera, `sr` viene apagado: los regalos suman también antes de
   iniciar el reloj y en pausa. Pero **con el tiempo terminado no suma nada**, con o sin `sr` y también en la vista
   previa (solo los combos que cierran en los 3 s de gracia, como en la carrera), hasta reiniciar la ronda; es la única
-  diferencia de reglas con la versión vieja (prueba en `src/widgets/marcador/motor.test.ts`). Al terminar el tiempo,
+  diferencia de reglas con la versión vieja (prueba en `src/widgets/activador/motor.test.ts`). Al terminar el tiempo,
   quien va primero queda destacado y los demás atenuados. Medidas con
   `--u: min(1vw, 4.5vh)`, así cabe en cualquier tamaño de fuente. Con `ta` (el panel siempre lo manda), cada regalo
   que cuenta deja a su integrante **activa** hasta `ahora + ta` (otro regalo vuelve a empezar la cuenta); las tarjetas
@@ -336,7 +336,7 @@ del original); el componente solo pinta lo que el motor publica:
   activador» (solo para el activador), si no el del Buscador de regalos (`pr`), si no 1. Las monedas cuentan con el
   reloj en marcha y 3 s de gracia; pasada la gracia nadie se une ni suma hasta la ronda siguiente. Ancho de cada
   cuadrante = monedas del equipo / total (mínimo 3 % si tiene monedas; sin monedas en total, todos iguales).
-- **Duelo VS:** usa el MISMO motor de la Barra de activación (`crearMotorActivacion('live-tools:duelo:')`), con su
+- **Duelo VS:** usa el MISMO motor de la Barra de activación (`crearMotorBarraActivacion('live-tools:duelo:')`), con su
   propia clave de guardado y solo 2 equipos. Lo propio está en `faseDuelo` (src/widgets/duelo/motor.ts): `juego` (con
   `am`, en marcha o en pausa, `perdedor` = quien va perdiendo y su mitad ya lleva el efecto; empatadas, nadie) →
   `conteo` (los 3 s de gracia; sigue atrapada quien va perdiendo) → `atrapada` (final: quien perdió se queda con el
@@ -590,7 +590,7 @@ armar la configuración, `completarParticipante` pone sus datos:
   todos los juegos). En la Subasta, la canción conserva **su propio regalo**.
 - **Con varias** (batalla por equipos, por ejemplo), el equipo toma como nombre los de todas («Ana y Bea») y el color de
   la primera, y conserva su propio regalo (solo cuenta en la Subasta).
-- **Carrera y marcador**: una columna «En la carrera» / «En el activador». Marcar a una bailarina ocupa el primer
+- **Carrera y activador**: una columna «En la carrera» / «En el activador». Marcar a una bailarina ocupa el primer
   integrante que siga con su nombre de fábrica («Integrante 3») o agrega uno (hasta 6); la meta se sigue poniendo en la
   fila. Desde el 2026-12-14 la fila muestra su **número** ([4.17](#417-competencias-con-números)) y un integrante sin
   bailarina no juega.
@@ -767,14 +767,15 @@ de otra pestaña: dos vistas nunca comparten un identificador.
 ### 4.17 Competencias con números
 
 Pedido del usuario (2026-12-14): en las competencias, la **única** forma de unirse a una bailarina es escribir en el chat
-**su número**, que se sortea al iniciar y se ve **encima de su foto** en todas las competencias. Reglas que eligió:
+**su número**, que se ve **encima de su foto** en todas las competencias. Reglas que eligió:
 
-- **Un sorteo global, al iniciar.** Al pulsar *Iniciar* en cualquier competencia (Carrera, Activador, Batalla, Barra de
-  activación o Duelo VS), se reparten al azar los números **1…N** entre las N bailarinas activas (Fisher-Yates), y todas
-  las competencias usan esos mismos números. *Reanudar* una pausa no sortea. **Si otra competencia está en curso** (en
-  marcha o en pausa), no se sortea: se siguen usando los números vigentes. *Bailarinas → Registro* muestra los números y
-  tiene **Sortear ahora** (desactivado mientras haya una competencia en curso). Antes del primer sorteo, los números
-  provisionales siguen el orden del registro, para verlos en la vista previa.
+- **Un número por semana, según la Liga** (pedido del usuario, 2026-12-22; antes se sorteaban al iniciar cada
+  competencia). El número de cada bailarina es su **puesto en la última semana cerrada** de la
+  [Liga](#418-liga-de-la-semana): la primera lleva el 1, la segunda el 2… Son los mismos en todas las competencias y toda
+  la semana, y cambian con **Nueva semana**. Las que no estuvieron en esa tabla siguen después, en el orden del registro;
+  quien se activa a mitad de semana recibe el siguiente libre y nadie más cambia. Una semana cerrada sin rondas se salta
+  (valen los puestos de la anterior) y, sin ninguna semana cerrada, se usa el orden del registro. Si al pulsar «Nueva
+  semana» hay una competencia o un show **en curso**, los números de la pantalla no cambian hasta iniciar la siguiente.
 - **Unirse escribiendo el número**, solo con la ronda en curso (en marcha o en pausa): la primera palabra del mensaje
   tiene que ser el número («3», «3 vamos»). Desde ahí **cualquier regalo** de esa persona le suma a esa bailarina (o a su
   equipo); escribir otro número la cambia. Los regalos **no unen a nadie**, ni el activador. Al terminar el tiempo
@@ -795,16 +796,17 @@ Pedido del usuario (2026-12-14): en las competencias, la **única** forma de uni
 | `nu: [3, 5]` | cada integrante / equipo (`j[]`, `a`/`b`, `eq[]`) | los números de sus bailarinas (enteros 1–999, máx. 8) |
 | `nu: 3` | cada bailarina del Registro (`bl[]`) | su número |
 | `cp: [reloj…]` | Registro | los relojes de las cinco competencias (para saber si hay una en curso) |
-| `so` | Registro | la hora del sorteo (si cambia, nadie sigue con nadie) |
+| `so` | Registro | la hora de la última ronda (si cambia, nadie sigue con nadie) |
 
 En la Batalla, el panel manda además `cr: 1` (siempre con cronómetro) y `un: 'activador'`.
 
-**Dónde está.** Reglas comunes en `src/nucleo/numeros.ts` (sorteo, número en el chat, cuándo se ven); el círculo dorado
+**Dónde está.** Reglas comunes en `src/nucleo/numeros.ts` (reparto, número en el chat, cuándo se ven); el círculo dorado
 en `src/componentes/Numeros.tsx` (estilos en `widget.css`, sección 6, con unidades del contenedor: se ve igual en cualquier
-tamaño; se esconde cuando sale la corona). En el panel, `src/panel/numeros.ts` (números vigentes, sorteo al iniciar desde
+tamaño; se esconde cuando sale la corona). En el panel, `src/panel/numeros.ts` (números vigentes, reparto semanal, se fijan al iniciar desde
 `useRelojDeRonda` y envío inmediato a Supabase de todas las competencias y del registro), `componentes/NumerosBailarinas.tsx`
 (los números en cada vista y en *Bailarinas*) y `pruebasNumero.ts` (botones de prueba: «Escribir el número de…»). En la
-vista previa del panel se puede escribir el número aunque el reloj no esté en marcha. Pruebas: `src/widgets/numeros.test.ts`.
+vista previa del panel se puede escribir el número aunque el reloj no esté en marcha. Pruebas: `src/widgets/numeros.test.ts` y
+`src/panel/numeros.test.ts`.
 
 ### 4.18 Liga de la semana
 
@@ -866,6 +868,8 @@ cuanto avisa que está listo (`{ tipo: 'estado' }`): no se pierde ningún regalo
 (quitar la palomita) lo saca de la escena, pero su caja queda guardada en los ajustes del panel y vuelve ahí al
 encenderla; lo que estaba en el aire (una ruleta girando, un combo a medias) se pierde. La capa es el `z-index`: los
 recuadros se pintan siempre en el mismo orden (por id), porque mover un `<iframe>` dentro de la página lo recargaría.
+Encender, apagar, ocultar y mostrar se ven con un **desvanecido de 300 ms** (`DESVANECIDO_MS`, 2026-12-22): al encender,
+empieza cuando el widget ya cargó; al apagar, el recuadro se quita de la página cuando termina.
 La primera vez, una dinámica aparece con la proporción de su vista previa, en el primer lugar libre de arriba hacia abajo.
 
 **Configuración** (`escena`, por Supabase como todas): `c` = lista de capas `{ i: id de la dinámica, a: página, w (o cf:
@@ -904,8 +908,8 @@ El widget aplica cada orden **una sola vez**, a su hora, y recuerda la última a
 el show a la hora `sh` y aplica las órdenes en orden; lo que pasó hace más de un minuto no se anota en la liga (ya lo anotó
 el OBS que estaba abierto).
 
-**Del LIVE al motor** (`controlador.ts`). Chat → unirse por número (acepta «3», «#3», «3 💖»; los números son los del
-sorteo global de las competencias) o pronóstico («P3»). Regalos: llegan **una vez, al terminar el combo** (así es Live
+**Del LIVE al motor** (`controlador.ts`). Chat → unirse por número (acepta «3», «#3», «3 💖»; los números son los
+de la semana, los mismos de las competencias) o pronóstico («P3»). Regalos: llegan **una vez, al terminar el combo** (así es Live
 Tools; en aurea llegaban por partes), con su precio o el del Buscador de regalos; los que llegan en la **validación**
 valen para la ronda que acaba de terminar, con el multiplicador de su último momento. Taps: los de **esa persona**
 (`likeCount`), corregidos al final con el total de likes del LIVE (factor de entrega). Desde este cambio, los eventos
@@ -931,7 +935,7 @@ siempre). La librería de animaciones `motion` se cambió por animaciones de CSS
 `config.ts` (claves de la URL y órdenes), `controlador.ts` (motor + órdenes + guardado + liga + Realtime), `simulador.ts`,
 `Show.tsx`, `piezas.tsx`, `Avatar.tsx`, `Retorno.tsx`, `EnVivo.tsx` (retorno y serie), `formato.ts`, `show.css`,
 `serie.css`. Panel: `src/panel/vistas/show/` (`config.ts` = ajustes, configuración y órdenes; `VistaShow.tsx`). Los
-números: `panel/numeros.ts` (`showEnCurso`: mientras hay un show, las demás competencias no sortean números nuevos).
+números: `panel/numeros.ts` (`showEnCurso`: mientras hay un show, no se reparten números nuevos).
 Pruebas: `src/widgets/show/{programa,motor,controlador,vistas}.test.ts(x)` (las de aurea-tools, adaptadas).
 
 ### 4.21 Puente local: eventos desde tu PC
@@ -997,7 +1001,7 @@ live-tools/
 │   │   │                            fotos y registro de las bailarinas
 │   │   ├── fotos.ts                 fotos de las bailarinas en los widgets (copia local + Supabase)
 │   │   ├── conteo.ts                módulos de los juegos: qué suma, unirse por el chat, likes y Hora feliz
-│   │   ├── numeros.ts               competencias con números: sorteo, número en el chat, cuándo se ven
+│   │   ├── numeros.ts               competencias con números: reparto, número en el chat, cuándo se ven
 │   │   ├── final.ts                 al terminar: corona, castigos y resultado de cada ronda
 │   │   ├── reloj.ts                 reloj por rondas (guarda la hora de término)
 │   │   ├── juego.ts                 piezas de los juegos: modo prueba, guardado de la ronda, gracia del
@@ -1016,8 +1020,8 @@ live-tools/
 │   │   ├── textura.css              textura estática (utilidades textura-estatica / textura-ventana)
 │   │   ├── widget.css               base de los widgets (transparencia, .cristal, .filo-oro, píldora de estado)
 │   │   └── panel.css                estilos del panel: diseño «Estudio Áureo» (Tailwind + las clases del panel)
-│   ├── widgets/<widget>/            uno por widget (ruleta, meta, alertas, carrera, batalla, activacion, duelo,
-│   │   │                            jefe, subathon (+ extensible), boveda, trono, marcador, repertorio,
+│   ├── widgets/<widget>/            uno por widget (ruleta, meta, alertas, carrera, batalla, barraActivacion, duelo,
+│   │   │                            jefe, subathon (+ extensible), boveda, trono, activador, repertorio,
 │   │   │                            cola, destacado, tragamonedas, registro, horafeliz, torneo, liga,
 │   │   │                            pantalla = bailarinas en pantalla, créditos y pausa, encuesta,
 │   │   │                            escena = la escena única, que contiene a los demás,
@@ -1031,7 +1035,7 @@ live-tools/
 │       ├── main.tsx, App.tsx, rutas.ts, useRuta.ts, importarUrlVieja.ts, piezas.ts
 │       ├── bailarinas.ts            las bailarinas registradas y cómo completan equipos e integrantes
 │       ├── modulos.ts               módulos de los juegos y Hora feliz (lo que guarda el panel)
-│       ├── numeros.ts               números de las competencias: vigentes, sorteo al iniciar y envío
+│       ├── numeros.ts               números de las competencias: vigentes, reparto semanal y envío
 │       ├── pruebasNumero.ts         botones de prueba de las competencias con números
 │       ├── xlsx.ts                  archivos de Excel (.xlsx) sin librerías (el historial)
 │       ├── layout/                  barra superior, riel y menú

@@ -4,7 +4,7 @@
 // Un duelo entre 2 equipos (la bailarina de la izquierda contra la de la derecha) con las MISMAS
 // reglas de la Barra de activación: quien envía el activador de un equipo se une a él y desde ahí
 // todos sus regalos le suman; las monedas solo suman con el reloj en marcha. Por eso el motor es
-// el de la activación (src/widgets/activacion/motor.ts), con su propia clave de guardado
+// el de la activación (src/widgets/barraActivacion/motor.ts), con su propia clave de guardado
 // (live-tools:duelo:<w>) y solo 2 equipos.
 //
 // Lo propio del duelo es qué le pasa a cada mitad de la pantalla (faseDuelo):
@@ -22,7 +22,7 @@
 import { crearEstadoObservable } from '../../hooks/useMotor';
 import { enGracia } from '../../nucleo/juego';
 import type { LecturaReloj, RelojRonda } from '../../tipos/reloj';
-import { crearMotorActivacion, quienGana, type EstadoActivacion, type MotorActivacion } from '../activacion/motor';
+import { crearMotorBarraActivacion, quienGana, type EstadoBarraActivacion, type MotorBarraActivacion } from '../barraActivacion/motor';
 import {
   CARTEL_GANA, DATOS_EFECTO, eleccionDe, efectoDeRonda, textoCartel,
   type ConfigDuelo, type Efecto, type EleccionEfecto,
@@ -30,6 +30,8 @@ import {
 
 export const CLAVE_DUELO = 'live-tools:duelo:';
 export const EQUIPOS_DUELO = 2;
+/** % de la barra que siempre conserva cada una, aunque no tenga puntos. */
+export const ESPACIO_MINIMO = 15;
 
 export type FaseDuelo = 'juego' | 'conteo' | 'atrapada' | 'empate';
 
@@ -41,7 +43,7 @@ export interface LecturaDuelo {
   ganador: number | null;
 }
 
-export interface EstadoDuelo extends EstadoActivacion {
+export interface EstadoDuelo extends EstadoBarraActivacion {
   eleccion: EleccionEfecto;
   /** El efecto de esta ronda (con 'azar', el que tocó). */
   efecto: Efecto;
@@ -53,7 +55,7 @@ export interface EstadoDuelo extends EstadoActivacion {
   sonido: boolean;
 }
 
-export type MotorDuelo = Omit<MotorActivacion, 'obtener' | 'suscribir' | 'aplicarConfig'> & {
+export type MotorDuelo = Omit<MotorBarraActivacion, 'obtener' | 'suscribir' | 'aplicarConfig'> & {
   obtener(): EstadoDuelo;
   suscribir(fn: () => void): () => void;
   aplicarConfig(cfg: ConfigDuelo): void;
@@ -84,13 +86,26 @@ export function faseDuelo(
 }
 
 
+/**
+ * Qué parte de la barra ocupa cada una (en %, suman 100). A diferencia de la Barra de activación,
+ * las dos conservan siempre ESPACIO_MINIMO y solo se disputan el resto, según sus puntos: así cada
+ * regalo mueve la barra, por grande que sea la ventaja.
+ */
+export function anchosDuelo(puntos: readonly number[]): [number, number] {
+  const [a = 0, b = 0] = puntos;
+  const parte = a + b > 0 ? a / (a + b) : 0.5;
+  const izq = ESPACIO_MINIMO + parte * (100 - 2 * ESPACIO_MINIMO);
+  return [izq, 100 - izq];
+}
+
+
 // -----------------------------------------------------------------------------
 // Motor: el de la activación + los ajustes del duelo
 // -----------------------------------------------------------------------------
 
 export function crearMotorDuelo(): MotorDuelo {
-  const base = crearMotorActivacion(CLAVE_DUELO);
-  let propio: Omit<EstadoDuelo, keyof EstadoActivacion> = {
+  const base = crearMotorBarraActivacion(CLAVE_DUELO, { conApoyos: true });
+  let propio: Omit<EstadoDuelo, keyof EstadoBarraActivacion> = {
     eleccion: 'azar', efecto: efectoDeRonda('azar', 0), enVivo: true,
     cartelPierde: DATOS_EFECTO[efectoDeRonda('azar', 0)].cartel, cartelGana: CARTEL_GANA, sonido: true,
   };

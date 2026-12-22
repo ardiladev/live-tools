@@ -5,7 +5,7 @@
 // recibe eventos, órdenes y la hora, y entrega el estado público. Corre DENTRO del widget (OBS y
 // la vista previa del panel); el panel manda las órdenes por la configuración (ver config.ts).
 // Cambios frente al original:
-//   - los números de las bailarinas son los del sorteo global de las competencias;
+//   - los números de las bailarinas son los de la semana, como en las competencias;
 //   - unirse acepta «3», «#3», «3 💖» (como las demás competencias: nucleo/numeros.ts);
 //   - los regalos llegan contados una vez al terminar el combo (rastreadorRegalos): los que llegan
 //     durante la validación todavía cuentan para la ronda que acaba de terminar (con el
@@ -344,7 +344,7 @@ export function normalizarConfig(c: Partial<Config>): Config {
     while (usados.has(id)) id = `${id}-${i + 1}`;
     usados.add(id);
     const color = typeof b.color === 'string' && /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : PALETA[i % PALETA.length]!;
-    // El número del sorteo; si falta o se repite, el siguiente libre.
+    // El número de la semana; si falta o se repite, el siguiente libre.
     let numero = Math.round(Number(b.numero));
     if (!(numero >= 1 && numero <= 999) || numeros.has(numero)) {
       numero = 1;

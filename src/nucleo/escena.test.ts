@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { EventoLive } from '../tipos/eventos';
 import { decodificar } from './configUrl';
-import { BUZON_VIGENCIA_MS, capasDe, crearBuzon, direccionCapa, MINIMO_CAPA, type CapaEscena } from './escena';
+import { BUZON_VIGENCIA_MS, capasDe, crearBuzon, direccionCapa, MINIMO_CAPA, montarCapas, type CapaEscena } from './escena';
 
 const capa = (extra: Partial<CapaEscena> = {}): CapaEscena => ({ i: 'batalla', a: 'batalla.html', w: 'idB', x: 10, y: 20, an: 50, al: 30, ...extra });
 const like = (n: number): EventoLive => ({ tipo: 'like', usuario: `u${n}`, cantidad: n, total: 0, propios: n });
@@ -67,6 +67,18 @@ describe('direccionCapa', () => {
     const { parametros, datos } = leer(direccionCapa(capa({ w: undefined, cf: { t: 60, k: 'no' } }), { prueba: true }));
     expect(parametros.get('prueba')).toBe('1');
     expect(datos).toEqual({ t: 60, k: 'no' });
+  });
+});
+
+describe('montarCapas', () => {
+  const [a, b] = [capa({ i: 'a' }), capa({ i: 'b' })];
+  it('la que se apaga queda saliendo, y si se enciende a tiempo sigue siendo la misma', () => {
+    const dos = montarCapas([], [a, b]);
+    expect(dos.map((m) => m.sale)).toEqual([false, false]);
+    const una = montarCapas(dos, [a]);
+    expect(una).toEqual([{ capa: a, sale: false }, { capa: b, sale: true }]);
+    expect(montarCapas(una, [a])).toEqual(una);
+    expect(montarCapas(una, [a, b])).toEqual(dos);
   });
 });
 

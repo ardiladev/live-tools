@@ -17,7 +17,7 @@ const {
 const { cerrarSemana, puestosDe } = await import('../panel/liga');
 const { normalizarAjustes } = await import('../widgets/liga/config');
 const { crearMotorCarrera } = await import('../widgets/carrera/motor');
-const { crearMotorActivacion } = await import('../widgets/activacion/motor');
+const { crearMotorBarraActivacion } = await import('../widgets/barraActivacion/motor');
 
 const LIGA = 'liga-de-prueba-123';
 
@@ -62,7 +62,7 @@ describe('configuración', () => {
     expect(carrera.obtener().liga).toEqual({ id: LIGA, semana: 99 });
     expect(carrera.obtener().widget).toBe('carrera-w');
     expect(carrera.obtener().integrantes[0]?.bailarinas).toEqual(['ana']);
-    const barra = crearMotorActivacion();
+    const barra = crearMotorBarraActivacion();
     barra.aplicarConfig({ eq: [{ n: 'A', bi: ['ana', 'bea'] }, { n: 'B' }] });
     expect(barra.obtener().liga).toEqual({ id: '', semana: 0 });
     expect(barra.obtener().equipos.map((e: { bailarinas: string[] }) => e.bailarinas)).toEqual([['ana', 'bea'], []]);

@@ -27,7 +27,15 @@
   padding: 0;
   border: 0;
   background: transparent;
+  /* Desvanecido al encender, apagar, ocultar y mostrar (la duración la pone Escena.tsx). La posición
+     y el tamaño no llevan transición: siguen al instante lo que se arrastra en el panel. */
+  transition-property: opacity, visibility;
+  transition-timing-function: ease;
 }
 
-/* Oculta: no se ve, pero sigue cargada y recibiendo el LIVE (no display:none, para que no se pause). */
-.escena-capa.oculta { visibility: hidden; }
+/* Cargando: casi transparente y no visibility:hidden, para que el navegador ya la dibuje y el
+   desvanecido de entrada no se trabe con el primer dibujo. */
+.escena-capa.cargando { opacity: .001; }
+
+/* Oculta (o recién apagada): no se ve, pero sigue cargada y recibiendo el LIVE (no display:none, para que no se pause). */
+.escena-capa.oculta { opacity: 0; visibility: hidden; }

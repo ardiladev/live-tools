@@ -2,7 +2,7 @@
 // Subasta (barra de activación) y Mapa de aventura (bóveda).
 import { describe, expect, it } from 'vitest';
 import type { EventoLike, EventoRegalo } from '../tipos/eventos';
-import { ordenSubasta } from './activacion/Subasta';
+import { ordenSubasta } from './barraActivacion/Subasta';
 import { normalizarCasillas } from './boveda/config';
 import { camino, paradas } from './boveda/Mapa';
 import { casillaDe, crearMotorBoveda } from './boveda/motor';

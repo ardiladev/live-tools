@@ -1,18 +1,18 @@
 // @vitest-environment jsdom
-// Pruebas del modo número (2026-12-14): el sorteo, cómo se reconoce un número en el chat y cómo
+// Pruebas del modo número (2026-12-14): el reparto, cómo se reconoce un número en el chat y cómo
 // se unen las personas en la Barra, el Duelo, la Batalla, la Carrera, el Activador y el Registro.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  completarNumeros, equipoPorNumero, normalizarNumeros, numerosVisibles, rondaEnCurso, sortearNumeros,
+  completarNumeros, equipoPorNumero, normalizarNumeros, numerosPorPuesto, numerosVisibles, rondaEnCurso,
 } from '../nucleo/numeros';
 import type { FilaRegistro } from '../nucleo/nube';
 import type { EventoChat, EventoRegalo } from '../tipos/eventos';
 import type { RelojRonda } from '../tipos/reloj';
-import { crearMotorActivacion } from './activacion/motor';
+import { crearMotorBarraActivacion } from './barraActivacion/motor';
 import { crearMotorBatalla } from './batalla/motor';
 import { crearMotorCarrera } from './carrera/motor';
 import { crearMotorDuelo } from './duelo/motor';
-import { crearMotorMarcador } from './marcador/motor';
+import { crearMotorActivador } from './activador/motor';
 import { crearMotorRegistro, ENVIO_MS } from './registro/motor';
 
 const T = 1_793_898_000_000;
@@ -25,14 +25,9 @@ beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(T); localStorage.clear()
 afterEach(() => { vi.useRealTimers(); });
 
 describe('núcleo de los números', () => {
-  it('el sorteo da 1..N revueltos, uno por bailarina', () => {
-    const ids = ['a', 'b', 'c', 'd', 'e'];
-    const s = sortearNumeros(ids, () => 0.3);
-    expect(Object.keys(s).sort()).toEqual(ids);
-    expect(Object.values(s).sort()).toEqual([1, 2, 3, 4, 5]);
-    // Distintos azares, distinto orden (y siempre completo).
-    const vistos = new Set(Array.from({ length: 30 }, () => JSON.stringify(sortearNumeros(ids))));
-    expect(vistos.size).toBeGreaterThan(1);
+  it('el número es el puesto en la lista', () => {
+    expect(numerosPorPuesto(['c', 'a', 'b'])).toEqual({ c: 1, a: 2, b: 3 });
+    expect(numerosPorPuesto([])).toEqual({});
   });
 
   it('completar: conserva los válidos y da el siguiente libre a las que faltan', () => {
@@ -74,7 +69,7 @@ describe('Barra de activación y Duelo con números', () => {
   });
 
   it('se unen escribiendo el número; el activador ya no une; cualquier regalo suyo suma', () => {
-    const motor = crearMotorActivacion('prueba-barra');
+    const motor = crearMotorBarraActivacion('prueba-barra');
     motor.aplicarConfig(config(corre()));
     expect(motor.obtener().equipos.map((e) => e.numeros)).toEqual([[2], [1, 3]]);
     motor.alEvento(regalo('Leo', '1'));                // su activador: no une a nadie
@@ -88,7 +83,7 @@ describe('Barra de activación y Duelo con números', () => {
   });
 
   it('antes de iniciar nadie se puede unir', () => {
-    const motor = crearMotorActivacion('prueba-barra-2');
+    const motor = crearMotorBarraActivacion('prueba-barra-2');
     motor.aplicarConfig(config({ e: 'listo', d: 180 }));
     motor.alEvento(chat('Leo', '2'));
     motor.aplicarConfig(config(corre()));
@@ -136,7 +131,7 @@ describe('Carrera con números', () => {
 
 describe('Activador con números', () => {
   it('se une por número y cualquier regalo suyo la enciende y le suma', () => {
-    const motor = crearMotorMarcador();
+    const motor = crearMotorActivador();
     motor.aplicarConfig({
       nm: 1, t: corre(), ro: 1, s: 0, sr: 0, ta: 10,
       j: [{ i: 'm1', n: 'Ana', g: '5655', v: 1, nu: [1] }, { i: 'm2', n: 'Bea', g: '1', v: 1, nu: [2] }],

@@ -1,5 +1,5 @@
 // =============================================================================
-// widgets/activacion/Subasta.tsx — Modo «Subasta de canciones» de la Barra de activación
+// widgets/barraActivacion/Subasta.tsx — Modo «Subasta de canciones» de la Barra de activación
 //
 // Las mismas reglas de la barra (motor.ts): cada «equipo» es una canción; quien envía su
 // activador (o escribe su nombre en el chat, si está encendido) puja por ella y desde ahí todos
@@ -15,7 +15,7 @@ import { useReiniciarAnimacion } from '../../hooks/useReiniciarAnimacion';
 import { formatoReloj } from '../../nucleo/reloj';
 import type { EstadoReloj, LecturaReloj } from '../../tipos/reloj';
 import { conAlfa } from '../duelo/config';
-import { quienGana, type EstadoActivacion, type MotorActivacion } from './motor';
+import { quienGana, type EstadoBarraActivacion, type MotorBarraActivacion } from './motor';
 import './subasta.css';
 
 const ESTADOS: Record<EstadoReloj, string> = { listo: 'Abre pronto', corre: 'Subasta abierta', pausa: 'En pausa', fin: 'Subasta cerrada' };
@@ -30,7 +30,7 @@ export function ordenSubasta(puntos: readonly number[]): number[] {
   return puntos.map((p, i) => [p, i] as const).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(([, i]) => i);
 }
 
-export function Subasta({ estado, motor, lectura, titulo }: { estado: EstadoActivacion; motor: MotorActivacion; lectura: LecturaReloj; titulo: string }) {
+export function Subasta({ estado, motor, lectura, titulo }: { estado: EstadoBarraActivacion; motor: MotorBarraActivacion; lectura: LecturaReloj; titulo: string }) {
   const { equipos, puntos } = estado;
   const lider = quienGana(puntos);
   const maximo = Math.max(1, ...puntos);
@@ -85,7 +85,7 @@ export function Subasta({ estado, motor, lectura, titulo }: { estado: EstadoActi
 }
 
 function Fila({ indice: i, puesto, estado, motor, fraccion, lider, perdio, color }: {
-  indice: number; puesto: number; estado: EstadoActivacion; motor: MotorActivacion; fraccion: number; lider: boolean; perdio: boolean; color: string;
+  indice: number; puesto: number; estado: EstadoBarraActivacion; motor: MotorBarraActivacion; fraccion: number; lider: boolean; perdio: boolean; color: string;
 }) {
   const e = estado.equipos[i];
   const nodo = useRef<HTMLLIElement>(null);

@@ -3,7 +3,7 @@
 //
 // La genera el panel (src/panel/vistas/duelo/config.ts) y llega en #c=… o, con cambios en vivo,
 // desde Supabase. Son las MISMAS claves de la Barra de activación (las reglas son las mismas,
-// ver src/widgets/activacion/config.ts), con solo 2 equipos, más las propias del duelo:
+// ver src/widgets/barraActivacion/config.ts), con solo 2 equipos, más las propias del duelo:
 //   ef = efecto sobre la mitad de quien pierde: 'celda' | 'hielo' | 'telarana' | 'tormenta' | 'azar'
 //        (azar = uno distinto según la ronda, el mismo en el panel y en OBS)
 //   am = 1/0: durante todo el duelo, la mitad de quien va perdiendo ya se ve atrapada (si la pasa,
@@ -13,7 +13,7 @@
 // El equipo 1 es la mitad IZQUIERDA de la pantalla y el equipo 2, la DERECHA.
 // =============================================================================
 
-import type { ConfigActivacion } from '../activacion/config';
+import type { ConfigBarraActivacion } from '../barraActivacion/config';
 
 export const EFECTOS = ['celda', 'hielo', 'telarana', 'tormenta'] as const;
 export type Efecto = (typeof EFECTOS)[number];
@@ -29,7 +29,7 @@ export const DATOS_EFECTO: Record<Efecto, { nombre: string; cartel: string }> = 
 export const CARTEL_GANA = '¡Ganadora!';
 export const MAX_CARTEL = 22;
 
-export interface ConfigDuelo extends ConfigActivacion {
+export interface ConfigDuelo extends ConfigBarraActivacion {
   ef?: string;
   am?: number;
   tp?: string;

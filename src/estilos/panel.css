@@ -1096,7 +1096,7 @@
     margin-bottom: 8px;
   }
   .integrante-fila button { padding: 0; }
-  /* Marcador: sin columna de meta; el color lleva una casilla para activarlo. */
+  /* Activador: sin columna de meta; el color lleva una casilla para activarlo. */
   .integrante-fila.sin-meta { grid-template-columns: 70px minmax(0, 1.3fr) minmax(0, .9fr) minmax(0, 1.2fr) 86px 38px; }
   /* Con números (2026-12-14): foto · nombre · número · meta · quitar (el Activador, sin meta). */
   .integrante-fila.con-numero { grid-template-columns: 44px minmax(0, 1.3fr) minmax(0, 1fr) 96px 38px; align-items: center; }
@@ -1616,7 +1616,7 @@
     text-transform: uppercase;
   }
 
-  /* Carrera y marcador: el integrante que es una bailarina muestra su foto en vez del color. */
+  /* Carrera y activador: el integrante que es una bailarina muestra su foto en vez del color. */
   .integrante-fila.con-bailarina > .foto-bailarina { justify-self: center; }
   .integrante-fila.con-bailarina input:disabled { opacity: .75; }
 

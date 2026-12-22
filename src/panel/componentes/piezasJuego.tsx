@@ -8,8 +8,8 @@
 //   - <PanelReloj> tiempo grande y estado · <BotonesReloj> Iniciar/Reanudar/Nueva ronda + Pausar
 //   - <CampoDuracion> segundos de la ronda con su equivalente («= 5:00»)
 //   - <ListaRegalos> <datalist> con los regalos del Buscador (sugerencias de IDs)
-//   Al iniciar una competencia con números (desde «Lista» o «Final»), se sortean los números de las
-//   bailarinas, salvo que otra esté en curso (panel/numeros.ts), y se suben a todas.
+//   Al iniciar una competencia con números (desde «Lista» o «Final»), se fijan los números de la
+//   semana, salvo que otra esté en curso (panel/numeros.ts), y se suben a todas.
 // (Port de las secciones 2 y 3 de legado/js/panel/piezas.js.)
 // =============================================================================
 
@@ -19,7 +19,7 @@ import { useRondaReloj } from '../../hooks/useRondaReloj';
 import { formatoReloj, iniciarReloj, leerReloj, pausarReloj, reiniciarReloj } from '../../nucleo/reloj';
 import type { LecturaReloj, RelojRonda } from '../../tipos/reloj';
 import { nombreRegalo, usarAlmacen } from '../estado/almacen';
-import { sortearAlIniciar, subirNumeros } from '../numeros';
+import { fijarAlIniciar, subirNumeros } from '../numeros';
 import { subir } from '../estado/sincronizar';
 import { DURACION_MAX_S, DURACION_MIN_S, TEXTOS_RELOJ, type TextosReloj } from '../piezas';
 import { Campo } from './ui';
@@ -86,10 +86,10 @@ export function useRelojDeRonda<T extends AjustesConReloj>({ id, ajustes, cambia
     aplicar,
     iniciar() {
       const fin = terminada();
-      // Empieza una ronda (no es reanudar una pausa): en las competencias, números nuevos.
-      const sorteo = leerReloj(actual()).estado !== 'pausa' && sortearAlIniciar(id);
+      // Empieza una ronda (no es reanudar una pausa): en las competencias se fijan los números de la semana.
+      const fijados = leerReloj(actual()).estado !== 'pausa' && fijarAlIniciar(id);
       aplicar(iniciarReloj(fin ? reiniciarReloj(actual()) : actual()), { nuevaRonda: fin });
-      if (sorteo) subirNumeros(id);
+      if (fijados) subirNumeros(id);
     },
     pausar() {
       aplicar(pausarReloj(actual()));

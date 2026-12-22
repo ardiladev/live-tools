@@ -192,7 +192,7 @@ export function VistaShow() {
         })}
         numeros={vigentes}
         aviso={avisos.join(' ') || undefined}
-        nota="Marca quiénes bailan en el show (de 2 a 8). Sin marcar a ninguna, juegan todas las activas (hasta 8). El público se une a su bailarina escribiendo su número en el chat; al iniciar el show se sortean números nuevos (si ninguna otra competencia está en curso). Cambiar las bailarinas en medio de un show no cambia el show en curso: vale para el próximo."
+        nota="Marca quiénes bailan en el show (de 2 a 8). Sin marcar a ninguna, juegan todas las activas (hasta 8). El público se une a su bailarina escribiendo su número en el chat: el mismo toda la semana, según su puesto en la Liga de la semana pasada. Cambiar las bailarinas en medio de un show no cambia el show en curso: vale para el próximo."
       />
 
       <TarjetaReglas a={a} cambiar={cambiar} />
@@ -350,7 +350,7 @@ function TarjetaEnVivo({ a }: { a: AjustesShow }) {
       ) : null}
       {show && show.top.length ? <Nota>Top combos: {show.top.map((x) => `${x.persona.apodo} (${fmt(x.regalos)})`).join(' · ')}</Nota> : null}
 
-      <NumerosCompetencia id={ID} ids={enJuego.map((b) => b.id)} />
+      <NumerosCompetencia ids={enJuego.map((b) => b.id)} />
 
       <Nota>
         {'Cómo va: «Iniciar show» arranca el programa (pausa → prepárate → ronda → validación → MVP… y al final el podio). '

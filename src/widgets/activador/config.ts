@@ -1,5 +1,5 @@
 // =============================================================================
-// widgets/marcador/config.ts — Configuración del widget "Activador" (marcador.html; antes "Marcador")
+// widgets/activador/config.ts — Configuración del widget "Activador" (marcador.html; antes "Marcador")
 //
 // Claves cortas (NO renombrar):
 //   ti = título junto al reloj
@@ -38,7 +38,7 @@ import type { ConfigBase } from '../../tipos/widgets';
 
 export const MAX_INTEGRANTES = 6;
 
-export interface IntegranteConfigMarcador {
+export interface IntegranteConfigActivador {
   i?: string;
   n?: string;
   c?: string;
@@ -52,9 +52,9 @@ export interface IntegranteConfigMarcador {
   bi?: string[];
 }
 
-export interface ConfigMarcador extends ConfigBase, ConfigLiga {
+export interface ConfigActivador extends ConfigBase, ConfigLiga {
   ti?: string;
-  j?: IntegranteConfigMarcador[];
+  j?: IntegranteConfigActivador[];
   t?: RelojRonda;
   ro?: number;
   sr?: number;
@@ -73,7 +73,7 @@ export interface ConfigMarcador extends ConfigBase, ConfigLiga {
 export const OPACIDAD_INACTIVA = 0.45;
 
 /** Opacidad de las inactivas (entre 0.1 y 1; sin `oi`, la de siempre). */
-export function opacidadInactiva(cfg: Pick<ConfigMarcador, 'oi'>): number {
+export function opacidadInactiva(cfg: Pick<ConfigActivador, 'oi'>): number {
   const n = Number(cfg.oi);
   return Number.isFinite(n) && n > 0 ? Math.min(1, Math.max(0.1, Math.round(n * 100) / 100)) : OPACIDAD_INACTIVA;
 }
@@ -81,7 +81,7 @@ export function opacidadInactiva(cfg: Pick<ConfigMarcador, 'oi'>): number {
 export const MAX_SEGUNDOS_ACTIVA = 3600;
 
 /** Segundos de activación de la config (0 = sin activación: el marcador de siempre). */
-export function segundosActiva(cfg: Pick<ConfigMarcador, 'ta'>): number {
+export function segundosActiva(cfg: Pick<ConfigActivador, 'ta'>): number {
   const n = Math.round(Number(cfg.ta) || 0);
   return n > 0 ? Math.min(MAX_SEGUNDOS_ACTIVA, n) : 0;
 }
@@ -89,12 +89,12 @@ export function segundosActiva(cfg: Pick<ConfigMarcador, 'ta'>): number {
 export const MAX_SEGUNDOS_POR_MONEDA = 600;
 
 /** Segundos de activación por moneda (0 = tiempo fijo `ta`). Hasta milésimas de segundo. */
-export function segundosPorMoneda(cfg: Pick<ConfigMarcador, 'tm'>): number {
+export function segundosPorMoneda(cfg: Pick<ConfigActivador, 'tm'>): number {
   const n = Math.round((Number(cfg.tm) || 0) * 1000) / 1000;
   return n > 0 ? Math.min(MAX_SEGUNDOS_POR_MONEDA, n) : 0;
 }
 
-export interface IntegranteMarcador {
+export interface IntegranteActivador {
   id: string;
   nombre: string;
   /** '' = sin color propio (la tarjeta usa el acento del estilo). */
@@ -111,7 +111,7 @@ export interface IntegranteMarcador {
   bailarinas: string[];
 }
 
-export function normalizarIntegrante(j: IntegranteConfigMarcador | undefined, i: number): IntegranteMarcador {
+export function normalizarIntegrante(j: IntegranteConfigActivador | undefined, i: number): IntegranteActivador {
   return {
     id: String(j?.i || `j${i}`),
     nombre: String(j?.n || `Integrante ${i + 1}`).slice(0, 24),

@@ -1,0 +1,270 @@
+/* ==========================================================================
+   activador.css — Widget "Activador" (marcador.html → src/widgets/activador/Activador.tsx)
+   Dos secciones, una encima de la otra: arriba, el reloj en una píldora de
+   cristal pequeña y discreta; abajo, la fila de integrantes. Cada uno es una
+   burbuja grande con su foto de perfil, el puntaje (en oro) en una placa sobre el
+   borde de abajo, y debajo el nombre y su estado. Sin tarjetas de fondo.
+   El color propio de un integrante (opcional) llega en --color; sin él, el
+   acento del estilo. Las medidas usan --u (el menor entre 1 % del ancho y 4,5 %
+   del alto): el activador cabe entero en cualquier tamaño de fuente de OBS.
+
+   Activador: con `ta`, las burbujas van .apagada (en gris, atenuadas) hasta que
+   llega su regalo; entonces .activa (color pleno, brillo que late, cuenta y un
+   anillo que se vacía). Sin color-mix() en la activa: el brillo llega en --color-brillo.
+
+   Secciones: 1. Escena · 2. Reloj · 3. Burbujas · 4. Estados · 5. Activador ·
+   6. Animaciones
+   ========================================================================== */
+
+
+/* ---------- 1. Escena ---------- */
+:root { --u: min(1vw, 4.5vh); }
+
+.escena {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 1.2);
+  padding: calc(var(--u) * .7) calc(var(--u) * 1.6);
+  box-sizing: border-box;
+}
+.fila {
+  display: flex;
+  justify-content: center;
+  gap: calc(var(--u) * 1.2);
+  width: 100%;
+  padding-top: calc(var(--u) * .8); /* sitio para el número, que sobresale de la burbuja */
+}
+
+
+/* ---------- 2. Reloj ---------- */
+/* Píldora pequeña: más discreta que los puntajes. */
+.reloj {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--u) * .8);
+  padding: calc(var(--u) * .45) calc(var(--u) * 1.6);
+  border-radius: 999px;
+}
+.titulo {
+  color: var(--oro-texto);
+  font-weight: 600;
+  font-size: calc(var(--u) * .8);
+  letter-spacing: .22em;
+  text-transform: uppercase;
+}
+.titulo:empty { display: none; }
+.tiempo {
+  color: var(--texto-sec);
+  font-weight: 700;
+  font-size: calc(var(--u) * 1.5);
+  letter-spacing: .06em;
+  font-variant-numeric: tabular-nums;
+}
+.estado-reloj {
+  color: var(--texto-sec);
+  font-weight: 600;
+  font-size: calc(var(--u) * .7);
+  letter-spacing: var(--espaciado-widget);
+  text-transform: uppercase;
+  opacity: .7;
+}
+.estado-reloj:empty { display: none; }
+
+
+/* ---------- 3. Burbujas ---------- */
+.integrante {
+  --color: var(--acento, #D4AF37);
+  --color-brillo: rgba(212, 175, 55, .55);
+  --burbuja: calc(var(--u) * 9.6);
+  display: flex;
+  flex: 0 1 calc(var(--u) * 15);
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * .3);
+  min-width: 0;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .9), 0 0 calc(var(--u) * .5) rgba(0, 0, 0, .75); /* sin tarjeta: se lee sobre el video */
+}
+.burbuja {
+  position: relative;
+  flex: none;
+  width: var(--burbuja);
+  height: var(--burbuja);
+  margin-bottom: calc(var(--u) * 1.1); /* la mitad de la placa del puntaje */
+  border-radius: 50%;
+  box-shadow: var(--resplandor);
+  transition: box-shadow .5s ease;
+}
+.foto {
+  position: absolute;
+  inset: 4%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--cristal-oscuro);
+}
+/* Sin foto: la imagen del regalo o la inicial (la foto, cuando llega, las tapa). */
+.imagen-regalo { width: 58%; height: 58%; object-fit: contain; }
+.inicial {
+  color: var(--color);
+  font-weight: 800;
+  font-size: calc(var(--u) * 4.2);
+  line-height: 1;
+  text-transform: uppercase;
+}
+.anillo {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: rotate(-90deg); /* el tiempo empieza arriba */
+  pointer-events: none;
+}
+.anillo circle { fill: none; stroke: var(--color); }
+.anillo-base { stroke-width: 2; opacity: .85; }
+.placa-puntos {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  z-index: 3;
+  padding: calc(var(--u) * .2) calc(var(--u) * .9);
+  border-radius: 999px;
+  background: rgba(15, 15, 18, .88);
+  box-shadow: 0 0 0 1px var(--color), 0 2px 8px rgba(0, 0, 0, .5);
+  transform: translate(-50%, 50%);
+}
+.puntos {
+  /* Oro metálico con el color activo del estilo en el centro: más luminoso que el acento solo. */
+  background: linear-gradient(100deg, var(--borde-color) 0%, var(--activo) 50%, var(--borde-color) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;          /* la sombra oscurecería las cifras de oro */
+  font-weight: 800;
+  font-size: calc(var(--u) * 2.1);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.nombre {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--oro-texto);
+  font-weight: 700;
+  font-size: calc(var(--u) * 1.1);
+  line-height: 1.2;
+  letter-spacing: .14em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+/* El número y la coronita miden según el círculo: en una burbuja grande, más contenidos.
+   La coronita va arriba a la derecha: abajo está el puntaje. */
+.burbuja .numero-bailarina { font-size: calc(var(--u) * 2); }
+.burbuja .lider-bailarina {
+  top: 4%;
+  right: 4%;
+  bottom: auto;
+  width: calc(var(--u) * 2.4);
+  height: calc(var(--u) * 2.4);
+  font-size: calc(var(--u) * 1.6);
+  box-shadow: 0 0 0 2px rgba(15, 15, 18, .9), 0 0 calc(var(--u) * .8) rgba(255, 215, 120, .8);
+  transform: none;
+}
+
+
+/* ---------- 4. Estados ---------- */
+/* Quien va primero: brillo de su color. */
+.lider .burbuja { box-shadow: var(--resplandor), 0 0 calc(var(--u) * 1.8) var(--color-brillo); }
+.reloj[data-estado="pausa"] .tiempo { animation: parpadeo 1.2s ease-in-out infinite; }
+.reloj[data-estado="fin"] .estado-reloj { color: var(--activo); opacity: 1; }
+.reloj.urgente .tiempo { color: var(--mal); }
+/* Al terminar: los que no van primero quedan en segundo plano. */
+.final .integrante:not(.lider) { opacity: .55; }
+
+
+/* ---------- 5. Activador ---------- */
+/* Los donantes no se apagan con ella: pueden seguir a la vista (mínimo 3 s). */
+.apagada > :not(.donantes) {
+  opacity: var(--opacidad-inactiva, .45); /* `oi` en la config */
+  filter: grayscale(.85) brightness(.8);
+  transition: opacity .6s ease, filter .6s ease, box-shadow .5s ease;
+}
+.activa > :not(.donantes) {
+  opacity: 1;
+  filter: none;
+  transition: opacity .25s ease, filter .25s ease;
+}
+.sin-gris .apagada > :not(.donantes) { filter: none; } /* `gi` = 0 */
+.activa .burbuja { animation: latido 1.6s ease-in-out infinite; }
+/* Encendida: el anillo de fondo se atenúa y encima corre el del tiempo que le queda. */
+.activa .anillo-base { stroke-width: 4; opacity: .25; }
+.anillo-tiempo {
+  stroke-width: 4;
+  stroke-dasharray: 100;
+  transition: stroke-dashoffset .25s linear;
+}
+.estado-activa {
+  color: var(--texto-sec);
+  font-weight: 700;
+  font-size: calc(var(--u) * .85);
+  line-height: 1.2;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Una a la vez: las que esperan turno muestran su lugar en la fila en su color. */
+.activa .estado-activa,
+.en-espera .estado-activa { color: var(--color); }
+
+/* Quienes donaron: solo su foto, pequeña. La fila guarda su sitio aunque esté vacía (nada salta). */
+.donantes {
+  display: flex;
+  justify-content: center;
+  gap: calc(var(--u) * .25);
+  height: calc(var(--u) * 2.5);
+}
+.donante {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(var(--u) * 2.5);
+  height: calc(var(--u) * 2.5);
+  overflow: hidden;
+  box-sizing: border-box;
+  border: max(1.5px, calc(var(--u) * .12)) solid var(--color);
+  border-radius: 50%;
+  background: rgb(28, 28, 34);
+  color: var(--color);
+  font-weight: 800;
+  font-size: calc(var(--u) * 1.1);
+  line-height: 1;
+  animation: donante-entrar .4s cubic-bezier(.2, .8, .2, 1.3) both;
+}
+.donante img { width: 100%; height: 100%; object-fit: cover; }
+.donante.mas { font-size: calc(var(--u) * .85); }
+.donantes.juntas { gap: 0; }
+.donantes.juntas .donante + .donante { margin-left: calc(var(--u) * -.85); }
+
+
+/* ---------- 6. Animaciones ---------- */
+.golpe .burbuja { animation: golpe .5s ease-out; }
+.activa.golpe .burbuja { animation: golpe .5s ease-out, latido 1.6s ease-in-out infinite; }
+
+@keyframes golpe { 35% { transform: scale(1.05); } }
+@keyframes donante-entrar { from { opacity: 0; transform: scale(.4); } }
+@keyframes parpadeo { 50% { opacity: .4; } }
+@keyframes latido {
+  0%, 100% { box-shadow: var(--resplandor), 0 0 calc(var(--u) * 1) var(--color-brillo); }
+  50% { box-shadow: var(--resplandor), 0 0 calc(var(--u) * 2.4) var(--color-brillo); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .donante, .golpe .burbuja, .activa .burbuja, .activa.golpe .burbuja,
+  .reloj[data-estado="pausa"] .tiempo { animation: none; }
+}

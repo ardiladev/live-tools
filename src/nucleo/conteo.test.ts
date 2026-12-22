@@ -3,7 +3,7 @@
 // Barra de activación (el Duelo VS usa el mismo motor de la activación).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EventoChat, EventoLike, EventoRegalo } from '../tipos/eventos';
-import { crearMotorActivacion } from '../widgets/activacion/motor';
+import { crearMotorBarraActivacion } from '../widgets/barraActivacion/motor';
 import type { ConfigBatalla } from '../widgets/batalla/config';
 import { crearMotorBatalla } from '../widgets/batalla/motor';
 import { equipoPorChat, multiplicador, normalizarConteo, palabraClave, puntosDeLikes } from './conteo';
@@ -97,7 +97,7 @@ describe('batalla con módulos', () => {
 
 describe('barra de activación con módulos', () => {
   const motorCon = (extra: Record<string, unknown>) => {
-    const m = crearMotorActivacion();
+    const m = crearMotorBarraActivacion();
     m.aplicarConfig({
       eq: [{ n: 'Ana', g: '100', v: 10, k: ['1', 'ana'] }, { n: 'Bea', g: '200', v: 20, k: ['2', 'bea'] }],
       ro: 1, s: 0, t: { e: 'corre', d: 60, fin: T + 60000 }, ...extra,

@@ -1,14 +1,14 @@
 // =============================================================================
 // vistas/bailarinas/VistaBailarinas.tsx — Bailarinas → Registro
 //
-// Desde el 2026-12-14 las competencias usan NÚMEROS (panel/numeros.ts): aquí se ven los del último
-// sorteo y se puede sortear de nuevo (TarjetaNumeros). Con eso, el «regalo activador» de cada bailarina
+// Desde el 2026-12-14 las competencias usan NÚMEROS (panel/numeros.ts): aquí se ven los de la
+// semana (TarjetaNumeros). Con eso, el «regalo activador» de cada bailarina
 // quedó obsoleto y se quitó (la Subasta de canciones usa el regalo de cada canción).
 // Aquí se registran las bailarinas (nombre, color y foto con recorte) y se
 // configura el widget invisible "Registro de bailarinas" (registro.html), que anota en Supabase
 // los regalos de cada una. Lo anotado se consulta y se exporta en Bailarinas → Historial.
 // Las bailarinas activas aparecen con una palomita en la barra de activación, el duelo, la
-// batalla, la carrera y el marcador (componentes/Bailarinas.tsx).
+// batalla, la carrera y el activador (componentes/Bailarinas.tsx).
 // Las fotos se recortan en el navegador (EditorFoto), se guardan aquí y se suben a Supabase
 // para que los widgets en OBS las muestren (ver src/nucleo/fotos.ts).
 // Secciones: 1. Fotos en Supabase · 2. Pruebas · 3. Vista · 4. Fila de una bailarina

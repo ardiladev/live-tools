@@ -4,7 +4,7 @@
 //   <FotoBailarina b={bailarina} />          círculo con su foto (o su inicial en su color)
 //   <SelectorBailarinas columnas=… />        la tarjeta «Bailarinas en juego»: una fila por
 //                                            bailarina y una palomita por equipo (o una sola
-//                                            columna «Participa» en la carrera y el marcador)
+//                                            columna «Participa» en la carrera y el activador)
 //   <MiembrosEquipo miembros=… />            quién está en un equipo (en su tarjeta)
 //
 // Si no hay bailarinas registradas, el selector no se muestra (los juegos quedan como antes).

@@ -1,12 +1,12 @@
 // =============================================================================
-// vistas/marcador/VistaMarcador.tsx — Juegos → Competencias → Activador (antes "Marcador")
+// vistas/activador/VistaActivador.tsx — Juegos → Competencias → Activador (antes "Marcador")
 //
 // Configura el widget marcador.html: de 1 a 6 integrantes (color opcional), los segundos que queda
 // activa cada una con cada regalo (siempre iguales o según las monedas que vale), si se ve el puntaje y el reloj de la ronda (Iniciar, Pausar,
 // Reiniciar), que llega a OBS al instante. Desde el 2026-11-29: «Cómo se encienden» (todas a la vez o
 // una a la vez, con fila) y cómo se ven las inactivas (opacidad y gris). Desde el 2026-12-14 solo
-// juegan bailarinas registradas y el público se une escribiendo su NÚMERO en el chat (se sortea al
-// iniciar; panel/numeros.ts): desde ahí cualquier regalo suyo la enciende y le suma.
+// juegan bailarinas registradas y el público se une escribiendo su NÚMERO en el chat (el de la
+// semana; panel/numeros.ts): desde ahí cualquier regalo suyo la enciende y le suma.
 // (Port de la sección 3 de legado/js/panel/vistas/marcador.js.)
 // =============================================================================
 
@@ -24,7 +24,7 @@ import { numerosVigentes, problemasNumeros } from '../../numeros';
 import { escribirNumero, regaloSuelto } from '../../pruebasNumero';
 import {
   duracionDe, ID, MAX_INTEGRANTES, MAX_NOMBRE, MAX_SEGUNDOS_ACTIVA, nuevoIntegrante, opacidadDe, POR_DEFECTO,
-  segundosActivaDe, segundosPorMonedaDe, type AjustesMarcador, type IntegranteMarcadorAjustes,
+  segundosActivaDe, segundosPorMonedaDe, type AjustesActivador, type IntegranteActivadorAjustes,
 } from './config';
 
 const segundos = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 });
@@ -37,7 +37,7 @@ function textoSegundos(s: number): string {
   return resto ? `${min} min ${resto} s` : `${min} min`;
 }
 
-export function VistaMarcador() {
+export function VistaActivador() {
   const [cfg, cambiarCfg] = useAjustesWidget(ID, POR_DEFECTO);
   const duracionS = duracionDe(cfg);
   const reloj = useRelojDeRonda({ id: ID, ajustes: cfg, cambiarAjustes: cambiarCfg, duracionS });
@@ -162,7 +162,7 @@ export function VistaMarcador() {
           <button onClick={reloj.reiniciar} title="Detiene el reloj y pone los puntos de todos en 0">Reiniciar</button>
         </div>
         <CampoDuracion etiqueta="Duración (segundos):" valor={cfg.duracion} duracionS={duracionS} alCambiar={(v) => cambiarCfg((a) => { a.duracion = v; })} />
-        <NumerosCompetencia id={ID} ids={enJuego} />
+        <NumerosCompetencia ids={enJuego} />
         <Nota>
           Iniciar, pausar y reiniciar llegan a OBS en uno o dos segundos. Reiniciar pone los puntos de todos en 0 y las apaga.{' '}
           Cómo se juega: el público escribe en el chat el número de su bailarina (se ve encima de su foto mientras la ronda está en{' '}
@@ -203,12 +203,12 @@ export function VistaMarcador() {
 
 /** Una fila: foto · nombre · número · quitar (sin bailarina, no juega). */
 function FilaIntegrante({ j, vinculada, numero, i, total, cambiarCfg }: {
-  j: IntegranteMarcadorAjustes; i: number; total: number;
+  j: IntegranteActivadorAjustes; i: number; total: number;
   /** Su bailarina: el nombre y el color son los de ella (se editan en Bailarinas). Sin ella, no juega. */
   vinculada?: Bailarina;
-  /** El número de su bailarina en el sorteo. */
+  /** El número de su bailarina de la semana. */
   numero?: number;
-  cambiarCfg: (receta: (a: Draft<AjustesMarcador>) => void) => void;
+  cambiarCfg: (receta: (a: Draft<AjustesActivador>) => void) => void;
 }) {
   const n = i + 1;
   return (

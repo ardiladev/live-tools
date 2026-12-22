@@ -86,6 +86,27 @@ export function capasDe(config: ConfigEscena | null | undefined): CapaEscena[] {
   return capas.sort((a, b) => (a.z || 0) - (b.z || 0));
 }
 
+/** Cuánto dura el desvanecido al encender, apagar, ocultar o mostrar una dinámica. */
+export const DESVANECIDO_MS = 300;
+
+/** Una capa en pantalla. `sale`: ya se apagó y se está desvaneciendo. */
+export interface CapaMontada {
+  capa: CapaEscena;
+  sale: boolean;
+}
+
+/**
+ * Las capas en pantalla al llegar otra lista: las nuevas y, saliendo, las que ya no están. Si una
+ * que salía se vuelve a encender a tiempo, sigue siendo la misma (no se recarga).
+ */
+export function montarCapas(antes: readonly CapaMontada[], nuevas: readonly CapaEscena[]): CapaMontada[] {
+  const encendidas = new Set(nuevas.map((c) => c.i));
+  return [
+    ...nuevas.map((capa) => ({ capa, sale: false })),
+    ...antes.filter((m) => !encendidas.has(m.capa.i)).map((m) => ({ capa: m.capa, sale: true })),
+  ];
+}
+
 
 // -----------------------------------------------------------------------------
 // 2. URL de cada recuadro

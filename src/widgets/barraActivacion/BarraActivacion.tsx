@@ -1,10 +1,10 @@
 // =============================================================================
-// widgets/activacion/Activacion.tsx — Widget "Barra de activación" (activacion.html, 1600 × 400)
+// widgets/barraActivacion/BarraActivacion.tsx — Widget "Barra de activación" (activacion.html, 1600 × 400)
 //
 // Arriba el reloj de la ronda; debajo, una placa de cristal con UNA barra repartida en 2 a 4
 // cuadrantes (uno por equipo: su color, la imagen del activador y su porcentaje) y la leyenda
 // (una ficha por equipo: nombre, monedas, personas unidas y quién aportó más). Abajo, el aviso.
-// Reglas en motor.ts; estilos en activacion.css (portado tal cual).
+// Reglas en motor.ts; estilos en barraActivacion.css (portado tal cual).
 // Cuadrantes y fichas se rehacen cuando cambia cuántos equipos hay (key con la cantidad), como
 // en el original.
 // Con `md: 'subasta'` se ve la «Subasta de canciones» (Subasta.tsx): mismo motor, otro dibujo.
@@ -26,12 +26,12 @@ import { prueba } from '../../nucleo/juego';
 import { numerosVisibles } from '../../nucleo/numeros';
 import { formatoReloj } from '../../nucleo/reloj';
 import type { EstadoReloj } from '../../tipos/reloj';
-import type { ConfigActivacion, EquipoActivacion } from './config';
+import type { ConfigBarraActivacion, EquipoBarraActivacion } from './config';
 import { Subasta } from './Subasta';
 import {
-  ANCHO_ETIQUETA, anchos, avisoDe, crearMotorActivacion, quienGana, type EstadoActivacion, type MotorActivacion,
+  ANCHO_ETIQUETA, anchos, avisoDe, crearMotorBarraActivacion, quienGana, type EstadoBarraActivacion, type MotorBarraActivacion,
 } from './motor';
-import './activacion.css';
+import './barraActivacion.css';
 
 const CONTEO_MS = 500; // duración de la animación del número
 const ESTADOS: Record<EstadoReloj, string> = { listo: 'Lista', corre: 'En juego', pausa: 'En pausa', fin: 'Final' };
@@ -42,10 +42,10 @@ const formato = new Intl.NumberFormat('es-CO');
 // 1. Widget
 // -----------------------------------------------------------------------------
 
-export function Activacion() {
-  const [estado, motor] = useMotor(crearMotorActivacion);
+export function BarraActivacion() {
+  const [estado, motor] = useMotor(crearMotorBarraActivacion);
   const [subasta, setSubasta] = useState<string | null>(null); // título de la subasta (null = la barra de siempre)
-  const widget = useWidget<ConfigActivacion>({
+  const widget = useWidget<ConfigBarraActivacion>({
     alConfig: (cfg) => {
       motor.aplicarConfig(cfg);
       setSubasta(cfg.md === 'subasta' ? String(cfg.ti ?? 'Subasta de canciones').slice(0, 40) : null);
@@ -129,7 +129,7 @@ export function Activacion() {
 // 2. Cuadrante de la barra (en uno muy angosto, la etiqueta se oculta)
 // -----------------------------------------------------------------------------
 
-function Cuadrante({ equipo: e, ancho, porcentaje, gana }: { equipo: EquipoActivacion; ancho: number; porcentaje: string; gana: boolean }) {
+function Cuadrante({ equipo: e, ancho, porcentaje, gana }: { equipo: EquipoBarraActivacion; ancho: number; porcentaje: string; gana: boolean }) {
   const clases = ['cuadrante', ancho < ANCHO_ETIQUETA && 'angosto', gana && 'gana'].filter(Boolean).join(' ');
   return (
     <div className={clases} style={{ '--color': e.color, width: `${ancho}%` } as CSSProperties}>
@@ -145,10 +145,10 @@ function Cuadrante({ equipo: e, ancho, porcentaje, gana }: { equipo: EquipoActiv
 // -----------------------------------------------------------------------------
 
 interface PropsFicha {
-  equipo: EquipoActivacion;
+  equipo: EquipoBarraActivacion;
   indice: number;
-  estado: EstadoActivacion;
-  motor: MotorActivacion;
+  estado: EstadoBarraActivacion;
+  motor: MotorBarraActivacion;
   gana: boolean;
   /** Corona de la ganadora (al terminar, si el panel la activó). */
   corona?: boolean;

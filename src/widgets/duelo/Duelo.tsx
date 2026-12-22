@@ -2,14 +2,16 @@
 // widgets/duelo/Duelo.tsx — Widget "Duelo VS" (duelo.html, pantalla completa: 1080 × 1920)
 //
 // Va ENCIMA de toda la escena: cada bailarina baila en una mitad de la pantalla y una línea
-// divisoria de oro las separa. Arriba, el reloj, la barra de activación de 2 cuadrantes y la
-// ficha de cada equipo (con el «VS» sobre la línea). Abajo, el aviso.
+// divisoria de oro las separa. Arriba, el reloj, la barra de activación de 2 cuadrantes con la
+// burbuja de cada bailarina a su lado (el nombre encima y su número debajo) y los puntajes dentro;
+// debajo de la barra, las burbujas de quienes apoyan a cada una (Hilera.tsx).
+// Abajo, el aviso.
 // Durante TODO el duelo, la mitad de quien va perdiendo ya se ve presa del efecto elegido
 // (Efectos.tsx); si la pasa, se libera (el efecto se va) y el efecto cae sobre la otra.
 // Al terminar el tiempo (y los 3 s de gracia), quien perdió se queda presa con su cartel y la
 // mitad de quien ganó se ilumina. Así se queda hasta la próxima ronda.
 // Reglas en motor.ts (las de la Barra de activación); diseño en duelo.css y efectos.css.
-// Secciones: 1. Widget · 2. Mitad de la pantalla · 3. Cuadrante · 4. Ficha de un equipo
+// Secciones: 1. Widget · 2. Mitad de la pantalla · 3. Cuadrante y puntaje · 4. Burbuja · 5. Ficha de un equipo
 // =============================================================================
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
@@ -27,11 +29,12 @@ import { GRACIA_MS, prueba } from '../../nucleo/juego';
 import { numerosVisibles } from '../../nucleo/numeros';
 import { formatoReloj } from '../../nucleo/reloj';
 import type { EstadoReloj } from '../../tipos/reloj';
-import type { EquipoActivacion } from '../activacion/config';
-import { anchos, avisoDe, quienGana } from '../activacion/motor';
+import type { EquipoBarraActivacion } from '../barraActivacion/config';
+import { avisoDe, quienGana } from '../barraActivacion/motor';
 import { conAlfa, mezclar, type ConfigDuelo, type Efecto as TipoEfecto } from './config';
 import { Efecto, sonarEfecto, Victoria } from './Efectos';
-import { crearMotorDuelo, faseDuelo, type EstadoDuelo, type FaseDuelo, type MotorDuelo } from './motor';
+import { Hilera } from './Hilera';
+import { anchosDuelo, crearMotorDuelo, faseDuelo, type EstadoDuelo, type FaseDuelo, type MotorDuelo } from './motor';
 import './duelo.css';
 import './efectos.css';
 
@@ -86,13 +89,28 @@ export function Duelo() {
   }, [duelo.fase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const { equipos, puntos } = estado;
-  const total = puntos.reduce((a, b) => a + b, 0);
-  const medidas = anchos(puntos);
+  const medidas = anchosDuelo(puntos);
   const lider = quienGana(puntos);
+  // Quien va ganando empuja la barra de la otra (en pausa y al terminar, la barra se queda quieta).
+  const empuja = lider !== null && equipos[lider] && duelo.fase !== 'atrapada' && lectura.estado !== 'pausa' ? lider : null;
+  const golpes = estado.golpes.reduce((a, b) => a + b, 0);
   const aviso = duelo.fase === 'conteo'
     ? { texto: '¡Tiempo! Contando los últimos regalos…', color: 'transparent' }
     : avisoDe(estado, lectura, Date.now());
   const urgente = lectura.estado === 'corre' && lectura.restanteMs <= 10000;
+  const burbuja = (i: 0 | 1) => {
+    const e = equipos[i];
+    return e ? (
+      <Burbuja
+        equipo={e}
+        golpes={estado.golpes[i] ?? 0}
+        gana={lider === i}
+        corona={duelo.fase === 'atrapada' && duelo.ganador === i && estado.final.corona}
+        verNumeros={numerosVisibles(estado.modoNumero, lectura.estado, prueba)}
+        liderSemana={esLider(e.bailarinas, liderSemana)}
+      />
+    ) : null;
+  };
 
   return (
     <>
@@ -119,25 +137,29 @@ export function Duelo() {
             <span className="estado-reloj">{ESTADOS[lectura.estado]}</span>
           </div>
 
-          {/* La barra de activación: un cuadrante por equipo, con chispas en la unión */}
-          <div className="barra-duelo">
-            {equipos.map((e, i) => (
-              <Cuadrante
-                key={i}
-                equipo={e}
-                ancho={medidas[i] ?? 0}
-                porcentaje={!total ? '' : `${Math.round(((puntos[i] ?? 0) / total) * 100)}%`}
-                gana={lider === i}
-              />
-            ))}
-            <span className="costura" style={{ left: `${medidas[0] ?? 50}%` }} aria-hidden="true" />
+          {/* La barra de activación (un cuadrante por equipo, con chispas en la unión) y, a cada
+              lado, la burbuja con la foto de su bailarina */}
+          <div className="linea-barra">
+            {burbuja(0)}
+            <div className="barra-duelo">
+              <div className="pista">
+                {equipos.map((e, i) => (
+                  <Cuadrante key={i} equipo={e} ancho={medidas[i] ?? 0} gana={lider === i} />
+                ))}
+                {empuja === null
+                  ? <span className="costura" style={{ left: `${medidas[0]}%` }} aria-hidden="true" />
+                  : <Frente equipo={equipos[empuja]!} lado={LADOS[empuja] ?? 'izq'} medidas={medidas} golpes={golpes} />}
+              </div>
+              {empuja === null ? null : <Chispas equipo={equipos[empuja]!} lado={LADOS[empuja] ?? 'izq'} medidas={medidas} />}
+              {equipos.map((e, i) => <Puntaje key={i} equipo={e} indice={i} lado={LADOS[i] ?? 'izq'} estado={estado} />)}
+            </div>
+            {burbuja(1)}
           </div>
 
           <div className="fichas">
             {equipos.map((e, i) => (
-              <Ficha key={i} equipo={e} indice={i} lado={LADOS[i] ?? 'izq'} estado={estado} motor={motor} gana={lider === i} corona={duelo.fase === 'atrapada' && duelo.ganador === i && estado.final.corona} verNumeros={numerosVisibles(estado.modoNumero, lectura.estado, prueba)} liderSemana={esLider(e.bailarinas, liderSemana)} />
+              <Ficha key={i} equipo={e} indice={i} lado={LADOS[i] ?? 'izq'} estado={estado} motor={motor} />
             ))}
-            <span className="vs" aria-hidden="true">VS</span>
           </div>
         </header>
 
@@ -163,7 +185,7 @@ export function Duelo() {
 type ModoMitad = 'libre' | 'atrapada' | 'gana';
 
 function Mitad({ lado, equipo, efecto, modo, final, estado }: {
-  lado: (typeof LADOS)[number]; equipo: EquipoActivacion; efecto: TipoEfecto; modo: ModoMitad; final: boolean; estado: EstadoDuelo;
+  lado: (typeof LADOS)[number]; equipo: EquipoBarraActivacion; efecto: TipoEfecto; modo: ModoMitad; final: boolean; estado: EstadoDuelo;
 }) {
   const atrapada = modo === 'atrapada';
   // Cada vez que vuelve a quedar atrapada, el efecto entra otra vez desde el principio (`vez`);
@@ -197,49 +219,94 @@ function Mitad({ lado, equipo, efecto, modo, final, estado }: {
 
 
 // -----------------------------------------------------------------------------
-// 3. Cuadrante de la barra
+// 3. Cuadrante de la barra, choque (quien gana empuja a la otra) y puntaje
 // -----------------------------------------------------------------------------
 
-function Cuadrante({ equipo: e, ancho, porcentaje, gana }: { equipo: EquipoActivacion; ancho: number; porcentaje: string; gana: boolean }) {
+function Cuadrante({ equipo: e, ancho, gana }: { equipo: EquipoBarraActivacion; ancho: number; gana: boolean }) {
+  return <div className={gana ? 'cuadrante gana' : 'cuadrante'} style={{ ...coloresDe(e.color), width: `${ancho}%` }} />;
+}
+
+interface PropsFrente {
+  /** El equipo que va ganando (el que empuja). */
+  equipo: EquipoBarraActivacion;
+  lado: (typeof LADOS)[number];
+  medidas: readonly [number, number];
+}
+
+/** Dónde se tocan las barras y con cuánta fuerza se empuja (más ventaja, empujones más largos). */
+const estiloFrente = ({ equipo, medidas }: PropsFrente): CSSProperties => ({
+  ...coloresDe(equipo.color),
+  left: `${medidas[0]}%`,
+  '--fuerza': (0.7 + Math.abs(medidas[0] - 50) / 50).toFixed(2),
+} as CSSProperties);
+
+/** El borde de quien va ganando: una punta de su color que embiste a la otra barra. */
+function Frente({ golpes, ...props }: PropsFrente & { golpes: number }) {
   return (
-    <div className={gana ? 'cuadrante gana' : 'cuadrante'} style={{ ...coloresDe(e.color), width: `${ancho}%` }}>
+    <span className={`frente ${props.lado}`} style={estiloFrente(props)} aria-hidden="true">
+      <span className="onda" />
+      <span className="onda segunda" />
+      <span className="empujon" />
+      <span className="flechas" />
+      {/* Con cada regalo que suma, un destello del choque (la key lo repite). */}
+      {golpes ? <span key={golpes} className="destello" /> : null}
+    </span>
+  );
+}
+
+/** Hacia dónde sale cada chispa del choque: [avance, altura, tamaño], en unidades --u. */
+const CHISPAS = [[5, -5, .6], [7.5, -2.6, .45], [8.5, .6, .55], [7, 3, .4], [4.5, 5.2, .6], [2.5, -5.8, .4], [2, 5.8, .45]] as const;
+
+/** Las chispas van fuera de la pista (que recorta), para que salten por encima y por debajo. */
+function Chispas(props: PropsFrente) {
+  return (
+    <span className={`frente chispas ${props.lado}`} style={estiloFrente(props)} aria-hidden="true">
+      {CHISPAS.map(([x, y, t], i) => <i key={i} style={{ '--x': x, '--y': y, '--t': t } as CSSProperties} />)}
+    </span>
+  );
+}
+
+/**
+ * El puntaje de un equipo, dentro de la barra y pegado a la burbuja de su bailarina. Va encima de
+ * los cuadrantes y no dentro del suyo: así se lee completo aunque vaya perdiendo por mucho.
+ */
+function Puntaje({ equipo: e, indice: i, lado, estado }: { equipo: EquipoBarraActivacion; indice: number; lado: (typeof LADOS)[number]; estado: EstadoDuelo }) {
+  const mostrado = useCifraAnimada(estado.puntos[i] ?? 0, { ms: CONTEO_MS, animar: estado.animarCifras, pintada: estado.pintadas });
+  return (
+    <div className={`puntaje ${lado}`}>
       <img className="regalo" alt="" src={e.imagen || undefined} hidden={!e.imagen} />
-      <span className="porcentaje">{porcentaje}</span>
+      <span className="monedas">{formato.format(mostrado)}</span>
     </div>
   );
 }
 
 
 // -----------------------------------------------------------------------------
-// 4. Ficha de un equipo (izquierda o derecha, en espejo)
+// 4. Burbuja con la foto, al lado de la barra (el nombre va encima y su número, en el borde de abajo)
 // -----------------------------------------------------------------------------
 
-interface PropsFicha {
-  equipo: EquipoActivacion;
-  indice: number;
-  lado: (typeof LADOS)[number];
-  estado: EstadoDuelo;
-  motor: MotorDuelo;
+interface PropsBurbuja {
+  equipo: EquipoBarraActivacion;
+  /** Sube con cada regalo que suma: la burbuja da un golpe. */
+  golpes: number;
   gana: boolean;
   /** Corona de la ganadora (al terminar, si el panel la activó). */
-  corona?: boolean;
-  /** Modo número con la ronda en curso: el número de sus bailarinas encima de la foto. */
-  verNumeros?: boolean;
+  corona: boolean;
+  /** Modo número con la ronda en curso: el número de sus bailarinas debajo de la foto. */
+  verNumeros: boolean;
   /** Va primera en la Liga de la semana: coronita en la esquina de la foto. */
-  liderSemana?: boolean;
+  liderSemana: boolean;
 }
 
-function Ficha({ equipo: e, indice: i, lado, estado, motor, gana, corona = false, verNumeros = false, liderSemana = false }: PropsFicha) {
+function Burbuja({ equipo: e, golpes, gana, corona, verNumeros, liderSemana }: PropsBurbuja) {
   const nodo = useRef<HTMLDivElement>(null);
-  const golpe = useReiniciarAnimacion(nodo, 'golpe', estado.golpes[i] ?? 0);
-  const mostrado = useCifraAnimada(estado.puntos[i] ?? 0, { ms: CONTEO_MS, animar: estado.animarCifras, pintada: estado.pintadas });
-  const mejor = estado.mejores[i];
-  const clases = ['ficha', 'cristal', lado, gana && 'gana', golpe && 'golpe'].filter(Boolean).join(' ');
+  const golpe = useReiniciarAnimacion(nodo, 'golpe', golpes);
   const numero = verNumeros && !corona && conNumeros(e.numeros);
   const coronita = liderSemana && !corona;
 
   return (
-    <div className={clases} style={coloresDe(e.color)} ref={nodo}>
+    <div className={['burbuja', gana && 'gana', golpe && 'golpe'].filter(Boolean).join(' ')} style={coloresDe(e.color)} ref={nodo}>
+      <div className="nombre">{e.nombre}</div>
       <div className={['icono', conFotos(e.fotos) && 'con-fotos', corona && 'con-corona', (numero || coronita) && 'con-numero'].filter(Boolean).join(' ')}>
         <img className="regalo" alt="" src={e.imagen || undefined} hidden={!e.imagen} />
         <span className="inicial" aria-hidden="true">{e.imagen ? '' : e.nombre.charAt(0).toUpperCase()}</span>
@@ -247,14 +314,27 @@ function Ficha({ equipo: e, indice: i, lado, estado, motor, gana, corona = false
         {corona ? <span className="corona-final" aria-hidden="true">♛</span> : null}
         <Numeros numeros={numero ? e.numeros : []} lider={coronita} />
       </div>
-      <div className="datos">
-        <div className="nombre">{e.nombre}</div>
-        <div className="monedas">{formato.format(mostrado)}</div>
-        <div className="detalle">
-          <span className="miembros">{`👥 ${estado.miembros[i] ?? 0}`}</span>
-          {mejor ? <span className="mejor">{`⭐ ${mejor}`}</span> : null}
-        </div>
-      </div>
+    </div>
+  );
+}
+
+
+// -----------------------------------------------------------------------------
+// 5. Ficha de un equipo (izquierda o derecha, en espejo): burbujas de quienes la apoyan (sin nombres)
+// -----------------------------------------------------------------------------
+
+interface PropsFicha {
+  equipo: EquipoBarraActivacion;
+  indice: number;
+  lado: (typeof LADOS)[number];
+  estado: EstadoDuelo;
+  motor: MotorDuelo;
+}
+
+function Ficha({ equipo: e, indice: i, lado, estado, motor }: PropsFicha) {
+  return (
+    <div className={`ficha ${lado}`} style={coloresDe(e.color)}>
+      <Hilera apoyos={estado.apoyos[i] ?? []} />
       {estado.sumas.filter((s) => s.equipo === i).map((s) => (
         <span key={s.id} className="suma" onAnimationEnd={() => motor.quitarSuma(s.id)}>{`+${formato.format(s.suma)}`}</span>
       ))}

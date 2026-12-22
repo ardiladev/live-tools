@@ -2,7 +2,7 @@
 // widgets/show/tipos.ts — Tipos del «Show por rondas» (show.html)
 //
 // Port del proyecto de pruebas aurea-tools (packages/core/src/tipos.ts, 2026-12-18). Cambios:
-//   - cada bailarina trae su NÚMERO (el sorteo global de las competencias, panel/numeros.ts) y el
+//   - cada bailarina trae su NÚMERO (el de la semana, panel/numeros.ts) y el
 //     id de su foto (`fotoId`, como en los demás juegos: la foto se busca con useFotos);
 //   - los regalos ya llegan contados una vez (rastreadorRegalos): sin `inicioRacha`;
 //   - la liga de la semana no vive aquí: el motor avisa (Anotacion) y el widget la anota en Supabase.

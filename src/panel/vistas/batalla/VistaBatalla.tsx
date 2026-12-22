@@ -5,7 +5,7 @@
 // opcional), el cronómetro por rondas (Iniciar / Pausar / Nueva ronda), "Reiniciar batalla" y
 // "Reiniciar victorias". Las órdenes llegan a OBS al instante (sincronizar.subir).
 // Desde el 2026-12-14, siempre con cronómetro y con NÚMEROS: el público se une escribiendo en el chat
-// el número de una bailarina del equipo (se sortea al iniciar; panel/numeros.ts).
+// el número de una bailarina del equipo (el de la semana; panel/numeros.ts).
 // (Port de la sección 3 de legado/js/panel/vistas/batalla.js.)
 // =============================================================================
 
@@ -118,7 +118,7 @@ export function VistaBatalla() {
           oculto={sinReloj}
           alCambiar={(v) => cambiarCfg((a) => { a.duracion = v; })}
         />
-        <NumerosCompetencia id={ID} ids={equipos.flatMap((e) => e.miembros.map((b) => b.id))} />
+        <NumerosCompetencia ids={equipos.flatMap((e) => e.miembros.map((b) => b.id))} />
         <Aviso aviso={avisoReinicio} />
         <div className="aviso error" role="status">{avisos.join(' ')}</div>
         <p className="nota" hidden={sinReloj}>

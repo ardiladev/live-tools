@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { GRACIA_MS } from '../../nucleo/juego';
 import { leerReloj } from '../../nucleo/reloj';
 import type { RelojRonda } from '../../tipos/reloj';
+import { MAX_APOYOS } from '../barraActivacion/motor';
 import { EFECTOS, conAlfa, efectoDeRonda, eleccionDe, mezclar, textoCartel } from './config';
-import { crearMotorDuelo, faseDuelo } from './motor';
+import { anchosDuelo, crearMotorDuelo, ESPACIO_MINIMO, faseDuelo } from './motor';
 
 const AHORA = 1_800_000_000_000;
 const corriendo = (restanteMs: number): RelojRonda => ({ e: 'corre', d: 180, fin: AHORA + restanteMs, r: 0 });
@@ -48,6 +49,19 @@ describe('faseDuelo', () => {
     const pasada: RelojRonda = { e: 'corre', d: 180, fin: AHORA - GRACIA_MS - 1, r: 0 };
     expect(fase(pasada, [7, 7]).fase).toBe('empate');
     expect(fase(pasada, [0, 0]).fase).toBe('empate');
+  });
+});
+
+describe('anchosDuelo', () => {
+  it('cada una conserva su espacio aunque no tenga puntos, y empatadas van a la mitad', () => {
+    expect(anchosDuelo([0, 0])).toEqual([50, 50]);
+    expect(anchosDuelo([30, 30])).toEqual([50, 50]);
+    expect(anchosDuelo([100, 0])).toEqual([100 - ESPACIO_MINIMO, ESPACIO_MINIMO]);
+    expect(anchosDuelo([0, 5])).toEqual([ESPACIO_MINIMO, 100 - ESPACIO_MINIMO]);
+  });
+
+  it('con mucha ventaja, un regalo todavía mueve la barra', () => {
+    expect(anchosDuelo([1000, 50])[1]).toBeGreaterThan(anchosDuelo([1000, 10])[1]);
   });
 });
 
@@ -105,5 +119,37 @@ describe('motor del duelo', () => {
     e = motor.obtener();
     expect(e.puntos).toEqual([0, 25]);
     expect(e.miembros).toEqual([0, 1]);
+  });
+
+  const regalo = (n: number, giftId: string, diamantes: number, foto?: string) =>
+    ({ tipo: 'regalo' as const, usuario: `P${n}`, uid: `u${n}`, giftId, nombre: '', cantidad: 1, diamantes, imagen: '', ...(foto ? { foto } : {}) });
+  const config = (w: string) => ({
+    w, ro: 1, eq: [{ n: 'Ana', g: '1', v: 1 }, { n: 'Bea', g: '2', v: 1 }], t: { e: 'corre', d: 180, fin: Date.now() + 60_000 },
+  });
+
+  it('publica quién apoya a cada una, con su foto, y pasa de lado a quien se cambia', () => {
+    const motor = crearMotorDuelo();
+    motor.aplicarConfig(config('apoyos'));
+    motor.alEvento(regalo(1, '1', 1));
+    motor.alEvento(regalo(2, '1', 1, 'https://x/2.webp'));
+    motor.alEvento(regalo(1, '99', 1, 'https://x/1.webp')); // la foto puede llegar después
+    motor.alEvento(regalo(2, '99', 1, 'https://x/2.webp?firma=otra')); // se queda la primera
+    expect(motor.obtener().apoyos).toEqual([
+      [{ clave: 'u1', nombre: 'P1', foto: 'https://x/1.webp' }, { clave: 'u2', nombre: 'P2', foto: 'https://x/2.webp' }], [],
+    ]);
+    motor.alEvento(regalo(1, '2', 1));
+    expect(motor.obtener().apoyos.map((l) => l.map((a) => a.clave))).toEqual([['u2'], ['u1']]);
+  });
+
+  it('con más personas de las que se muestran, quedan las que más aportan y las últimas', () => {
+    const motor = crearMotorDuelo();
+    motor.aplicarConfig(config('muchas'));
+    motor.alEvento(regalo(0, '1', 500));
+    for (let n = 1; n <= MAX_APOYOS + 4; n++) motor.alEvento(regalo(n, '1', 1));
+    const claves = motor.obtener().apoyos[0]!.map((a) => a.clave);
+    expect(claves).toHaveLength(MAX_APOYOS);
+    expect(claves[0]).toBe('u0');
+    expect(claves[1]).toBe('u6');
+    expect(claves.at(-1)).toBe(`u${MAX_APOYOS + 4}`);
   });
 });

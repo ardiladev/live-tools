@@ -3,7 +3,7 @@
 //
 // Se registran en Bailarinas → Registro (vistas/bailarinas) y se guardan con los ajustes del
 // widget "Registro de bailarinas" (widgets.registro.bailarinas, en el localStorage del panel).
-// Los juegos (barra de activación, duelo, batalla, carrera y marcador) las eligen con una
+// Los juegos (barra de activación, duelo, batalla, carrera y activador) las eligen con una
 // palomita: el equipo o integrante guarda SOLO el id (`bailarinas` o `bailarina`), y al armar
 // la configuración del widget se completan aquí su nombre, color, activador y foto. Así, si
 // cambias la foto o el color de una bailarina, cambia en todos los juegos a la vez.
@@ -54,9 +54,11 @@ export type AjustesRegistro = {
   ronda: number;
   /** Hora (ms) del último «Empezar un LIVE nuevo» (los widgets de pantalla vuelven a 0). */
   rondaHora?: number;
-  /** Último sorteo de números { id de la bailarina: número } (ver panel/numeros.ts). */
+  /** Los números repartidos { id de la bailarina: número } (ver panel/numeros.ts). */
   numeros?: Record<string, number>;
-  /** Hora (ms) del último sorteo (sin sorteo, las bailarinas todavía no tienen número). */
+  /** La semana de la liga (AjustesLiga.semana) para la que se repartieron. */
+  numerosSemana?: number;
+  /** Hora (ms) en que empezó la última ronda con números (al cambiar, nadie sigue con nadie). */
   sorteo?: number;
 };
 
@@ -162,7 +164,7 @@ export function asignarBailarina(
 }
 
 /**
- * Carrera y marcador: marca (`si`) o desmarca a la bailarina `id` como integrante. Al marcarla
+ * Carrera y activador: marca (`si`) o desmarca a la bailarina `id` como integrante. Al marcarla
  * toma el lugar del primer integrante que siga con su nombre de fábrica («Integrante 3»); si no
  * hay, se agrega uno nuevo (con `nuevo()`), hasta `max`. Al desmarcarla se quita su integrante
  * (si es el único, solo se desvincula). Devuelve '' o un aviso para mostrar.

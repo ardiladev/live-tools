@@ -1,5 +1,5 @@
 // =============================================================================
-// vistas/marcador/config.ts — Ajustes del "Activador" (antes "Marcador") y configuración de su widget
+// vistas/activador/config.ts — Ajustes del "Activador" (antes "Marcador") y configuración de su widget
 //
 // De 1 a 6 integrantes, cada uno con su nombre, color (opcional), regalo y monedas por regalo;
 // sin barras ni metas. Cuando llega el regalo de una, queda activa `segundosActiva` segundos y
@@ -19,8 +19,8 @@ import { idAleatorio } from '../../../nucleo/nube';
 import type { EstadoPanel } from '../../../tipos/panel';
 import type { RelojRonda } from '../../../tipos/reloj';
 import {
-  MAX_INTEGRANTES, MAX_SEGUNDOS_ACTIVA, MAX_SEGUNDOS_POR_MONEDA, OPACIDAD_INACTIVA, type ConfigMarcador,
-} from '../../../widgets/marcador/config';
+  MAX_INTEGRANTES, MAX_SEGUNDOS_ACTIVA, MAX_SEGUNDOS_POR_MONEDA, OPACIDAD_INACTIVA, type ConfigActivador,
+} from '../../../widgets/activador/config';
 import { claveFotos, completarParticipante } from '../../bailarinas';
 import { claveHoraFeliz } from '../../modulos';
 import { CLAVE_MODO_NUMERO, claveNumeros } from '../../numeros';
@@ -32,10 +32,11 @@ import { acotarDuracion, textoLimpio } from '../../piezas';
 import { COLORES, REGALOS_INICIALES } from '../carrera/config';
 
 export { MAX_INTEGRANTES, MAX_SEGUNDOS_ACTIVA, REGALOS_INICIALES };
+// El id sigue siendo 'marcador' (nombre anterior): es la clave de lo guardado, de Supabase y de la URL. NO cambiar.
 export const ID = 'marcador';
 export const MAX_NOMBRE = 24;
 
-export type IntegranteMarcadorAjustes = {
+export type IntegranteActivadorAjustes = {
   id: string;
   nombre: string;
   color: string;
@@ -48,7 +49,7 @@ export type IntegranteMarcadorAjustes = {
   bailarina?: string;
 };
 
-export type AjustesMarcador = {
+export type AjustesActivador = {
   titulo: string;
   duracion: number;
   /** Por defecto los regalos cuentan siempre, hasta reiniciar. */
@@ -73,16 +74,16 @@ export type AjustesMarcador = {
   inactivasGris: boolean;
   reloj: RelojRonda;
   ronda: number;
-  integrantes: IntegranteMarcadorAjustes[];
+  integrantes: IntegranteActivadorAjustes[];
 };
 
 // Regalos con los que arranca cada integrante nuevo (los mismos de la carrera).
-export function nuevoIntegrante(i: number, id: string = idAleatorio(6)): IntegranteMarcadorAjustes {
+export function nuevoIntegrante(i: number, id: string = idAleatorio(6)): IntegranteActivadorAjustes {
   const regalo = REGALOS_INICIALES[i % REGALOS_INICIALES.length] ?? REGALOS_INICIALES[0];
   return { id, nombre: `Integrante ${i + 1}`, color: COLORES[i % COLORES.length] ?? '#D4AF37', usarColor: true, ...regalo };
 }
 
-export const POR_DEFECTO: AjustesMarcador = {
+export const POR_DEFECTO: AjustesActivador = {
   titulo: '',
   duracion: 300,
   soloConReloj: false,
@@ -101,16 +102,16 @@ export const POR_DEFECTO: AjustesMarcador = {
   integrantes: [0, 1, 2, 3].map((i) => nuevoIntegrante(i, `m${i + 1}`)),
 };
 
-export const duracionDe = (a: AjustesMarcador): number => acotarDuracion(a.duracion, POR_DEFECTO.duracion);
+export const duracionDe = (a: AjustesActivador): number => acotarDuracion(a.duracion, POR_DEFECTO.duracion);
 
 /** Segundos de activación, entre 1 y MAX_SEGUNDOS_ACTIVA (vacío o inválido = el valor por defecto). */
-export function segundosActivaDe(a: AjustesMarcador): number {
+export function segundosActivaDe(a: AjustesActivador): number {
   const n = Math.round(Number(a.segundosActiva));
   return n > 0 ? Math.min(MAX_SEGUNDOS_ACTIVA, n) : POR_DEFECTO.segundosActiva;
 }
 
 /** Modo monedas: segundos por cada moneda (0 = tiempo fijo). Vacío o inválido = 10 monedas → 5 s. */
-export function segundosPorMonedaDe(a: AjustesMarcador): number {
+export function segundosPorMonedaDe(a: AjustesActivador): number {
   if (a.modoTiempo === 'fijo') return 0;
   const monedas = Number(a.monedasTiempo) > 0 ? Number(a.monedasTiempo) : POR_DEFECTO.monedasTiempo;
   const segundos = Number(a.segundosTiempo) > 0 ? Number(a.segundosTiempo) : POR_DEFECTO.segundosTiempo;
@@ -118,7 +119,7 @@ export function segundosPorMonedaDe(a: AjustesMarcador): number {
 }
 
 /** Opacidad de las inactivas (%) entre 10 y 100 (vacío o inválido = el valor por defecto). */
-export function opacidadDe(a: AjustesMarcador): number {
+export function opacidadDe(a: AjustesActivador): number {
   const n = Math.round(Number(a.opacidadInactiva));
   return n > 0 ? Math.min(100, Math.max(10, n)) : POR_DEFECTO.opacidadInactiva;
 }
@@ -132,7 +133,7 @@ export function integrantesEnJuego<T extends { bailarina?: string; nombre: strin
     .slice(0, MAX_INTEGRANTES);
 }
 
-export function configMarcador(estado: EstadoPanel): ConfigMarcador {
+export function configActivador(estado: EstadoPanel): ConfigActivador {
   const cfg = ajustesDe(estado, ID, POR_DEFECTO);
   return {
     ti: textoLimpio(cfg.titulo).slice(0, 30),
@@ -163,11 +164,11 @@ export function configMarcador(estado: EstadoPanel): ConfigMarcador {
   };
 }
 
-export const validarMarcador = (estado: EstadoPanel): string =>
+export const validarActivador = (estado: EstadoPanel): string =>
   (ajustesDe(estado, ID, POR_DEFECTO).integrantes.length ? '' : 'El activador necesita al menos 1 integrante.');
 
 /** Problemas de los regalos asignados (no impiden enviar la configuración). */
-export function problemasRegalos(lista: readonly IntegranteMarcadorAjustes[]): string[] {
+export function problemasRegalos(lista: readonly IntegranteActivadorAjustes[]): string[] {
   const problemas: string[] = [];
   lista.forEach((j, i) => {
     if (!textoLimpio(j.giftId) && !textoLimpio(j.regalo)) problemas.push(`${textoLimpio(j.nombre) || `El integrante ${i + 1}`} no tiene regalo: no se activará ni sumará puntos.`);
@@ -178,4 +179,4 @@ export function problemasRegalos(lista: readonly IntegranteMarcadorAjustes[]): s
   return problemas;
 }
 
-registrar(ID, { config: (estado) => ({ ...configMarcador(estado), ...claveHoraFeliz(estado) }) /* + Hora feliz (panel/modulos.ts) */, validar: validarMarcador });
+registrar(ID, { config: (estado) => ({ ...configActivador(estado), ...claveHoraFeliz(estado) }) /* + Hora feliz (panel/modulos.ts) */, validar: validarActivador });

@@ -1,5 +1,5 @@
 // =============================================================================
-// widgets/activacion/motor.ts — Reglas de la "Barra de activación" (sin React)
+// widgets/barraActivacion/motor.ts — Reglas de la "Barra de activación" (sin React)
 //
 // Una sola barra repartida en 2 a 4 cuadrantes, uno por equipo. Cada equipo tiene su regalo
 // activador. Las reglas (las mismas del widget original, legado/js/widgets/activacion.js):
@@ -53,7 +53,7 @@ import type { EventoChat, EventoLike, EventoLive, EventoRegalo } from '../../tip
 import type { LecturaReloj, RelojRonda } from '../../tipos/reloj';
 import {
   MAX_EQUIPOS, MIN_EQUIPOS, normalizarEquipo,
-  type ConfigActivacion, type EquipoActivacion, type EquipoConfigActivacion,
+  type ConfigBarraActivacion, type EquipoBarraActivacion, type EquipoConfigBarraActivacion,
 } from './config';
 
 export const CLAVE_RONDA = 'live-tools:activacion:';
@@ -62,6 +62,7 @@ export const ANCHO_ETIQUETA = 8;    // % mínimo de un cuadrante para mostrar su
 export const AVISO_UNION_MS = 3500; // cuánto se ve "Fulano se unió a…"
 export const AVISO_FINAL_S = 5;     // segundos finales con "tic" de aviso
 export const MAX_PERSONAS = 5000;   // personas que se recuerdan por ronda (el guardado no crece sin fin)
+export const MAX_APOYOS = 60;       // personas de cada equipo que se muestran como burbuja (Duelo VS)
 
 const formato = new Intl.NumberFormat('es-CO');
 
@@ -82,13 +83,24 @@ export interface SumaFlotante {
   suma: number;
 }
 
-export interface EstadoActivacion {
-  equipos: EquipoActivacion[];
+/** Alguien del público unido a un equipo, para pintarlo como burbuja (Duelo VS). */
+export interface Apoyo {
+  clave: string;
+  nombre: string;
+  /** Su foto de TikTok, o '' si no llegó. */
+  foto: string;
+}
+
+export interface EstadoBarraActivacion {
+  equipos: EquipoBarraActivacion[];
   reloj: RelojRonda;
   /** Monedas de los equipos en juego. */
   puntos: number[];
   /** Personas unidas a cada equipo. */
   miembros: number[];
+  /** Quiénes son, en el orden en que se unieron (solo con `conApoyos`; si no, vacío). Si pasan de
+      MAX_APOYOS, quedan los que más aportaron y, entre iguales, los últimos en llegar. */
+  apoyos: Apoyo[][];
   /** Quién aportó más a cada equipo (null = nadie). */
   mejores: (string | null)[];
   avisoUnion: { texto: string; hasta: number } | null;
@@ -115,8 +127,8 @@ export interface EstadoActivacion {
   liga: Liga;
 }
 
-export interface MotorActivacion extends Observable<EstadoActivacion> {
-  aplicarConfig(cfg: ConfigActivacion): void;
+export interface MotorBarraActivacion extends Observable<EstadoBarraActivacion> {
+  aplicarConfig(cfg: ConfigBarraActivacion): void;
   alEvento(evento: EventoLive): void;
   quitarSuma(id: number): void;
   /** Sonidos del reloj y repintado al cambiar de estado (se llama cuando cambia el estado o el segundo). */
@@ -129,6 +141,8 @@ interface Persona {
   equipo: number;
   /** Monedas que aportó a cada uno de los 4 equipos. */
   aportes: number[];
+  /** Su foto de TikTok (solo con `conApoyos`). */
+  foto?: string;
 }
 
 /** Monedas de los 4 equipos, y lo que aportó cada persona a cada uno (lo que falte, en 0). */
@@ -162,7 +176,7 @@ export function anchos(lista: readonly number[]): number[] {
 }
 
 /** El aviso de abajo (quién se unió, quién va ganando, quién ganó) y su color. */
-export function avisoDe(e: EstadoActivacion, lectura: LecturaReloj, ahora: number): { texto: string; color: string } {
+export function avisoDe(e: EstadoBarraActivacion, lectura: LecturaReloj, ahora: number): { texto: string; color: string } {
   const lider = quienGana(e.puntos);
   const hayMonedas = Math.max(0, ...e.puntos) > 0;
   let texto: string;
@@ -184,18 +198,19 @@ export function avisoDe(e: EstadoActivacion, lectura: LecturaReloj, ahora: numbe
 
 /**
  * `prefijo`: dónde se guarda la ronda (el Duelo VS usa estas mismas reglas con su propia clave,
- * src/widgets/duelo).
+ * src/widgets/duelo). `conApoyos`: además publica quién está en cada equipo, con su foto (y guarda
+ * la foto de quienes se ven como quinto dato de su fila en `per`).
  */
-export function crearMotorActivacion(prefijo: string = CLAVE_RONDA): MotorActivacion {
-  const estado = crearEstadoObservable<EstadoActivacion>({
-    equipos: [], reloj: { e: 'listo', d: 180 }, puntos: [], miembros: [], mejores: [], avisoUnion: null,
+export function crearMotorBarraActivacion(prefijo: string = CLAVE_RONDA, { conApoyos = false }: { conApoyos?: boolean } = {}): MotorBarraActivacion {
+  const estado = crearEstadoObservable<EstadoBarraActivacion>({
+    equipos: [], reloj: { e: 'listo', d: 180 }, puntos: [], miembros: [], apoyos: [], mejores: [], avisoUnion: null,
     animarCifras: false, pintadas: 0, sumas: [], golpes: cuatro(),
     unidad: 'monedas', invitacion: INVITACION_REGALO, ronda: 0, final: normalizarFinal(undefined), widget: '',
     modoNumero: false,
     liga: SIN_LIGA,
   });
 
-  let equipos: EquipoActivacion[] = [];
+  let equipos: EquipoBarraActivacion[] = [];
   let precios: Record<string, unknown> = {};
   let sonido = true;
   let ronda: number | null = null;
@@ -211,7 +226,7 @@ export function crearMotorActivacion(prefijo: string = CLAVE_RONDA): MotorActiva
   // uno a mitad de ronda y luego lo vuelve a poner.
   let puntos: number[] = cuatro();
   let personas = new Map<string, Persona>();
-  let avisoUnion: EstadoActivacion['avisoUnion'] = null;
+  let avisoUnion: EstadoBarraActivacion['avisoUnion'] = null;
   let siguienteSuma = 1;
   let estadoAnterior: LecturaReloj['estado'] | null = null;
   let ultimoTic: number | null = null;
@@ -238,14 +253,34 @@ export function crearMotorActivacion(prefijo: string = CLAVE_RONDA): MotorActiva
     return { miembros, mejores: mejores.map((m) => m?.nombre ?? null) };
   }
 
+  /** Quiénes se ven como burbuja en cada equipo (ver EstadoBarraActivacion.apoyos). */
+  function apoyosEquipos(): Apoyo[][] {
+    if (!conApoyos) return [];
+    const grupos: { apoyo: Apoyo; aporte: number; orden: number }[][] = equipos.map(() => []);
+    let orden = 0;
+    for (const [clave, p] of personas) {
+      const i = equipoDe(p);
+      grupos[i]?.push({ apoyo: { clave, nombre: p.nombre, foto: p.foto ?? '' }, aporte: p.aportes[i] ?? 0, orden: orden++ });
+    }
+    return grupos.map((grupo) => (grupo.length <= MAX_APOYOS ? grupo
+      : grupo.sort((a, b) => b.aporte - a.aporte || b.orden - a.orden).slice(0, MAX_APOYOS).sort((a, b) => a.orden - b.orden)
+    ).map((g) => g.apoyo));
+  }
+
+  /** Recuerda la foto de la persona. La primera que llega: la dirección cambia en cada evento. */
+  function recordarFoto(persona: Persona, foto: string | undefined): void {
+    if (conApoyos && !persona.foto) persona.foto = urlSegura(foto);
+  }
+
   /** Publica lo que se pinta. `repintar`: como el pintar() del original (cifras, aviso, leyenda). */
-  function publicar(cambios: Partial<EstadoActivacion> = {}, { repintar = true } = {}): void {
+  function publicar(cambios: Partial<EstadoBarraActivacion> = {}, { repintar = true } = {}): void {
     estado.fijar((e) => ({
       ...e,
       equipos: [...equipos],
       reloj,
       puntos: enJuego(),
       ...resumenEquipos(),
+      apoyos: apoyosEquipos(),
       avisoUnion,
       pintadas: repintar ? e.pintadas + 1 : e.pintadas,
       ...cambios,
@@ -260,22 +295,27 @@ export function crearMotorActivacion(prefijo: string = CLAVE_RONDA): MotorActiva
     if (Array.isArray(guardado.p)) puntos = cuatro(guardado.p);
     if (Array.isArray(guardado.per)) {
       for (const fila of guardado.per) {
-        const [clave, nombre, equipo, aportes] = Array.isArray(fila) ? fila : [];
+        const [clave, nombre, equipo, aportes, foto] = Array.isArray(fila) ? fila : [];
         if (!clave || !Array.isArray(aportes)) continue;
-        personas.set(String(clave), { nombre: String(nombre || ''), equipo: Number.isInteger(equipo) ? Number(equipo) : -1, aportes: cuatro(aportes) });
+        const persona: Persona = { nombre: String(nombre || ''), equipo: Number.isInteger(equipo) ? Number(equipo) : -1, aportes: cuatro(aportes) };
+        recordarFoto(persona, foto);
+        personas.set(String(clave), persona);
       }
     }
   }
 
   function guardarRonda(): void {
-    const per = [...personas].map(([clave, p]) => [clave, p.nombre, p.equipo, p.aportes]);
+    // Las fotos, solo las de quienes se ven: sus direcciones son largas y el guardado no debe crecer.
+    const conFoto = new Set(apoyosEquipos().flat().filter((a) => a.foto).map((a) => a.clave));
+    const per = [...personas].map(([clave, p]) => (
+      conFoto.has(clave) ? [clave, p.nombre, p.equipo, p.aportes, p.foto] : [clave, p.nombre, p.equipo, p.aportes]));
     escribirGuardado(claveGuardado, { ro: ronda, p: puntos, per });
   }
 
   // ---------- Configuración ----------
 
-  function aplicarConfig(cfg: ConfigActivacion): void {
-    const lista: (EquipoConfigActivacion | undefined)[] = Array.isArray(cfg.eq) ? cfg.eq.slice(0, MAX_EQUIPOS) : [];
+  function aplicarConfig(cfg: ConfigBarraActivacion): void {
+    const lista: (EquipoConfigBarraActivacion | undefined)[] = Array.isArray(cfg.eq) ? cfg.eq.slice(0, MAX_EQUIPOS) : [];
     while (lista.length < MIN_EQUIPOS) lista.push({});
     const cantidadAntes = equipos.length;
     equipos = lista.map(normalizarEquipo);
@@ -300,7 +340,7 @@ export function crearMotorActivacion(prefijo: string = CLAVE_RONDA): MotorActiva
     for (const persona of personas.values()) persona.aportes = cuatro(persona.aportes);
 
     // Si cambia cuántos equipos hay, el original rehace las fichas: los "+N" que subían se van.
-    const cambios: Partial<EstadoActivacion> = {
+    const cambios: Partial<EstadoBarraActivacion> = {
       animarCifras: false, unidad: unidadDe(conteo), invitacion: invitacionDe(conteo, numero),
       ronda: ronda ?? 0, final: normalizarFinal(cfg), widget: String(cfg.w || ''), modoNumero: numero, liga: normalizarLiga(cfg),
     };
@@ -351,7 +391,7 @@ export function crearMotorActivacion(prefijo: string = CLAVE_RONDA): MotorActiva
   }
 
   /** Suma al equipo de la persona (con la Hora feliz) y prepara el "+N" y el golpe de su ícono. */
-  function sumar(persona: Persona, base: number, cambios: Partial<EstadoActivacion>): void {
+  function sumar(persona: Persona, base: number, cambios: Partial<EstadoBarraActivacion>): void {
     const i = persona.equipo;
     const suma = Math.round(base * multiplicador(horaFeliz));
     if (suma <= 0) return;
@@ -389,8 +429,9 @@ export function crearMotorActivacion(prefijo: string = CLAVE_RONDA): MotorActiva
     const persona = activado >= 0 ? unirse(clave, evento.usuario, activado) : personas.get(clave);
     if (!persona || equipoDe(persona) < 0) { salir(); return; } // no se ha unido a ningún equipo en juego: no suma
     persona.nombre = String(evento.usuario || persona.nombre || 'Alguien').slice(0, 24);
+    recordarFoto(persona, evento.foto);
 
-    const cambios: Partial<EstadoActivacion> = { animarCifras: true };
+    const cambios: Partial<EstadoBarraActivacion> = { animarCifras: true };
     if (cuentaAhora() && cuentanRegalos(conteo)) sumar(persona, monedasDe(evento, activado), cambios);
     guardarRonda();
     publicar(cambios);
@@ -410,6 +451,7 @@ export function crearMotorActivacion(prefijo: string = CLAVE_RONDA): MotorActiva
     const persona = unirse(clave, evento.usuario, i);
     if (!persona) return;
     persona.nombre = String(evento.usuario || persona.nombre || 'Alguien').slice(0, 24);
+    recordarFoto(persona, evento.foto);
     guardarRonda();
     publicar({ animarCifras: true });
   }
@@ -419,11 +461,12 @@ export function crearMotorActivacion(prefijo: string = CLAVE_RONDA): MotorActiva
     if (!cuentanLikes(conteo) || rondaCerrada() || !cuentaAhora()) return;
     const persona = personas.get(claveDe(evento));
     if (!persona || equipoDe(persona) < 0) return;
+    recordarFoto(persona, evento.foto);
     const i = persona.equipo;
     const [base, resto] = puntosDeLikes(Number(evento.cantidad) || 0, restoLikes[i] ?? 0, conteo);
     restoLikes[i] = resto;
     if (base <= 0) return;
-    const cambios: Partial<EstadoActivacion> = { animarCifras: true };
+    const cambios: Partial<EstadoBarraActivacion> = { animarCifras: true };
     sumar(persona, base, cambios);
     guardarRonda();
     publicar(cambios);

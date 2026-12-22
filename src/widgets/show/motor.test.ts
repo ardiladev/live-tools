@@ -194,7 +194,7 @@ describe('motor del show', () => {
     expect(m.publico(4_200).show?.bailarinas.every((x) => x.puntos === 0)).toBe(true);
   });
 
-  it('usa los números del sorteo (no tienen que ser 1, 2, 3) y arregla los repetidos', () => {
+  it('usa los números de la semana (no tienen que ser 1, 2, 3) y arregla los repetidos', () => {
     const { m } = crear({ ...config, bailarinas: [
       { id: 'a', nombre: 'Ana', color: '#f00', numero: 7 },
       { id: 'b', nombre: 'Bea', color: '#0f0', numero: 7 },

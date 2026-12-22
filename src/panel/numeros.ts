@@ -3,23 +3,28 @@
 //
 // Pedido del usuario: en las competencias la ÚNICA forma de unirse a una bailarina es escribir su
 // número en el chat (las reglas del widget están en src/nucleo/numeros.ts). Aquí vive lo del panel:
-//   - El sorteo es GLOBAL y se guarda con las bailarinas (ajustes del widget «registro»:
-//     `numeros` { id: número } y `sorteo`, la hora en que se sorteó).
-//   - Se sortea al INICIAR una competencia (desde «Lista» o «Final», no al reanudar una pausa),
-//     salvo que otra competencia esté en marcha o en pausa: entonces se usan los números que ya
-//     están en pantalla. Del 1 al N (N = bailarinas activas), revueltos.
+//   - Los números son SEMANALES (pedido del usuario, 2026-12-22; antes se sorteaban al iniciar cada
+//     competencia): el de cada una es su puesto en la última semana cerrada de la Liga. Las que no
+//     estuvieron en esa tabla siguen después, en el orden del registro.
+//   - Cambian con «Nueva semana» (vistas/liga). Si en ese momento hay una competencia en curso, se
+//     conservan los que están en pantalla hasta que se inicie la siguiente.
+//   - Se guardan con las bailarinas (ajustes del widget «registro»: `numeros` { id: número } y
+//     `numerosSemana`): activar, desactivar o borrar a una no le cambia el número a las demás.
+//   - `sorteo` es la hora en que empezó la última ronda: con ella el registro olvida quién escribió
+//     qué número (en cada ronda hay que volver a escribirlo, aunque los números sean los mismos).
 //   - Cada competencia manda `nm: 1` y, por equipo o integrante, `nu` = los números de sus
 //     bailarinas. Al registro le llegan los números y los relojes de las competencias (`cp`).
 //   - La Subasta de canciones no usa números (sigue con su regalo activador).
-// Secciones: 1. Competencias · 2. Números vigentes · 3. Sorteo
+// Secciones: 1. Competencias · 2. Números vigentes · 3. Reparto · 4. Avisos
 // =============================================================================
 
-import { completarNumeros, rondaEnCurso, sortearNumeros } from '../nucleo/numeros';
+import { completarNumeros, numerosPorPuesto, rondaEnCurso } from '../nucleo/numeros';
 import type { EstadoPanel } from '../tipos/panel';
 import type { RelojRonda } from '../tipos/reloj';
-import { bailarinasActivas, ID_REGISTRO, POR_DEFECTO_REGISTRO } from './bailarinas';
+import { bailarinasActivas, ID_REGISTRO, POR_DEFECTO_REGISTRO, todasLasBailarinas } from './bailarinas';
 import { ajustesDe, cambiarWidget, obtener, tieneIdNube } from './estado/almacen';
 import { subir } from './estado/sincronizar';
+import { ID_LIGA, POR_DEFECTO_LIGA, semanaPasada } from './liga';
 
 
 // -----------------------------------------------------------------------------
@@ -42,7 +47,7 @@ export const usaNumeros = (id: string): id is IdCompetencia => (COMPETENCIAS_CON
 /**
  * El «Show por rondas» (2026-12-18, vistas/show) también usa los números, pero no tiene reloj de
  * ronda: está en curso desde «Iniciar show» hasta «Terminar show» (como mucho 6 horas). Mientras
- * tanto, las demás competencias no sortean números nuevos (y él tampoco, si otra está en curso).
+ * tanto no se reparten números nuevos.
  */
 export const ID_SHOW = 'show' as const;
 const SHOW_MAXIMO_MS = 6 * 3600 * 1000;
@@ -71,18 +76,33 @@ export function competenciasEnCurso(estado: EstadoPanel, ahora: number = Date.no
 // 2. Números vigentes
 // -----------------------------------------------------------------------------
 
-/** El último sorteo: hora (0 = nunca se ha sorteado). */
+/** ¿Hay una competencia (en marcha o en pausa) o un show en curso? Entonces los números no cambian. */
+export const hayAlgoEnCurso = (estado: EstadoPanel, ahora: number = Date.now()): boolean =>
+  competenciasEnCurso(estado, ahora).length > 0 || showEnCurso(estado, ahora);
+
+/** Hora en que empezó la última ronda con números (0 = ninguna). */
 export const horaSorteo = (estado: EstadoPanel): number => Number(ajustesDe(estado, ID_REGISTRO, POR_DEFECTO_REGISTRO).sorteo) || 0;
 
 /**
- * El número de cada bailarina activa { id: número }. Las que se activaron después del sorteo
- * reciben el siguiente número libre (ver completarNumeros). Antes del primer sorteo van en el
- * orden del registro (1, 2, 3…): así la vista previa ya los muestra; en OBS solo se ven con la
- * ronda en curso, y al iniciar la primera se sortean.
+ * El reparto completo { id: número }: el guardado, si es de esta semana (o si `conservar`: hay algo
+ * en curso); si no, el puesto de cada bailarina registrada en la última semana cerrada. Las activas
+ * que falten reciben el siguiente número libre. Incluye a las inactivas: su número queda reservado.
  */
-export function numerosVigentes(estado: EstadoPanel): Record<string, number> {
+function repartoDe(estado: EstadoPanel, conservar: boolean): Record<string, number> {
   const registro = ajustesDe(estado, ID_REGISTRO, POR_DEFECTO_REGISTRO);
-  return completarNumeros(Number(registro.sorteo) ? registro.numeros : undefined, bailarinasActivas(estado).map((b) => b.id));
+  const liga = ajustesDe(estado, ID_LIGA, POR_DEFECTO_LIGA);
+  const registradas = new Set(todasLasBailarinas(estado).map((b) => b.id));
+  const guardado = registro.numeros && (conservar || registro.numerosSemana === liga.semana) ? registro.numeros : null;
+  const base = guardado
+    ?? numerosPorPuesto((semanaPasada(liga)?.tabla ?? []).map((f) => f.b).filter((id) => registradas.has(id)));
+  const ids = new Set([...Object.keys(base), ...bailarinasActivas(estado).map((b) => b.id)]);
+  return completarNumeros(base, [...ids]);
+}
+
+/** El número de cada bailarina activa { id: número } (ver repartoDe). */
+export function numerosVigentes(estado: EstadoPanel): Record<string, number> {
+  const reparto = repartoDe(estado, hayAlgoEnCurso(estado));
+  return Object.fromEntries(bailarinasActivas(estado).map((b) => [b.id, reparto[b.id] as number]));
 }
 
 /** Los números de estas bailarinas (en ese orden; las que no tienen, se saltan). */
@@ -100,14 +120,17 @@ export function claveNumeros(estado: EstadoPanel, ids: readonly string[] | undef
 
 
 // -----------------------------------------------------------------------------
-// 3. Sorteo
+// 3. Reparto
 // -----------------------------------------------------------------------------
 
-/** Sortea números nuevos para las bailarinas activas (no sube nada: ver subirNumeros). */
-export function sortearAhora(azar: () => number = Math.random): void {
-  const ids = bailarinasActivas(obtener()).map((b) => b.id);
+/** Guarda los números de esta semana y la hora de la ronda (no sube nada: ver subirNumeros). */
+function fijarNumeros(): void {
+  const estado = obtener();
+  const numeros = repartoDe(estado, false);
+  const { semana } = ajustesDe(estado, ID_LIGA, POR_DEFECTO_LIGA);
   cambiarWidget(ID_REGISTRO, POR_DEFECTO_REGISTRO, (a) => {
-    a.numeros = sortearNumeros(ids, azar);
+    a.numeros = numeros;
+    a.numerosSemana = semana;
     a.sorteo = Date.now();
   });
 }
@@ -121,14 +144,25 @@ export function subirNumeros(excepto = ''): void {
 }
 
 /**
- * Al iniciar una competencia desde «Lista» o «Final»: sortea números nuevos, salvo que otra
- * competencia esté en marcha o en pausa. Devuelve si sorteó. (Lo llama useRelojDeRonda.)
+ * Al iniciar una competencia desde «Lista» o «Final»: deja fijos los números de la semana y marca la
+ * ronda nueva, salvo que otra competencia esté en marcha o en pausa. Devuelve si lo hizo (hay que
+ * subirlos). (Lo llaman useRelojDeRonda e iniciarShow.)
  */
-export function sortearAlIniciar(id: string): boolean {
+export function fijarAlIniciar(id: string): boolean {
   if (!usaNumeros(id) && id !== ID_SHOW) return false;
   if (competenciasEnCurso(obtener(), Date.now(), id).length) return false;
   if (id !== ID_SHOW && showEnCurso(obtener())) return false;
-  sortearAhora();
+  fijarNumeros();
+  return true;
+}
+
+/**
+ * Con «Nueva semana»: reparte ya los números según la tabla que se acaba de cerrar. Con algo en
+ * curso no hace nada (cambiarían en medio de la ronda): se reparten al iniciar la siguiente.
+ */
+export function fijarAlCerrarSemana(): boolean {
+  if (hayAlgoEnCurso(obtener())) return false;
+  fijarNumeros();
   return true;
 }
 

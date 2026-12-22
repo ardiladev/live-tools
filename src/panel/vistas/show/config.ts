@@ -4,9 +4,9 @@
 // Se registra en sincronizar AL CARGAR; configShow() es PURA. Las claves del widget están en
 // src/widgets/show/config.ts. Lo propio del panel:
 //   - las bailarinas del show se eligen con una palomita entre las del registro (sin elegir a
-//     ninguna, juegan todas las activas, hasta 8); su número es el del sorteo global (numeros.ts);
-//   - «Iniciar show» pone la hora de inicio (`inicio` → sh) y sortea números si ninguna otra
-//     competencia está en curso; las demás órdenes (pausar, saltar, eliminar…) se agregan a
+//     ninguna, juegan todas las activas, hasta 8); su número es el de la semana (numeros.ts);
+//   - «Iniciar show» pone la hora de inicio (`inicio` → sh) y fija los números de la semana si ninguna
+//     otra competencia está en curso; las demás órdenes (pausar, saltar, eliminar…) se agregan a
 //     `ordenes` (→ o) con su hora y se suben a Supabase al instante;
 //   - el simulador de público (`simulador` → si) solo lo usa la vista previa.
 // Nada bloquea el envío: los problemas se avisan en la vista.
@@ -21,7 +21,7 @@ import { bailarinasActivas, fotosDe, type Bailarina } from '../../bailarinas';
 import { ajustesDe, cambiarWidget, obtener } from '../../estado/almacen';
 import { registrar, subir } from '../../estado/sincronizar';
 import { claveLiga } from '../../liga';
-import { numerosVigentes, sortearAlIniciar, subirNumeros } from '../../numeros';
+import { fijarAlIniciar, numerosVigentes, subirNumeros } from '../../numeros';
 import { textoLimpio } from '../../piezas';
 
 
@@ -181,14 +181,14 @@ export function ordenar(c: NombreOrden, id?: string): void {
   void subir(ID);
 }
 
-/** Empieza un show nuevo desde cero (sortea números si ninguna otra competencia está en curso). */
+/** Empieza un show nuevo desde cero (con los números de la semana). */
 export function iniciarShow(): void {
-  const sorteo = sortearAlIniciar(ID);
+  const fijados = fijarAlIniciar(ID);
   cambiarWidget(ID, POR_DEFECTO, (a) => {
     a.inicio = horaNueva(a);
   });
   void subir(ID);
-  if (sorteo) subirNumeros(ID);
+  if (fijados) subirNumeros(ID);
 }
 
 /** Quita el show de la pantalla. */

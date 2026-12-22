@@ -117,6 +117,14 @@ export function cerrarSemana(
   };
 }
 
+/**
+ * La última semana cerrada que tuvo rondas (null = ninguna). De su tabla sale el número de cada
+ * bailarina (panel/numeros.ts). Una semana sin rondas (por ejemplo, «Nueva semana» pulsado dos veces)
+ * se salta: no borra los puestos.
+ */
+export const semanaPasada = (a: Pick<AjustesLiga, 'historial'>): SemanaCerrada | null =>
+  a.historial.find((s) => s.tabla.length > 0) ?? null;
+
 /** El puesto de cada fila (empatadas en victorias Y monedas comparten puesto). */
 export function puestosDe(tabla: readonly FilaLiga[]): number[] {
   const puestos: number[] = [];

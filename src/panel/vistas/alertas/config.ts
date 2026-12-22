@@ -76,7 +76,7 @@ function claveLluvia(estado: EstadoPanel, cfg: AjustesAlertas): Pick<ConfigAlert
     ll: {
       m: l.minimo,
       d: l.segundos,
-      // El número de cada una (el del sorteo de las competencias): quien lo escribe queda con ella.
+      // El número de cada una (el de la semana, como en las competencias): quien lo escribe queda con ella.
       b: bailarinasActivas(estado).map((b) => ({ ...(numeros[b.id] ? { nu: numeros[b.id] } : {}), c: b.color, n: textoLimpio(b.nombre).slice(0, 24) })),
     },
     pr: preciosDelCatalogo(estado),

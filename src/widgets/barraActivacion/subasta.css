@@ -2,7 +2,7 @@
    subasta.css — Modo «Subasta de canciones» de la Barra de activación (Subasta.tsx)
    Arriba el título y el reloj; en el centro el tablero (una fila por canción, ordenadas por lo
    que llevan: cada fila se coloca con top = --puesto × alto de fila, así al pasarse una a otra
-   se deslizan); abajo el aviso o, al cerrar, «¡Se baila!». Medidas en --u (activacion.css:
+   se deslizan); abajo el aviso o, al cerrar, «¡Se baila!». Medidas en --u (barraActivacion.css:
    el menor entre 1 % del ancho y 3,4 % del alto): recomendado 1200 × 700.
    El color de cada canción llega en --color.
 

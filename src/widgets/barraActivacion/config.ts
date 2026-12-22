@@ -1,7 +1,7 @@
 // =============================================================================
-// widgets/activacion/config.ts — Configuración del widget "Barra de activación" (activacion.html)
+// widgets/barraActivacion/config.ts — Configuración del widget "Barra de activación" (activacion.html)
 //
-// La genera el panel (src/panel/vistas/activacion/config.ts) y llega en #c=… o, con cambios en
+// La genera el panel (src/panel/vistas/barraActivacion/config.ts) y llega en #c=… o, con cambios en
 // vivo, desde Supabase. Claves cortas (NO renombrar: hay URLs pegadas en OBS):
 //   eq = equipos [{ n: nombre, g: id del regalo activador, v: monedas del activador (si TikTok no
 //        manda el precio), c: color, img: imagen del regalo, f: ids de las fotos de sus bailarinas
@@ -37,7 +37,7 @@ export const MAX_EQUIPOS = 4;
 export const COLORES = ['#D4AF37', '#C9CDD4', '#B87333', '#8FB9A8'];
 
 /** Un equipo tal como viaja en la configuración. */
-export interface EquipoConfigActivacion {
+export interface EquipoConfigBarraActivacion {
   n?: string;
   g?: string | number;
   v?: number;
@@ -50,8 +50,8 @@ export interface EquipoConfigActivacion {
   bi?: string[];
 }
 
-export interface ConfigActivacion extends ConfigBase, ConfigConteo, ConfigFinal, ConfigLiga {
-  eq?: EquipoConfigActivacion[];
+export interface ConfigBarraActivacion extends ConfigBase, ConfigConteo, ConfigFinal, ConfigLiga {
+  eq?: EquipoConfigBarraActivacion[];
   pr?: Record<string, number>;
   ro?: number;
   s?: number;
@@ -62,7 +62,7 @@ export interface ConfigActivacion extends ConfigBase, ConfigConteo, ConfigFinal,
 }
 
 /** Un equipo ya normalizado (lo que usa el motor). */
-export interface EquipoActivacion {
+export interface EquipoBarraActivacion {
   nombre: string;
   /** ID del regalo activador ('' = nadie puede unirse). */
   giftId: string;
@@ -80,7 +80,7 @@ export interface EquipoActivacion {
   bailarinas: string[];
 }
 
-export function normalizarEquipo(e: EquipoConfigActivacion | undefined, i: number): EquipoActivacion {
+export function normalizarEquipo(e: EquipoConfigBarraActivacion | undefined, i: number): EquipoBarraActivacion {
   return {
     nombre: String(e?.n || `Equipo ${i + 1}`).slice(0, 24),
     giftId: String(e?.g ?? '').trim(),

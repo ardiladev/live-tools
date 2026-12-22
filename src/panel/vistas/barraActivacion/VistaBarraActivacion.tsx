@@ -1,5 +1,5 @@
 // =============================================================================
-// vistas/activacion/VistaActivacion.tsx — Juegos → Competencias → Barra de activación
+// vistas/barraActivacion/VistaBarraActivacion.tsx — Juegos → Competencias → Barra de activación
 //
 // Configura el widget activacion.html: una sola barra repartida en 2 a 4 cuadrantes, uno por
 // equipo, cada uno con nombre, regalo activador, monedas del activador (si TikTok no manda el
@@ -9,7 +9,7 @@
 // La misma vista sirve a la «Subasta de canciones» (#/subasta, fase 4): las mismas reglas, pero cada
 // equipo es una canción y el widget se ve como un tablero de subasta. Cada una con sus ajustes y su URL.
 // Desde el 2026-12-14 la Barra usa NÚMEROS: el público se une escribiendo en el chat el número de una
-// bailarina del equipo (se sortea al iniciar; panel/numeros.ts). La Subasta sigue con su activador.
+// bailarina del equipo (el de la semana; panel/numeros.ts). La Subasta sigue con su activador.
 // Secciones: 1. Pruebas · 2. Vista · 3. Tarjeta de un equipo
 // =============================================================================
 
@@ -35,15 +35,15 @@ import { nombreRegalo, obtener, useAjustesWidget, usarAlmacen } from '../../esta
 import { textoLimpio, type TextosReloj } from '../../piezas';
 import {
   CANTIDADES, cantidadDe, duracionDe, enJuego, MAX_NOMBRE, POR_DEFECTO_DE, problemas,
-  esSubasta, TITULO_SUBASTA, type AjustesActivacion, type EquipoAjustes, type IdActivacion,
+  esSubasta, TITULO_SUBASTA, type AjustesBarraActivacion, type EquipoAjustes, type IdBarraActivacion,
 } from './config';
 
 const LISTA_REGALOS = 'regalos-activacion';
 const OPCIONES_CANTIDAD = CANTIDADES.map((n) => [n, String(n)] as const);
 
-/** La Barra (con números): antes de iniciar nadie se puede unir (los números se sortean al iniciar). */
+/** La Barra (con números): antes de iniciar nadie se puede unir (los números se ven al iniciar). */
 const TEXTOS_BARRA: TextosReloj = {
-  listo: ['Lista: al iniciar se sortean los números y el público se une', 'Iniciar'],
+  listo: ['Lista: al iniciar salen los números y el público se une', 'Iniciar'],
   corre: ['En juego: los regalos suman', 'Iniciar'],
   pausa: ['En pausa: los regalos no suman', 'Reanudar'],
   fin: ['Terminó la ronda', 'Nueva ronda'],
@@ -77,7 +77,7 @@ const otroRegalo = (cantidad: number, diamantes: number) => (nombre: string): Ev
 // 2. Vista
 // -----------------------------------------------------------------------------
 
-export function VistaActivacion({ id }: { id: IdActivacion }) {
+export function VistaBarraActivacion({ id }: { id: IdBarraActivacion }) {
   const [cfg, cambiarCfg] = useAjustesWidget(id, POR_DEFECTO_DE[id]);
   const duracionS = duracionDe(cfg);
   const reloj = useRelojDeRonda({ id, ajustes: cfg, cambiarAjustes: cambiarCfg, duracionS, textos: esSubasta(id) ? TEXTOS : TEXTOS_BARRA });
@@ -178,7 +178,7 @@ export function VistaActivacion({ id }: { id: IdActivacion }) {
         <div className="separado-arriba">
           <Segmentado etiqueta="Equipos (cuadrantes de la barra):" opciones={OPCIONES_CANTIDAD} valor={cantidad} alCambiar={(n) => cambiarCfg((a) => { a.cantidad = n; })} />
         </div>
-        {numero ? <NumerosCompetencia id="activacion" ids={equipos.flatMap((e) => e.miembros.map((b) => b.id))} /> : null}
+        {numero ? <NumerosCompetencia ids={equipos.flatMap((e) => e.miembros.map((b) => b.id))} /> : null}
         <Aviso aviso={avisoReinicio} />
         <div className="aviso error" role="status">{avisosBailarinas.join(' ')}</div>
         <p className="nota" hidden={!numero}>
@@ -243,7 +243,7 @@ function TarjetaEquipo({ b, i, oculta, miembros, cambiarCfg, nombre = 'Equipo', 
   nombre?: string;
   /** Sus bailarinas (con una, el equipo toma su nombre y color; en la Subasta, el regalo sigue siendo del equipo). */
   miembros: Bailarina[];
-  cambiarCfg: (receta: (a: Draft<AjustesActivacion>) => void) => void;
+  cambiarCfg: (receta: (a: Draft<AjustesBarraActivacion>) => void) => void;
   /** La Barra (con números): el número de cada bailarina; sin activador que editar. */
   numeros?: Record<string, number>;
 }) {

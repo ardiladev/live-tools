@@ -1,26 +1,21 @@
 // =============================================================================
 // panel/componentes/NumerosBailarinas.tsx — Los números de las bailarinas en el panel (2026-12-14)
 //
-//   <NumerosCompetencia id="duelo" ids={[…]} />   en la tarjeta del reloj de cada competencia: el
-//                                                  número de cada bailarina que juega y cuándo se
-//                                                  sortea (al iniciar, o si se usan los que hay)
-//   <TarjetaNumeros />                             en Bailarinas → Registro: todos los números del
-//                                                  sorteo y el botón «Sortear ahora»
+//   <NumerosCompetencia ids={[…]} />              en la tarjeta del reloj de cada competencia: el
+//                                                  número de cada bailarina que juega y de dónde sale
+//   <TarjetaNumeros />                             en Bailarinas → Registro: todos los números de
+//                                                  la semana y cómo se reparten
 // Las reglas están en panel/numeros.ts (panel) y src/nucleo/numeros.ts (widgets).
 // Estilos: .numeros-panel en src/estilos/panel.css.
 // =============================================================================
 
 import { bailarinasActivas, type Bailarina } from '../bailarinas';
-import { usarAlmacen } from '../estado/almacen';
-import {
-  competenciasEnCurso, horaSorteo, ID_SHOW, NOMBRE_COMPETENCIA, numerosVigentes, relojDe, showEnCurso, sortearAhora, subirNumeros,
-  type IdCompetencia,
-} from '../numeros';
-import { rondaEnCurso } from '../../nucleo/numeros';
+import { ajustesDe, usarAlmacen } from '../estado/almacen';
+import { ID_LIGA, POR_DEFECTO_LIGA, semanaPasada } from '../liga';
+import { numerosVigentes } from '../numeros';
+import type { EstadoPanel } from '../../tipos/panel';
 import { FotoBailarina } from './Bailarinas';
 import { Nota, Tarjeta } from './ui';
-
-const hora = new Intl.DateTimeFormat('es-CO', { hour: 'numeric', minute: '2-digit' });
 
 /** Las fichas «3 · Ana» (en el orden de los números). */
 function Fichas({ lista, numeros }: { lista: readonly Bailarina[]; numeros: Record<string, number> }) {
@@ -38,27 +33,16 @@ function Fichas({ lista, numeros }: { lista: readonly Bailarina[]; numeros: Reco
   );
 }
 
-/** El estado del sorteo, visto desde una competencia (o desde Bailarinas, sin `id`). */
-function textoSorteo(estado: Parameters<typeof horaSorteo>[0], id?: IdCompetencia | typeof ID_SHOW): string {
-  const sorteo = horaSorteo(estado);
-  const ahora = Date.now();
-  const enCurso = id === ID_SHOW ? showEnCurso(estado, ahora) : Boolean(id && rondaEnCurso(relojDe(estado, id), ahora));
-  if (id === ID_SHOW && enCurso) {
-    return `Los números de este show${sorteo ? ` (sorteados a las ${hora.format(sorteo)})` : ''}: el público escribe en el chat el de su bailarina para unirse.`;
-  }
-  if (id && enCurso) {
-    return `Los números de esta ronda${sorteo ? ` (sorteados a las ${hora.format(sorteo)})` : ''}: el público escribe en el chat el de su bailarina para unirse.`;
-  }
-  const otras = competenciasEnCurso(estado, ahora, id);
-  if (id !== ID_SHOW && showEnCurso(estado, ahora)) return 'El show por rondas está en curso: al iniciar se usan estos mismos números.';
-  if (otras[0]) return `${NOMBRE_COMPETENCIA[otras[0]].replace(/^./, (c) => c.toUpperCase())} está en curso: al iniciar se usan estos mismos números.`;
-  return id
-    ? 'Al pulsar Iniciar se sortean números nuevos para todas las bailarinas (los de abajo pueden cambiar).'
-    : `${sorteo ? `Último sorteo: ${hora.format(sorteo)}.` : 'Todavía no se ha sorteado.'} Al iniciar cualquier competencia se sortean números nuevos.`;
+/** De dónde salen los números de esta semana. */
+function textoNumeros(estado: EstadoPanel): string {
+  const pasada = semanaPasada(ajustesDe(estado, ID_LIGA, POR_DEFECTO_LIGA));
+  return pasada
+    ? `Los números de esta semana: el puesto de cada una en la Liga de la semana ${pasada.numero} (las que no jugaron, a continuación).`
+    : 'Todavía no se ha cerrado ninguna semana de la Liga con rondas: por ahora los números siguen el orden del registro.';
 }
 
 /** En la tarjeta del reloj de una competencia: el número de las bailarinas que juegan. */
-export function NumerosCompetencia({ id, ids }: { id: IdCompetencia | typeof ID_SHOW; ids: readonly string[] }) {
+export function NumerosCompetencia({ ids }: { ids: readonly string[] }) {
   const estado = usarAlmacen((e) => e);
   const activas = bailarinasActivas(estado);
   const lista = ids.map((x) => activas.find((b) => b.id === x)).filter((b): b is Bailarina => Boolean(b));
@@ -72,37 +56,23 @@ export function NumerosCompetencia({ id, ids }: { id: IdCompetencia | typeof ID_
   return (
     <div className="separado-arriba">
       <Fichas lista={lista} numeros={numerosVigentes(estado)} />
-      <Nota className="sin-margen">{textoSorteo(estado, id)}</Nota>
+      <Nota className="sin-margen">{textoNumeros(estado)} El público escribe en el chat el de su bailarina para unirse.</Nota>
     </div>
   );
 }
 
-/** Bailarinas → Registro: todos los números y el botón para sortear de nuevo. */
+/** Bailarinas → Registro: todos los números de la semana. */
 export function TarjetaNumeros() {
   const estado = usarAlmacen((e) => e);
   const activas = bailarinasActivas(estado);
-  const enCurso = competenciasEnCurso(estado);
   if (!activas.length) return null;
-
-  function sortear(): void {
-    sortearAhora();
-    subirNumeros();
-  }
 
   return (
     <Tarjeta titulo="Números de las competencias" ancha>
       <Fichas lista={activas} numeros={numerosVigentes(estado)} />
-      <div className="fila-acciones separado-arriba">
-        <button
-          onClick={sortear}
-          disabled={enCurso.length > 0}
-          title={enCurso.length ? 'Hay una competencia en curso: termínala o reiníciala para sortear' : 'Reparte números nuevos del 1 al último, al azar'}
-        >
-          Sortear ahora
-        </button>
-      </div>
       <Nota>
-        {textoSorteo(estado)}{' '}
+        {textoNumeros(estado)} Cambian al pulsar «Nueva semana» en la <a href="#/liga">Liga de la semana</a>; quien se activa a mitad{' '}
+        de semana recibe el siguiente número libre.{' '}
         En la Carrera, el Activador, la Batalla, la Barra de activación y el Duelo VS la única forma de unirse a una bailarina es{' '}
         escribir su número en el chat (se ve encima de su foto mientras la ronda está en curso). Desde ahí, cualquier regalo de esa{' '}
         persona le suma. Al terminar el tiempo, en la ronda siguiente hay que volver a escribirlo.
