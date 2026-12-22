@@ -1,0 +1,15 @@
+{
+  "name": "live-tools-puente",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Puente local: conecta con TikTok LIVE desde este PC y entrega los eventos a Live Tools con el mismo formato de Euler Stream.",
+  "scripts": {
+    "start": "node puente.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "tiktok-live-connector": "2.6.0",
+    "ws": "8.23.4"
+  }
+}

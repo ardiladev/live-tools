@@ -27,7 +27,7 @@ con **Supabase** para los cambios en vivo: no hay servidor propio ni nada que in
 1. [Qué se necesita](#1-qué-se-necesita)
 2. [Guía rápida](#2-guía-rápida)
 3. [Qué hace cada sección del panel](#3-qué-hace-cada-sección-del-panel)
-4. [Cómo funciona por dentro](#4-cómo-funciona-por-dentro) (bailarinas: [4.10](#410-bailarinas-registro-palomitas-y-registro-de-regalos) · módulos y Hora feliz: [4.11](#411-módulos-de-los-juegos-y-hora-feliz) · al terminar y torneo: [4.12](#412-al-terminar-corona-castigo-y-torneo-por-llaves) · bailarinas en pantalla y resumen: [4.13](#413-bailarinas-en-pantalla-créditos-y-resumen-del-live) · variantes de los juegos: [4.14](#414-variantes-bomba-mascota-dado-subasta-y-mapa) · fase 5: [4.15](#415-fase-5-encuesta-trivia-sorteo-bingo-pausa-y-lluvia) · cada modo en su vista: [4.16](#416-cada-modo-es-su-propia-vista) · competencias con números: [4.17](#417-competencias-con-números) · liga: [4.18](#418-liga-de-la-semana) · escena única: [4.19](#419-escena-única-varias-dinámicas-en-una-sola-url) · show por rondas: [4.20](#420-show-por-rondas))
+4. [Cómo funciona por dentro](#4-cómo-funciona-por-dentro) (bailarinas: [4.10](#410-bailarinas-registro-palomitas-y-registro-de-regalos) · módulos y Hora feliz: [4.11](#411-módulos-de-los-juegos-y-hora-feliz) · al terminar y torneo: [4.12](#412-al-terminar-corona-castigo-y-torneo-por-llaves) · bailarinas en pantalla y resumen: [4.13](#413-bailarinas-en-pantalla-créditos-y-resumen-del-live) · variantes de los juegos: [4.14](#414-variantes-bomba-mascota-dado-subasta-y-mapa) · fase 5: [4.15](#415-fase-5-encuesta-trivia-sorteo-bingo-pausa-y-lluvia) · cada modo en su vista: [4.16](#416-cada-modo-es-su-propia-vista) · competencias con números: [4.17](#417-competencias-con-números) · liga: [4.18](#418-liga-de-la-semana) · escena única: [4.19](#419-escena-única-varias-dinámicas-en-una-sola-url) · show por rondas: [4.20](#420-show-por-rondas) · puente local: [4.21](#421-puente-local-eventos-desde-tu-pc))
 5. [Estructura de archivos](#5-estructura-de-archivos)
 6. [Agregar una función nueva](#6-agregar-una-función-nueva)
 7. [Publicación en GitHub Pages](#7-publicación-en-github-pages)
@@ -459,7 +459,12 @@ código de cierre (tabla `CIERRES`):
 | 4005 | Terminó el LIVE | Reintenta cada 1 min |
 | 4429 | Demasiadas conexiones | Reintenta en 1 min |
 | 4555 | Se cumplieron 8 h de conexión | Reconecta en 2 s |
-| Otro | Corte inesperado | Reintenta con espera creciente (3 s → 1 min) |
+| 4006 | No llegó ningún evento en 5 min | Reconecta en 5 s |
+| 4500 | TikTok cerró la conexión | Reconecta en 5 s |
+| 4556 / 4557 | No se pudieron leer los eventos / los datos de la sala (lo típico cuando TikTok oculta el LIVE en la región del servidor) | Reintenta en 30 s. Si se repite, usa el [puente local](#421-puente-local-eventos-desde-tu-pc) |
+| 4410 | El puente local no acepta la página (origen) | Se detiene y avisa |
+| 1006 con el puente | No responde el puente local (ventana cerrada) | Lo dice claro y reintenta con espera creciente |
+| Otro | Corte inesperado | Reintenta con espera creciente (3 s → 1 min); el mensaje muestra el motivo si viene |
 
 La espera de 1 minuto cuida el límite del plan gratuito (500 solicitudes por hora): cada widget
 abierto en OBS y el panel reintentan por separado.
@@ -929,6 +934,47 @@ siempre). La librería de animaciones `motion` se cambió por animaciones de CSS
 números: `panel/numeros.ts` (`showEnCurso`: mientras hay un show, las demás competencias no sortean números nuevos).
 Pruebas: `src/widgets/show/{programa,motor,controlador,vistas}.test.ts(x)` (las de aurea-tools, adaptadas).
 
+### 4.21 Puente local: eventos desde tu PC
+
+**Para qué.** Con Euler Stream, quien se conecta a TikTok son los servidores de Euler (su IP y su región). Si
+TikTok oculta el LIVE en esa región (las «bajas de visibilidad por región»), Euler deja de recibir eventos y Live
+Tools no registra nada. Euler no permite elegir servidor, región ni proxy. El **puente local** (`puente/`) es un
+programa pequeño que corre en el PC de la transmisión y se conecta a TikTok **desde ahí** (tu internet, tu región),
+con la librería [tiktok-live-connector](https://www.npmjs.com/package/tiktok-live-connector). Euler solo firma la
+conexión (por eso se sigue usando la clave).
+
+**Cómo se usa.**
+1. Requiere [Node.js](https://nodejs.org) (versión LTS). En `live-tools\puente`, doble clic en **Iniciar puente.bat**
+   (la primera vez instala lo necesario con `npm ci`). Deja esa ventana abierta mientras transmites.
+2. En el panel: **Ajustes → Conexión → De dónde salen los eventos → Puente local** y pulsa **Probar puente**.
+3. Los widgets con cambios en vivo (`w`) se pasan solos al puente en ~2 s; al volver a **Euler Stream** regresan
+   solos. Los widgets sin cambios en vivo necesitan su URL copiada de nuevo.
+
+**Cómo funciona.** El puente escucha en `ws://127.0.0.1:21300` (solo este PC) y habla igual que Euler: los mismos
+parámetros (`?uniqueId=…&apiKey=…`), los mensajes agrupados en `{ messages: [{ type, data }] }`, `roomInfo` al
+conectar y los mismos códigos de cierre (4404 no está en vivo, 4005 terminó, 4401 clave inválida, 4429 límite…).
+Por eso `conectarTikTok` solo cambia la dirección (`servidor`). Una sola conexión con TikTok por cuenta, compartida
+por todos los widgets y el panel; se suelta 15 s después de que se va el último. Si la cuenta no está en vivo, lo
+recuerda 30 s para no preguntarle a TikTok por cada widget.
+
+- `puente/adaptar.mjs`: la librería decodifica con el esquema nuevo de TikTok (`id`, `displayId`, `avatarThumb`,
+  `gift`, `count`/`total`…); aquí se traduce a la forma de Euler que lee `src/nucleo/eventos.ts` y el rastreador
+  de regalos (`userId`, `uniqueId`, `profilePicture`, `giftDetails`, `likeCount`/`totalLikeCount`, `viewerCount`).
+  `giftType` solo va si TikTok lo dice (> 0): con 0, una rosa en racha se contaría varias veces. Pruebas:
+  `cd puente && npm test`.
+- `puente/puente.mjs`: el servidor (salas por cuenta, códigos de cierre, prueba `?estado=1` que usa «Probar puente»).
+  Solo acepta páginas de `https://ardiladev.github.io` y de `localhost` (más las de `origenes` en `ajustes.json`).
+  Sin el historial inicial (`processInitialData: false`): al reconectar no se cuentan dos veces regalos viejos.
+- `puente/ajustes.json` (opcional, copia de `ajustes.ejemplo.json`, ignorado por git): `puerto`, `origenes` y, si se
+  quiere, la sesión de una cuenta de TikTok (`sessionId` y `ttTargetIdc`, las cookies `sessionid` y `tt-target-idc`)
+  para LIVEs que solo se ven con sesión. La sesión solo se usa en las consultas a TikTok desde este PC: nunca se envía
+  a Euler (`authenticateWs: false`). Es como una contraseña: no la compartas.
+- La fuente viaja a los widgets como `pl` (dirección del puente): en la URL y en lo que el panel sube a Supabase. La de
+  Supabase gana si la configuración ya viene del panel (`_v`); sin `pl` = Euler. En el panel, `servidorDe(conexion)`
+  (`src/nucleo/euler.ts`) da la dirección o `''`.
+- Limitación: el puente tiene que estar en **el mismo PC** que TikTok LIVE Studio (los widgets se conectan a
+  `127.0.0.1`). Si se cierra la ventana, los widgets dicen «No responde el puente local» y reintentan solos.
+
 ## 5. Estructura de archivos
 
 ```
@@ -1000,6 +1046,7 @@ live-tools/
 │   ├── panel/estado.json            estado de prueba del panel (cuenta y clave falsas)
 │   ├── herramientas/                paridad.mjs (widgets) · panel.mjs (vistas) · servir.mjs · legado.mjs
 │   └── e2e/todas.mjs                todas las comparaciones juntas (npm run e2e)
+├── puente/                          puente local (Node): puente.mjs · adaptar.mjs (+ pruebas) · Iniciar puente.bat
 ├── supabase/esquema.sql             tabla, funciones y permisos de Supabase (se ejecuta una vez)
 ├── supabase/bailarinas.sql          fotos y registro de regalos de las bailarinas (se ejecuta después)
 ├── supabase/resultados.sql          resultado de cada ronda de los juegos (para el Torneo por llaves)
@@ -1296,6 +1343,8 @@ válida». Quítalo al terminar (con `fondo=1` el fondo deja de ser transparente
 | «Demasiadas conexiones» o deja de conectar al final del día | Límites del plan gratuito de Euler (2.500 solicitudes al día): cada fuente abierta reintenta cada minuto mientras no estás en vivo | Cierra o desactiva las fuentes que no usas, o pasa las dinámicas a la **escena única** (una sola conexión para todas) |
 | En la escena única una dinámica no aparece o sale con sus ajustes por defecto | Su configuración tiene un problema (la vista de la escena lo muestra en rojo) o la fuente de LIVE Studio se cargó antes de publicar | Corrige el aviso en su vista; en LIVE Studio, «Actualizar» la fuente de la escena |
 | En la escena una dinámica cuenta doble | La misma dinámica está también como fuente suelta | Quita la fuente suelta: en la escena ya recibe el LIVE |
+| El LIVE sigue, pero dejan de llegar regalos, likes y chats (a veces tras una baja de visibilidad), o la píldora dice «¿restringido en la región del servidor?» | TikTok oculta el LIVE en la región de los servidores de Euler | Abre **Iniciar puente.bat** y elige **Puente local** en Ajustes → Conexión ([4.21](#421-puente-local-eventos-desde-tu-pc)). Para confirmar la causa: si TikFinity (que se conecta desde tu PC) sí recibe eventos y Euler no, es esto |
+| «No responde el puente local» | La ventana del puente está cerrada, o el puerto cambió | Abre **Iniciar puente.bat**; si cambiaste `puerto` en `ajustes.json`, pon la misma dirección en el panel |
 | Publiqué un cambio y no se ve | Caché de GitHub Pages o fuente abierta desde antes | Ver la [sección 7](#7-publicación-en-github-pages) |
 
 **Ver qué cuenta usa cada fuente de TikTok LIVE Studio** sin abrirlas: los registros de LIVE Studio

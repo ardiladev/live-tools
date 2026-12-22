@@ -19,6 +19,8 @@
 //      caché y se aplica sin recargar, salvo que sea más vieja (`_v`) que la que ya tiene.
 //      El usuario que manda el panel (`u`) gana sobre el de la URL; la clave sale siempre de
 //      la URL. Si cambia el usuario, espera 2 s sin cambios y se reconecta con el nuevo.
+//      Lo mismo con la fuente (`pl`, dirección del puente local; sin valor = Euler Stream): la
+//      que manda el panel gana, así se pasa de Euler al puente sin volver a copiar las URLs.
 //   4. Mensajes del panel (postMessage del mismo origen): simular → alEvento;
 //      tema → solo el estilo; config → la configuración completa (sin recargar).
 //      En la escena (?escena=1), también live → alEvento (solo de la página que lo contiene).
@@ -32,7 +34,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { configDanada, leerConfig } from '../nucleo/configUrl';
-import { limpiarUsuario } from '../nucleo/euler';
+import { esDireccionPuente, limpiarUsuario } from '../nucleo/euler';
 import { avisarPadre } from '../nucleo/mensajes';
 import { aplicarTema } from '../nucleo/tema';
 import type { EventoLive } from '../tipos/eventos';
@@ -98,9 +100,19 @@ function guardarCache(id: string, config: ConfigWidget): void {
   }
 }
 
-/** La configuración que llega de Supabase, con el usuario de la URL si no trae uno, y la clave y el id de la URL. */
+/**
+ * La configuración que llega de Supabase, con el usuario de la URL si no trae uno, y la clave y el
+ * id de la URL. La fuente (`pl`): la del panel si la configuración ya viene de él (`_v`); si no
+ * (caché vacía), la de la URL.
+ */
 const combinarConUrl = (config: ConfigWidget, cfgUrl: ConfigWidget): ConfigWidget =>
-  ({ ...config, u: config?.u || cfgUrl.u, k: cfgUrl.k, w: cfgUrl.w });
+  ({ ...config, u: config?.u || cfgUrl.u, k: cfgUrl.k, w: cfgUrl.w, pl: config?._v ? config.pl : cfgUrl.pl });
+
+/** La dirección del puente local de una configuración, o '' (= Euler Stream). */
+function servidorDe(config: ConfigWidget | null | undefined): string {
+  const pl = config?.pl;
+  return esDireccionPuente(pl) ? pl.trim().replace(/\/$/, '') : '';
+}
 
 interface Arranque {
   vistaPrevia: boolean;
@@ -114,6 +126,8 @@ interface Arranque {
   /** `_v` de la configuración inicial (las más viejas que lleguen después se ignoran). */
   version: number;
   usuario: string;
+  /** Dirección del puente local, o '' = Euler Stream. */
+  servidor: string;
   puedeConectar: boolean;
 }
 
@@ -146,6 +160,7 @@ function prepararArranque(): Arranque {
     inicial,
     version,
     usuario,
+    servidor: servidorDe(inicial),
     // En la escena no se conecta: una sola conexión (la de la escena) para todos los widgets.
     puedeConectar: !danada && !prueba && !enEscena && Boolean(usuario) && Boolean(cfgUrl?.k),
   };
@@ -163,6 +178,8 @@ export function useWidget<C extends ConfigBase = ConfigWidget>({ alConfig, alEve
   const version = useRef(arranque.version);
   const esperaUsuario = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [usuario, setUsuario] = useState(arranque.usuario);
+  const esperaServidor = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [servidor, setServidor] = useState(arranque.servidor);
 
   // Con la conexión abierta, un usuario nuevo espera 2 s (no se reconecta en cada tecla).
   const seguirUsuario = useRef((pedido: string) => {
@@ -174,11 +191,20 @@ export function useWidget<C extends ConfigBase = ConfigWidget>({ alConfig, alEve
     }, ESPERA_CAMBIO_USUARIO_MS);
   }).current;
 
-  /** Estilo + configuración del widget + usuario (lo que hacía el alConfig de iniciarWidget). */
+  // Lo mismo con la fuente (Euler ↔ puente local): solo la que manda el panel por Supabase (`_v`).
+  const seguirServidor = useRef((config: ConfigWidget) => {
+    if (!arranque.puedeConectar || !config._v) return;
+    clearTimeout(esperaServidor.current);
+    const pedido = servidorDe(config);
+    esperaServidor.current = setTimeout(() => setServidor(pedido), ESPERA_CAMBIO_USUARIO_MS);
+  }).current;
+
+  /** Estilo + configuración del widget + usuario y fuente (lo que hacía el alConfig de iniciarWidget). */
   const aplicarConfig = useRef((config: ConfigWidget) => {
     aplicarTema(config.est);
     manejadores.current.alConfig(config as unknown as C);
     if (config.u) seguirUsuario(String(config.u));
+    seguirServidor(config);
   }).current;
 
   // 2. Configuración inicial, antes de pintar.
@@ -221,6 +247,7 @@ export function useWidget<C extends ConfigBase = ConfigWidget>({ alConfig, alEve
       removeEventListener('hashchange', alCambiarHash);
       removeEventListener('message', alMensaje);
       clearTimeout(esperaUsuario.current);
+      clearTimeout(esperaServidor.current);
     };
   }, [aplicarConfig, arranque]);
 
@@ -228,6 +255,7 @@ export function useWidget<C extends ConfigBase = ConfigWidget>({ alConfig, alEve
   const conexion = useTikTokLive({
     usuario,
     clave: String(arranque.cfgUrl?.k || ''),
+    servidor,
     activo: arranque.puedeConectar && conLive,
     alEvento: (evento) => manejadores.current.alEvento(evento),
   });

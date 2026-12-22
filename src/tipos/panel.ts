@@ -43,9 +43,19 @@ export interface CambioDeCodigo {
 /** Ajustes propios de un widget (cada vista define los suyos; ver su POR_DEFECTO). */
 export type AjustesWidget = Record<string, unknown>;
 
+/** La conexión elegida en Ajustes → Conexión. */
+export interface AjustesConexion {
+  usuario: string;
+  clave: string;
+  /** De dónde salen los eventos (2026-12-21). Sin valor = Euler (datos guardados antes del puente). */
+  fuente?: 'euler' | 'local';
+  /** Dirección del puente local (ws://…); vacío = la de siempre (nucleo/euler.ts → PUENTE_POR_DEFECTO). */
+  puente?: string;
+}
+
 export interface EstadoPanel {
   /** Compartida por todos los widgets. */
-  conexion: { usuario: string; clave: string };
+  conexion: AjustesConexion;
   /** Ajustes propios de cada widget, por id ('ruleta', 'meta-likes', 'carrera'…). */
   widgets: Record<string, AjustesWidget>;
   /** Grupos del menú que se dejaron cerrados. */

@@ -20,6 +20,11 @@ export interface ConfigBase {
   k?: string;
   /** Identificador del widget en Supabase (cambios en vivo). */
   w?: string;
+  /**
+   * Dirección del puente local (ws://…) si la fuente es el puente; sin valor = Euler Stream.
+   * Viaja en la URL y en Supabase; la de Supabase gana (así se cambia de fuente sin recopiar URLs).
+   */
+  pl?: string;
   /** Estilo visual (ver tipos/tema.ts). */
   est?: TemaEntrada;
   /** Hora en que el panel guardó esta versión (descarta versiones viejas que lleguen tarde). */

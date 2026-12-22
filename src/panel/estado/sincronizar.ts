@@ -18,6 +18,7 @@
 // =============================================================================
 
 import { useSyncExternalStore } from 'react';
+import { servidorDe } from '../../nucleo/euler';
 import { guardarConfigNube, nubeActiva } from '../../nucleo/nube';
 import type { EstadoPanel } from '../../tipos/panel';
 import type { ConfigBase, ConfigWidget } from '../../tipos/widgets';
@@ -108,7 +109,10 @@ async function subirAhora(id: string): Promise<boolean> {
     cambiarEstado(id, 'error', `Los cambios no llegan a OBS hasta corregir esto: ${problema}`);
     return false;
   }
-  const config = { ...w.config(estado), u: estado.conexion.usuario.replace(/^@/, '').trim() };
+  // El usuario y la fuente (`pl` = puente local) van con cada widget: así un cambio en Ajustes →
+  // Conexión llega a todos los de OBS sin volver a copiar las URLs. La clave nunca va a Supabase.
+  const pl = servidorDe(estado.conexion);
+  const config = { ...w.config(estado), u: estado.conexion.usuario.replace(/^@/, '').trim(), ...(pl ? { pl } : {}) };
   const texto = JSON.stringify(config);
   if (texto === w.ultima) {
     if (w.estado.tipo !== 'ok') cambiarEstado(id, 'ok', TEXTO_OK);

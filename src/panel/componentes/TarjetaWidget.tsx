@@ -24,6 +24,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { codificar } from '../../nucleo/configUrl';
+import { servidorDe } from '../../nucleo/euler';
 import { nubeActiva } from '../../nucleo/nube';
 import type { EventoLive } from '../../tipos/eventos';
 import type { EstadoPanel } from '../../tipos/panel';
@@ -52,11 +53,15 @@ export interface PropsTarjetaWidget {
   sinRecargar?: readonly string[];
 }
 
-/** La URL del widget para OBS (con el identificador o con toda la configuración). */
+/**
+ * La URL del widget para OBS (con el identificador o con toda la configuración). Con la fuente en
+ * el puente local lleva también `pl` (con `w`, igual manda la que suba el panel a Supabase).
+ */
 export function urlObs(archivo: string, id: string, estado: EstadoPanel, config: ConfigWidget): string {
   const destino = new URL(archivo, location.href);
   const { usuario, clave } = estado.conexion;
-  const conexion = { u: usuario.replace(/^@/, '').trim(), k: clave.trim() };
+  const pl = servidorDe(estado.conexion);
+  const conexion = { u: usuario.replace(/^@/, '').trim(), k: clave.trim(), ...(pl ? { pl } : {}) };
   const datos = nubeActiva() ? { ...conexion, w: idNubeDe(estado, id) } : { ...conexion, ...config };
   destino.hash = `c=${codificar(datos)}`;
   return destino.href;

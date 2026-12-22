@@ -10,7 +10,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { useAcompasado } from '../../hooks/useAcompasado';
-import { conectarTikTok, type ConexionLive } from '../../nucleo/euler';
+import { conectarTikTok, servidorDe, type ConexionLive } from '../../nucleo/euler';
 import type { EventoLive } from '../../tipos/eventos';
 import { obtener, registrarRegalo, usarAlmacen } from './almacen';
 
@@ -67,7 +67,7 @@ let estado: EstadoEnVivo = {
 };
 
 let conexion: ConexionLive | null = null;                 // lo que devuelve conectarTikTok, o null
-let conectadoCon: { usuario: string; clave: string } | null = null;
+let conectadoCon: { usuario: string; clave: string; servidor: string } | null = null;
 
 /** El estado actual (fuera de React). */
 export const estadoEnVivo = (): EstadoEnVivo => estado;
@@ -141,10 +141,12 @@ export function conectar(): void {
     return;
   }
   desconectar();
-  conectadoCon = { usuario, clave };
+  const servidor = servidorDe(obtener().conexion);
+  conectadoCon = { usuario, clave, servidor };
   conexion = conectarTikTok({
     usuario,
     clave,
+    servidor,
     alEvento: registrar,
     alEstado(ok, mensaje, final) {
       if (final) conexion = null; // ya no reintenta (clave mala…): el botón vuelve a "Conectar"
@@ -161,7 +163,7 @@ export function desconectar(): void {
   anterior.cerrar();
 }
 
-// La conexión toma el usuario y la clave al abrirse. Si se cambian en Ajustes → Conexión con
+// La conexión toma el usuario, la clave y la fuente al abrirse. Si se cambian en Ajustes → Conexión con
 // la conexión activa (o reintentando porque la cuenta no está en vivo), se reconecta con los
 // nuevos. Se espera un momento para no abrir una conexión por cada tecla: el plan gratuito
 // de Euler limita las solicitudes. Con otra cuenta, los contadores de la sesión vuelven a 0.
@@ -169,7 +171,8 @@ let esperaCuenta: ReturnType<typeof setTimeout> | undefined;
 
 const cuentaCambio = (): boolean => {
   const { usuario, clave } = obtener().conexion;
-  return conexion !== null && conectadoCon !== null && (usuario !== conectadoCon.usuario || clave !== conectadoCon.clave);
+  return conexion !== null && conectadoCon !== null && (usuario !== conectadoCon.usuario || clave !== conectadoCon.clave
+    || servidorDe(obtener().conexion) !== conectadoCon.servidor);
 };
 
 usarAlmacen.subscribe(() => {

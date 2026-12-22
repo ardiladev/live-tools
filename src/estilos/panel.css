@@ -979,7 +979,7 @@
   .punto.ok { background: var(--ok); box-shadow: 0 0 8px rgba(74, 222, 128, .7); animation: latido-verde 2s ease-out infinite; }
   .nota { margin: 12px 0 0; color: var(--suave); font-size: 13px; line-height: 1.6; }
   .aviso { min-height: 1.3em; color: var(--verde); font-size: 13px; font-weight: 500; }
-  .aviso.error { color: var(--mal); }
+  .aviso.error, .nota.error { color: var(--mal); }
 
   /* Cambios en vivo: pastilla con una nube (verde si OBS ya tiene la configuración). */
   .estado-nube {

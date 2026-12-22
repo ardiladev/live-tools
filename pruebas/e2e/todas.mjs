@@ -4,7 +4,7 @@
 // Corre, uno por uno:
 //   1. cada escenario de pruebas/paridad/*.json (los 16 widgets: textos, guardado, clases,
 //      capturas) con pruebas/herramientas/paridad.mjs;
-//   2. una comprobación por cada vista del panel (19: sin las competencias con números) con pruebas/herramientas/panel.mjs:
+//   2. una comprobación por cada vista del panel (18: sin las competencias con números ni Conexión) con pruebas/herramientas/panel.mjs:
 //      textos, ajustes guardados, configuración subida (Supabase interceptado) y la vista previa
 //      tras su primer botón de prueba.
 // Compara contra la versión vieja (legado/, npm run legado → :8080). La nueva puede ser el
@@ -26,7 +26,8 @@ const ESTADO = ['--estado', 'pruebas/panel/estado.json'];
 // el 2026-11-27 es el «Activador» (otro nombre y campos nuevos; sus reglas en motor.test.ts). Desde
 // el 2026-12-14 tampoco la Carrera, la Batalla ni la Barra de activación: se juegan con números
 // (otros campos y otra configuración; sus reglas en src/widgets/numeros.test.ts). Sus widgets, sin
-// `nm`, siguen comparándose en pruebas/paridad.
+// `nm`, siguen comparándose en pruebas/paridad. Desde el 2026-12-21 tampoco la vista Conexión: tiene la
+// tarjeta nueva «De dónde salen los eventos» (puente local); sus reglas en src/nucleo/euler.test.ts.
 const VISTAS = [
   ['ruleta', 'Probar 1 regalo'], ['ruleta-premium', 'Probar 1 regalo'], ['tragamonedas', 'Probar giro'],
   ['cola-retos', 'Reto de prueba'], ['jefe', '+100 likes'],
@@ -34,7 +35,7 @@ const VISTAS = [
   ['repertorio', 'Regalo de 100'], ['meta-likes', '+50 likes'], ['meta-follows', '+1 seguidor'],
   ['meta-shares', '+1 compartido'], ['meta-monedas', 'Regalo de 100'], ['alertas', 'Regalo'],
   ['destacado', '1. Escribir en el chat'], ['trono', 'Combo ×5 (5 monedas)'],
-  ['actividad', null], ['regalos', null], ['conexion', null],
+  ['actividad', null], ['regalos', null],
 ];
 
 function correr(titulo, script, args, env) {

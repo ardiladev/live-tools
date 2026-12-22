@@ -41,7 +41,7 @@ const MAX_AVISOS = 20;
 // -----------------------------------------------------------------------------
 
 export const estadoInicial = (): EstadoPanel => ({
-  conexion: { usuario: '', clave: '' },
+  conexion: { usuario: '', clave: '' }, // sin fuente = Euler Stream (ver nucleo/euler.ts → servidorDe)
   widgets: {},
   menuCerrados: [],
   preferencias: { autoConectar: false },

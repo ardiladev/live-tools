@@ -1,13 +1,15 @@
 // =============================================================================
-// nucleo/euler.ts — Conexión con TikTok vía Euler Stream (servicio, sin React)
+// nucleo/euler.ts — Conexión con TikTok vía Euler Stream o el puente local (servicio, sin React)
 //
 // Euler Stream ofrece un WebSocket que entrega los eventos del LIVE ya decodificados en JSON.
-// Se usa desde el navegador con la API key en la URL del WebSocket. Los widgets lo usan a
+// Se usa desde el navegador con la API key en la URL del WebSocket. El puente local (puente/)
+// ofrece el mismo WebSocket desde el PC de la transmisión: solo cambia la dirección (`servidor`). Los widgets lo usan a
 // través del hook useTikTokLive (src/hooks/) y el panel desde src/panel/estado/envivo.ts.
 // (Port 1:1 de la sección 3 de legado/js/comun.js.)
 // =============================================================================
 
 import type { EventoLive, MensajeEuler, UsuarioEuler } from '../tipos/eventos';
+import type { AjustesConexion } from '../tipos/panel';
 import { crearContadorLikes } from './contadorLikes';
 import { imagenDe, normalizar } from './eventos';
 import { crearRastreadorRegalos } from './rastreadorRegalos';
@@ -15,6 +17,22 @@ import { crearRastreadorRegalos } from './rastreadorRegalos';
 export const URL_EULER = 'wss://ws.eulerstream.com';
 export const ESPERA_INICIAL_MS = 3000;
 export const ESPERA_MAXIMA_MS = 60000;
+
+/**
+ * Puente local (2026-12-21, carpeta puente/ del repo): un programa que corre en el PC de la
+ * transmisión y se conecta a TikTok desde ahí (su IP, su región), para cuando TikTok oculta el LIVE
+ * en la región de los servidores de Euler. Habla igual que Euler: mismos parámetros, misma forma de
+ * los mensajes y mismos códigos de cierre. Esta es su dirección si no se cambió el puerto.
+ */
+export const PUENTE_POR_DEFECTO = 'ws://127.0.0.1:21300';
+
+/** ¿Es una dirección de WebSocket válida para el puente (ws:// o wss://, sin ruta ni parámetros)? */
+export const esDireccionPuente = (url: unknown): url is string =>
+  typeof url === 'string' && /^wss?:\/\/[\w.-]+(:\d{1,5})?\/?$/i.test(url.trim());
+
+/** La dirección del puente si la fuente es el puente local (y es válida); '' = Euler Stream. */
+export const servidorDe = (c: Partial<AjustesConexion> | undefined): string =>
+  (c?.fuente === 'local' ? (esDireccionPuente(c.puente) ? c.puente.trim().replace(/\/$/, '') : PUENTE_POR_DEFECTO) : '');
 
 /**
  * Códigos con los que Euler Stream cierra el WebSocket (los mismos de su SDK oficial).
@@ -30,7 +48,17 @@ export const CIERRES: Readonly<Record<number, readonly [string, number | null]>>
   4005: ['@{u} terminó el LIVE. Reintentando en 1 min…', 60000],
   4429: ['Demasiadas conexiones con esta clave. Reintentando en 1 min…', 60000],
   4555: ['Se cumplieron 8 h de conexión. Reconectando…', 2000],
+  // Los de abajo se agregaron el 2026-12-21 (antes salían como «Se perdió la conexión»). 4556 y 4557
+  // son los que más se ven cuando TikTok oculta el LIVE en la región de Euler: ahí sirve el puente.
+  4006: ['No llegó ningún evento en 5 min. Reconectando…', 5000],
+  4500: ['TikTok cerró la conexión. Reconectando…', 5000],
+  4556: ['No se pudieron leer los eventos del LIVE de @{u} (¿restringido en la región del servidor?). Reintentando en 30 s…', 30000],
+  4557: ['No se pudieron leer los datos de la sala de @{u} (¿restringido en la región del servidor?). Reintentando en 30 s…', 30000],
+  4410: ['El puente local no acepta esta página (revisa «origenes» en puente/ajustes.json).', null],
 };
+
+/** Cierre del navegador cuando no logró abrir el WebSocket (nadie respondió en esa dirección). */
+const SIN_RESPUESTA = 1006;
 
 /** Estado de la conexión: `final` = se rindió (clave mala, usuario inválido…). */
 export type AlEstadoConexion = (ok: boolean, mensaje: string, final?: boolean) => void;
@@ -41,6 +69,8 @@ export interface OpcionesConexion {
   /** Cada evento normalizado (regalos ya contados una vez; likes con la cantidad ajustada). */
   alEvento: (evento: EventoLive) => void;
   alEstado: AlEstadoConexion;
+  /** Dirección del puente local (ws://…); vacío = Euler Stream. */
+  servidor?: string;
   /** Para pruebas: cómo crear el WebSocket. */
   crearSocket?: (url: string) => WebSocket;
 }
@@ -86,9 +116,10 @@ export function crearPerfiles() {
 
 /** Se conecta al LIVE de `usuario` y reintenta solo cuando tiene sentido. */
 export function conectarTikTok({
-  usuario: usuarioPedido, clave, alEvento, alEstado, crearSocket = (url) => new WebSocket(url),
+  usuario: usuarioPedido, clave, alEvento, alEstado, servidor = '', crearSocket = (url) => new WebSocket(url),
 }: OpcionesConexion): ConexionLive {
   const usuario = limpiarUsuario(usuarioPedido);
+  const base = servidor || URL_EULER;
   let ws: WebSocket | null = null;
   let temporizador: ReturnType<typeof setTimeout> | undefined;
   let cerrado = false;
@@ -114,9 +145,9 @@ export function conectarTikTok({
   }
 
   function conectar(): void {
-    alEstado(false, `Conectando con @${usuario}…`);
+    alEstado(false, servidor ? `Conectando con @${usuario} por el puente local…` : `Conectando con @${usuario}…`);
     likes.reconectado();
-    ws = crearSocket(`${URL_EULER}?${new URLSearchParams({ uniqueId: usuario, apiKey: clave })}`);
+    ws = crearSocket(`${base}?${new URLSearchParams({ uniqueId: usuario, apiKey: clave })}`);
 
     ws.onmessage = (ev: MessageEvent) => {
       if (typeof ev.data !== 'string') return;
@@ -137,7 +168,11 @@ export function conectarTikTok({
     ws.onclose = (ev: CloseEvent) => {
       if (cerrado) return;
       const conocido = CIERRES[ev.code];
-      const [plantilla, reintento] = conocido || [`Se perdió la conexión (código ${ev.code}). Reintentando…`, espera];
+      const detalle = ev.reason ? `: ${ev.reason}` : '';
+      const generico = servidor && ev.code === SIN_RESPUESTA
+        ? `No responde el puente local (${servidor}): ¿está abierta la ventana «Iniciar puente»? Reintentando…`
+        : `Se perdió la conexión (código ${ev.code}${detalle}). Reintentando…`;
+      const [plantilla, reintento] = conocido || [generico, espera];
       alEstado(false, plantilla.replace('{u}', usuario), reintento === null);
       if (reintento === null) return;
       // Para cortes genéricos la espera se duplica hasta 1 min, para no martillar el servicio.

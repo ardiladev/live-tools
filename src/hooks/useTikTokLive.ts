@@ -1,11 +1,12 @@
 // =============================================================================
-// hooks/useTikTokLive.ts — Conexión con el LIVE (Euler Stream) dentro de un componente
+// hooks/useTikTokLive.ts — Conexión con el LIVE (Euler Stream o puente local) dentro de un componente
 //
 // Envuelve el servicio conectarTikTok (src/nucleo/euler.ts): abre la conexión cuando hay
-// usuario y clave, la cierra al desmontar y se reconecta si cambian. Los reintentos según el
+// usuario y clave, la cierra al desmontar y se reconecta si cambian (también si cambia `servidor`:
+// de Euler al puente local o al revés). Los reintentos según el
 // código de cierre (4404 → 1 min, 4401 → se rinde, 4555 → 2 s…) los decide el servicio.
 //
-//   const conexion = useTikTokLive({ usuario, clave, activo, alEvento });
+//   const conexion = useTikTokLive({ usuario, clave, servidor, activo, alEvento });
 //   conexion.ok / conexion.mensaje / conexion.final
 // =============================================================================
 
@@ -25,6 +26,8 @@ export interface EstadoConexion {
 export interface OpcionesTikTokLive {
   usuario: string;
   clave: string;
+  /** Dirección del puente local; '' o sin valor = Euler Stream. */
+  servidor?: string;
   /** false = no conectar (modo prueba, faltan datos…). */
   activo?: boolean;
   alEvento: (evento: EventoLive) => void;
@@ -32,7 +35,7 @@ export interface OpcionesTikTokLive {
 
 export const SIN_CONEXION: EstadoConexion = { ok: false, mensaje: '', final: false };
 
-export function useTikTokLive({ usuario, clave, activo = true, alEvento }: OpcionesTikTokLive): EstadoConexion {
+export function useTikTokLive({ usuario, clave, servidor = '', activo = true, alEvento }: OpcionesTikTokLive): EstadoConexion {
   const manejador = useRef(alEvento);
   manejador.current = alEvento;
   const [estado, setEstado] = useState<EstadoConexion>(SIN_CONEXION);
@@ -43,11 +46,12 @@ export function useTikTokLive({ usuario, clave, activo = true, alEvento }: Opcio
     const conexion = conectarTikTok({
       usuario: usuarioLimpio,
       clave,
+      servidor,
       alEvento: (evento) => manejador.current(evento),
       alEstado: (ok, mensaje, final = false) => setEstado({ ok, mensaje, final }),
     });
     return () => conexion.cerrar();
-  }, [usuarioLimpio, clave, activo]);
+  }, [usuarioLimpio, clave, servidor, activo]);
 
   return estado;
 }
