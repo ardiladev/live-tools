@@ -3,7 +3,7 @@
 //
 // Lo que anotó el widget "Registro de bailarinas" en Supabase, por LIVE: cuánto generó cada
 // bailarina, quién la apoyó y el detalle de cada regalo. Se eligen uno o varios LIVE con una
-// palomita y se exporta todo a Excel (.xlsx, src/panel/xlsx.ts). Leer y borrar piden el secreto
+// palomita y se exporta todo a Excel (.xlsx, src/panel/utiles/xlsx.ts). Leer y borrar piden el secreto
 // del panel: solo funciona desde este navegador. Las cuentas están en datos.ts.
 // Secciones: 1. Lectura · 2. Vista · 3. Tablas
 // =============================================================================
@@ -12,11 +12,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   borrarSesion, leerRegistro, leerSesiones, nubeActiva, type SesionRegistro,
 } from '../../../nucleo/nube';
-import { ID_REGISTRO } from '../../bailarinas';
+import { ID_REGISTRO } from '../../datos/bailarinas';
 import { FotoBailarina, useBailarinas } from '../../componentes/Bailarinas';
 import { Aviso, Nota, numero, Tarjeta, useAviso } from '../../componentes/ui';
 import { asegurarSecreto, nombreRegalo, usarAlmacen } from '../../estado/almacen';
-import { crearXlsx, descargar } from '../../xlsx';
+import { crearXlsx, descargar } from '../../utiles/xlsx';
 import {
   apoyos, deLeida, etiquetasLive, hojasExcel, TEXTO_ORIGEN, totales, type FilaHistorial,
 } from './datos';

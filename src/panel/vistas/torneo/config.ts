@@ -8,10 +8,10 @@
 
 import type { EstadoPanel } from '../../../tipos/panel';
 import type { ConfigTorneo, LugarConfig } from '../../../widgets/torneo/config';
-import { bailarinasActivas, fotosDe } from '../../bailarinas';
+import { bailarinasActivas, fotosDe } from '../../datos/bailarinas';
 import { ajustesDe } from '../../estado/almacen';
 import { registrar } from '../../estado/sincronizar';
-import { textoLimpio } from '../../piezas';
+import { textoLimpio } from '../../utiles/piezas';
 import type { Partido } from './cuadro';
 
 export const ID = 'torneo';

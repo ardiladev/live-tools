@@ -13,7 +13,7 @@
 import { useEffect, useState } from 'react';
 import { useIntervalo } from '../../../hooks/useIntervalo';
 import { leerResultados, nubeActiva } from '../../../nucleo/nube';
-import type { Bailarina } from '../../bailarinas';
+import type { Bailarina } from '../../datos/bailarinas';
 import { FotoBailarina, SelectorBailarinas, useBailarinasActivas } from '../../componentes/Bailarinas';
 import { EditorEstilo } from '../../componentes/EditorEstilo';
 import { BotonesReloj, CampoDuracion, PanelReloj, useRelojDeRonda } from '../../componentes/piezasJuego';

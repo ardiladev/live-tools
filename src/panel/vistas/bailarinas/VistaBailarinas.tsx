@@ -1,7 +1,7 @@
 // =============================================================================
 // vistas/bailarinas/VistaBailarinas.tsx — Bailarinas → Registro
 //
-// Desde el 2026-12-14 las competencias usan NÚMEROS (panel/numeros.ts): aquí se ven los de la
+// Desde el 2026-12-14 las competencias usan NÚMEROS (panel/datos/numeros.ts): aquí se ven los de la
 // semana (TarjetaNumeros). Con eso, el «regalo activador» de cada bailarina
 // quedó obsoleto y se quitó (la Subasta de canciones usa el regalo de cada canción).
 // Aquí se registran las bailarinas (nombre, color y foto con recorte) y se
@@ -22,19 +22,19 @@ import type { EventoChat, EventoRegalo } from '../../../tipos/eventos';
 import {
   COLORES_BAILARINAS, ID_PANTALLAS, ID_REGISTRO, MAX_NOMBRE_BAILARINA, POR_DEFECTO_REGISTRO,
   type AjustesRegistro, type Bailarina,
-} from '../../bailarinas';
+} from '../../datos/bailarinas';
 import { FotoBailarina } from '../../componentes/Bailarinas';
 import { EditorEstilo } from '../../componentes/EditorEstilo';
 import { EditorFoto } from '../../componentes/EditorFoto';
 import { TarjetaNumeros } from '../../componentes/NumerosBailarinas';
-import { numerosVigentes } from '../../numeros';
+import { numerosVigentes } from '../../datos/numeros';
 import { TarjetaWidget, type PruebaWidget } from '../../componentes/TarjetaWidget';
 import { Aviso, Casilla, Nota, numero, Tarjeta, useAviso } from '../../componentes/ui';
 import {
   asegurarIdNube, asegurarSecreto, cambiarWidget, obtener, tieneIdNube, useAjustesWidget, usarAlmacen,
 } from '../../estado/almacen';
 import { subir } from '../../estado/sincronizar';
-import { textoLimpio } from '../../piezas';
+import { textoLimpio } from '../../utiles/piezas';
 import { problemasRegistro } from './config';
 
 const MAX_BAILARINAS = 60;

@@ -2,7 +2,7 @@
 // vistas/show/config.ts — Ajustes del «Show por rondas» y configuración de su widget (show.html)
 //
 // Se registra en sincronizar AL CARGAR; configShow() es PURA. Las claves del widget están en
-// src/widgets/show/config.ts. Lo propio del panel:
+// src/widgets/show/motor/config.ts. Lo propio del panel:
 //   - las bailarinas del show se eligen con una palomita entre las del registro (sin elegir a
 //     ninguna, juegan todas las activas, hasta 8); su número es el de la semana (numeros.ts);
 //   - «Iniciar show» pone la hora de inicio (`inicio` → sh) y fija los números de la semana si ninguna
@@ -13,16 +13,16 @@
 // Secciones: 1. Ajustes · 2. Configuración del widget · 3. Órdenes
 // =============================================================================
 
-import { CONFIG_INICIAL, MAX_BAILARINAS } from '../../../widgets/show/motor';
-import { MAX_ORDENES, type ConfigShow, type NombreOrden, type OrdenShow, type ReglasShow } from '../../../widgets/show/config';
-import type { Comodin, Config, TipoComodin } from '../../../widgets/show/tipos';
+import { CONFIG_INICIAL, MAX_BAILARINAS } from '../../../widgets/show/motor/motor';
+import { MAX_ORDENES, type ConfigShow, type NombreOrden, type OrdenShow, type ReglasShow } from '../../../widgets/show/motor/config';
+import type { Comodin, Config, TipoComodin } from '../../../widgets/show/motor/tipos';
 import type { EstadoPanel } from '../../../tipos/panel';
-import { bailarinasActivas, fotosDe, type Bailarina } from '../../bailarinas';
+import { bailarinasActivas, fotosDe, type Bailarina } from '../../datos/bailarinas';
 import { ajustesDe, cambiarWidget, obtener } from '../../estado/almacen';
 import { registrar, subir } from '../../estado/sincronizar';
-import { claveLiga } from '../../liga';
-import { fijarAlIniciar, numerosVigentes, subirNumeros } from '../../numeros';
-import { textoLimpio } from '../../piezas';
+import { claveLiga } from '../../datos/liga';
+import { fijarAlIniciar, numerosVigentes, subirNumeros } from '../../datos/numeros';
+import { textoLimpio } from '../../utiles/piezas';
 
 
 // -----------------------------------------------------------------------------
@@ -49,7 +49,7 @@ export type AjustesShow = Omit<Config, 'bailarinas' | 'pp' | 'ocultos' | 'comodi
   comodines: Record<TipoComodin, AjusteComodin>;
   /** Hora (ms) en que empezó el show (0 = sin show). */
   inicio: number;
-  /** Las últimas órdenes (ver src/widgets/show/config.ts). */
+  /** Las últimas órdenes (ver src/widgets/show/motor/config.ts). */
   ordenes: OrdenShow[];
   /** Simulador de público en la vista previa (0 = apagado; 1 a 4). */
   simulador: number;
@@ -143,7 +143,7 @@ export function configShow(estado: EstadoPanel): ConfigShow {
     o: a.ordenes.slice(-MAX_ORDENES),
     pr: preciosDelCatalogo(estado),
     ...(a.simulador ? { si: a.simulador } : {}),
-    ...claveLiga(estado), // Liga de la semana (panel/liga.ts)
+    ...claveLiga(estado), // Liga de la semana (panel/datos/liga.ts)
   };
 }
 

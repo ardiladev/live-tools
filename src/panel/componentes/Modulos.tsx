@@ -4,14 +4,14 @@
 // Va dentro del «Personalizar» de la Batalla, la Barra de activación y el Duelo VS: qué suma
 // (solo regalos, regalos + tap tap o solo tap tap), cuántos likes valen 1 moneda, unirse
 // escribiendo en el chat y, en la batalla, cómo suma un regalo. Las reglas están en
-// src/nucleo/conteo.ts y lo que se guarda, en panel/modulos.ts.
+// src/nucleo/conteo.ts y lo que se guarda, en panel/datos/modulos.ts.
 // Con `numero` (desde el 2026-12-14 la Batalla, la Barra y el Duelo): el público se une SOLO
 // escribiendo el número de su bailarina, así que no se muestran ni el chat ni «Un regalo suma».
 // =============================================================================
 
 import type { Draft } from 'immer';
 import type { Fuente } from '../../nucleo/conteo';
-import { conChat, fuenteDe, likesPorMonedaDe, type AjustesConteo } from '../modulos';
+import { conChat, fuenteDe, likesPorMonedaDe, type AjustesConteo } from '../datos/modulos';
 import { Campo, Casilla, Nota, Segmentado } from './ui';
 
 const OPCIONES_FUENTE: ReadonlyArray<readonly [Fuente, string]> = [

@@ -69,10 +69,3 @@ export function mezclar(hex: string, t: number): string {
   const canal = (c: number): string => Math.round(c + (destino - c) * k).toString(16).padStart(2, '0');
   return `#${canal((n >> 16) & 255)}${canal((n >> 8) & 255)}${canal(n & 255)}`;
 }
-
-/** El mismo color con transparencia (rgba), para resplandores. */
-export function conAlfa(hex: string, alfa: number): string {
-  const n = Number.parseInt(hex.slice(1), 16);
-  if (!/^#[0-9a-f]{6}$/i.test(hex) || Number.isNaN(n)) return `rgba(212, 175, 55, ${alfa})`;
-  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alfa})`;
-}

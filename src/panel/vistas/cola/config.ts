@@ -10,7 +10,7 @@ import type { EstadoPanel } from '../../../tipos/panel';
 import type { ConfigCola } from '../../../widgets/cola/config';
 import { ajustesDe, nombreRegalo } from '../../estado/almacen';
 import { registrar } from '../../estado/sincronizar';
-import { textoLimpio } from '../../piezas';
+import { textoLimpio } from '../../utiles/piezas';
 import { ID_COLA, idColaDe } from './compartido';
 
 export const ID = ID_COLA;

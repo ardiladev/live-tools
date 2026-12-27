@@ -8,7 +8,7 @@
 // =============================================================================
 
 import type { FilaRegistroLeida, SesionRegistro } from '../../../nucleo/nube';
-import type { Hoja } from '../../xlsx';
+import type { Hoja } from '../../utiles/xlsx';
 
 
 // -----------------------------------------------------------------------------

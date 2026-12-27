@@ -10,10 +10,10 @@
 
 import type { EstadoPanel } from '../../../tipos/panel';
 import type { ConfigAlertas } from '../../../widgets/alertas/config';
-import { bailarinasActivas } from '../../bailarinas';
+import { bailarinasActivas } from '../../datos/bailarinas';
 import { ajustesDe } from '../../estado/almacen';
-import { numerosVigentes } from '../../numeros';
-import { textoLimpio } from '../../piezas';
+import { numerosVigentes } from '../../datos/numeros';
+import { textoLimpio } from '../../utiles/piezas';
 import { preciosDelCatalogo } from '../bailarinas/config';
 import { registrar } from '../../estado/sincronizar';
 

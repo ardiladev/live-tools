@@ -270,3 +270,10 @@ export function transformarTexto(texto: string, tt: Tema['tt']): string {
   if (tt === 'c') return texto.replace(/(^|\s)(\p{L})/gu, (_, espacio: string, letra: string) => espacio + letra.toUpperCase());
   return texto;
 }
+
+/** El mismo color con transparencia (rgba), para resplandores. */
+export function conAlfa(hex: string, alfa: number): string {
+  const n = Number.parseInt(hex.slice(1), 16);
+  if (!/^#[0-9a-f]{6}$/i.test(hex) || Number.isNaN(n)) return `rgba(212, 175, 55, ${alfa})`;
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alfa})`;
+}

@@ -9,7 +9,7 @@
 // La misma vista sirve a la «Subasta de canciones» (#/subasta, fase 4): las mismas reglas, pero cada
 // equipo es una canción y el widget se ve como un tablero de subasta. Cada una con sus ajustes y su URL.
 // Desde el 2026-12-14 la Barra usa NÚMEROS: el público se une escribiendo en el chat el número de una
-// bailarina del equipo (el de la semana; panel/numeros.ts). La Subasta sigue con su activador.
+// bailarina del equipo (el de la semana; panel/datos/numeros.ts). La Subasta sigue con su activador.
 // Secciones: 1. Pruebas · 2. Vista · 3. Tarjeta de un equipo
 // =============================================================================
 
@@ -18,21 +18,21 @@ import { useRef } from 'react';
 import type { EventoRegalo } from '../../../tipos/eventos';
 import { OpcionesConteo } from '../../componentes/Modulos';
 import { OpcionesFinal } from '../../componentes/OpcionesFinal';
-import { conChat, fuenteDe, palabrasEquipo } from '../../modulos';
+import { conChat, fuenteDe, palabrasEquipo } from '../../datos/modulos';
 import type { EventoChat, EventoLike } from '../../../tipos/eventos';
 import { EditorEstilo } from '../../componentes/EditorEstilo';
 import { NumerosCompetencia } from '../../componentes/NumerosBailarinas';
-import { numerosVigentes, problemasNumeros } from '../../numeros';
-import { escribirNumero } from '../../pruebasNumero';
+import { numerosVigentes, problemasNumeros } from '../../datos/numeros';
+import { escribirNumero } from '../../datos/pruebasNumero';
 import {
   BotonesReloj, CampoDuracion, ListaRegalos, PanelReloj, useRelojDeRonda,
 } from '../../componentes/piezasJuego';
 import { TarjetaWidget, type PruebaWidget } from '../../componentes/TarjetaWidget';
 import { Aviso, Campo, Casilla, Nota, Segmentado, Tarjeta, useAviso } from '../../componentes/ui';
-import { asignarBailarina, bailarinasDe, completarParticipante, type Bailarina } from '../../bailarinas';
+import { asignarBailarina, bailarinasDe, completarParticipante, type Bailarina } from '../../datos/bailarinas';
 import { MiembrosEquipo, SelectorBailarinas, useBailarinasActivas } from '../../componentes/Bailarinas';
 import { nombreRegalo, obtener, useAjustesWidget, usarAlmacen } from '../../estado/almacen';
-import { textoLimpio, type TextosReloj } from '../../piezas';
+import { textoLimpio, type TextosReloj } from '../../utiles/piezas';
 import {
   CANTIDADES, cantidadDe, duracionDe, enJuego, MAX_NOMBRE, POR_DEFECTO_DE, problemas,
   esSubasta, TITULO_SUBASTA, type AjustesBarraActivacion, type EquipoAjustes, type IdBarraActivacion,

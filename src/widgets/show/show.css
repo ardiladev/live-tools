@@ -89,9 +89,12 @@
   color: #fff;
 }
 
+/* Todo el show va 150 px más arriba que las medidas de cada pieza (tira, reloj, fotos, barra,
+   burbujas, placas…): para subirlo o bajarlo completo basta con cambiar este número. El borde de
+   abajo sigue en 0 para que el velo del MVP cubra toda la pantalla. */
 .batalla {
   position: absolute;
-  inset: 0;
+  inset: -150px 0 0;
 }
 
 /* ------------------------------------------------------------ tira y reloj */
@@ -729,96 +732,7 @@
   color: #7cf0a8;
 }
 
-/* ------------------------------------------------------------ animación del MVP */
-
-.revelacion {
-  position: absolute;
-  inset: 0;
-  z-index: 10;
-}
-
-.velo {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at 50% 58%, rgba(70, 25, 90, 0.5), rgba(20, 8, 32, 0.82) 70%);
-}
-
-.rev-titulo {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 640px;
-  text-align: center;
-  font: 400 100px var(--anton);
-  letter-spacing: 3px;
-  filter: drop-shadow(0 6px 14px rgba(40, 0, 40, 0.6));
-}
-
-.rayos {
-  position: absolute;
-  left: 40px;
-  top: 680px;
-  width: 1000px;
-  height: 1000px;
-  border-radius: 50%;
-  background: repeating-conic-gradient(from 0deg, rgba(255, 214, 110, 0.34) 0deg 7deg, rgba(255, 214, 110, 0) 7deg 20deg);
-  -webkit-mask: radial-gradient(circle, #000 22%, transparent 68%);
-  mask: radial-gradient(circle, #000 22%, transparent 68%);
-  animation: girar 14s linear infinite;
-}
-
-@keyframes girar {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.rev-foto {
-  position: absolute;
-  left: 320px;
-  top: 960px;
-  width: 440px;
-  height: 440px;
-}
-
-.rev-foto .avatar {
-  box-shadow: 0 0 70px rgba(255, 214, 110, 0.85), 0 14px 40px rgba(20, 0, 30, 0.5);
-}
-
-.rev-corona {
-  position: absolute;
-  left: 50%;
-  top: -112px;
-  transform: translateX(-50%);
-  z-index: 2;
-  filter: drop-shadow(0 0 18px rgba(255, 214, 110, 0.9));
-}
-
-.rev-texto {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 1430px;
-  text-align: center;
-  text-shadow: 0 4px 14px rgba(30, 0, 40, 0.7);
-}
-
-.rev-apodo {
-  font: 800 108px var(--inter);
-  letter-spacing: -1px;
-  line-height: 1.05;
-}
-
-.rev-apoyo {
-  font: 600 44px var(--inter);
-  margin-top: 12px;
-}
-
-.rev-detalle {
-  font: 500 34px var(--inter);
-  opacity: 0.85;
-  margin-top: 10px;
-}
+/* La animación del MVP de la ganadora está en mvp.css. */
 
 .confeti {
   position: absolute;
@@ -1462,10 +1376,6 @@ body:has(.retorno) {
 .asientos-fila .avatar { animation: entra-burbuja 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) backwards; }
 .aviso-arriba { animation: entra-aviso 0.35s ease-out backwards; }
 .reto { animation: entra-arriba 0.5s ease-out backwards; }
-.revelacion { animation: aparece 0.35s ease-out backwards; }
-.rev-titulo { animation: entra-abajo 0.5s ease-out 0.15s backwards; }
-.rev-foto { animation: entra-revelacion 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) backwards; }
-.rev-texto { animation: entra-arriba 0.5s ease-out 0.45s backwards; }
 
 @keyframes entra-placa {
   from { opacity: 0; transform: translate(-50%, 30px) scale(0.92); }
@@ -1478,9 +1388,7 @@ body:has(.retorno) {
 @keyframes entra-burbuja { from { transform: scale(0); } }
 @keyframes entra-aviso { from { opacity: 0; transform: translateY(-20px) scale(0.9); } }
 @keyframes entra-arriba { from { opacity: 0; transform: translateY(40px); } }
-@keyframes entra-abajo { from { opacity: 0; transform: translateY(-40px); } }
 @keyframes aparece { from { opacity: 0; } }
-@keyframes entra-revelacion { from { opacity: 0; transform: scale(0.2) rotate(-12deg); } }
 
 
 /* ---------- 5. Aviso de las vistas en vivo (retorno y serie) ---------- */

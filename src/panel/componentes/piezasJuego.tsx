@@ -9,7 +9,7 @@
 //   - <CampoDuracion> segundos de la ronda con su equivalente («= 5:00»)
 //   - <ListaRegalos> <datalist> con los regalos del Buscador (sugerencias de IDs)
 //   Al iniciar una competencia con números (desde «Lista» o «Final»), se fijan los números de la
-//   semana, salvo que otra esté en curso (panel/numeros.ts), y se suben a todas.
+//   semana, salvo que otra esté en curso (panel/datos/numeros.ts), y se suben a todas.
 // (Port de las secciones 2 y 3 de legado/js/panel/piezas.js.)
 // =============================================================================
 
@@ -19,9 +19,9 @@ import { useRondaReloj } from '../../hooks/useRondaReloj';
 import { formatoReloj, iniciarReloj, leerReloj, pausarReloj, reiniciarReloj } from '../../nucleo/reloj';
 import type { LecturaReloj, RelojRonda } from '../../tipos/reloj';
 import { nombreRegalo, usarAlmacen } from '../estado/almacen';
-import { fijarAlIniciar, subirNumeros } from '../numeros';
+import { fijarAlIniciar, subirNumeros } from '../datos/numeros';
 import { subir } from '../estado/sincronizar';
-import { DURACION_MAX_S, DURACION_MIN_S, TEXTOS_RELOJ, type TextosReloj } from '../piezas';
+import { DURACION_MAX_S, DURACION_MIN_S, TEXTOS_RELOJ, type TextosReloj } from '../utiles/piezas';
 import { Campo } from './ui';
 
 

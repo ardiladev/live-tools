@@ -7,23 +7,23 @@
 // (`ef`), si quien va perdiendo se ve atrapada durante todo el duelo (`am`) y los textos de los
 // carteles (`tp`, `tg`).
 // Nada bloquea el envío (si bloqueara, el reloj tampoco llegaría a OBS): los problemas se avisan.
-// Desde el 2026-12-14 va siempre en MODO NÚMERO (panel/numeros.ts): el público se une escribiendo en
+// Desde el 2026-12-14 va siempre en MODO NÚMERO (panel/datos/numeros.ts): el público se une escribiendo en
 // el chat el número de la bailarina; el regalo activador ya no se manda.
 // =============================================================================
 
 import type { EstadoPanel } from '../../../tipos/panel';
 import type { RelojRonda } from '../../../tipos/reloj';
 import { MAX_CARTEL, type ConfigDuelo, type EleccionEfecto } from '../../../widgets/duelo/config';
-import { claveFotos, completarParticipante } from '../../bailarinas';
+import { claveFotos, completarParticipante } from '../../datos/bailarinas';
 import {
   claveConteo, claveFinal, claveHoraFeliz, type AjustesConteo, type AjustesFinal,
-} from '../../modulos';
-import { CLAVE_MODO_NUMERO, claveNumeros } from '../../numeros';
-import { claveBailarinas, claveLiga } from '../../liga';
+} from '../../datos/modulos';
+import { CLAVE_MODO_NUMERO, claveNumeros } from '../../datos/numeros';
+import { claveBailarinas, claveLiga } from '../../datos/liga';
 import { idColaDe } from '../cola/compartido';
 import { ajustesDe } from '../../estado/almacen';
 import { registrar } from '../../estado/sincronizar';
-import { acotarDuracion, textoLimpio } from '../../piezas';
+import { acotarDuracion, textoLimpio } from '../../utiles/piezas';
 
 export const ID = 'duelo';
 export const MAX_NOMBRE = 24;
@@ -37,7 +37,7 @@ export type EquipoDuelo = {
   /** Monedas del activador si TikTok no manda el precio. */
   valor: number;
   color: string;
-  /** Bailarinas de este lado (Bailarinas en juego). Con una, toma sus datos; ver panel/bailarinas.ts. */
+  /** Bailarinas de este lado (Bailarinas en juego). Con una, toma sus datos; ver panel/datos/bailarinas.ts. */
   bailarinas?: string[];
 };
 
@@ -112,7 +112,7 @@ export function configDuelo(estado: EstadoPanel): ConfigDuelo {
     tp: textoLimpio(cfg.cartelPierde).slice(0, MAX_CARTEL),
     tg: textoLimpio(cfg.cartelGana).slice(0, MAX_CARTEL),
     ...CLAVE_MODO_NUMERO,
-    ...claveLiga(estado), // Liga de la semana (panel/liga.ts)
+    ...claveLiga(estado), // Liga de la semana (panel/datos/liga.ts)
     ...claveConteo({ ...cfg, chat: false }), // el chat ya es la forma de unirse (con el número)
     ...claveFinal(cfg, cfg.castigoACola ? idColaDe(estado) : ''),
   };
@@ -130,4 +130,4 @@ export function problemas(a: AjustesDuelo, estado?: EstadoPanel): string[] {
   return lista;
 }
 
-registrar(ID, { config: (estado) => ({ ...configDuelo(estado), ...claveHoraFeliz(estado) }) /* + Hora feliz (panel/modulos.ts) */ });
+registrar(ID, { config: (estado) => ({ ...configDuelo(estado), ...claveHoraFeliz(estado) }) /* + Hora feliz (panel/datos/modulos.ts) */ });

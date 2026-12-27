@@ -229,7 +229,7 @@ documenta, con su interfaz TypeScript, en `src/widgets/<widget>/config.ts`):
 | `batalla.html` | `a`, `b` equipos `{n nombre, g id del regalo, v monedas por regalo, c color, av foto (URL https), img imagen del regalo}` · `ro` ronda (al cambiar, puntos a 0) · `s` sonido · `cr` con cronómetro (1/0) · `t` reloj `{e, d, fin, r}` · `rv` ronda de victorias (al cambiar, victorias a 0) |
 | `activacion.html` | `eq` equipos (2 a 4) `[{n nombre, g id del regalo activador, v monedas del activador, c color, img imagen del regalo}]` · `pr` precios del Buscador `{giftId: monedas}` · `ro` ronda (al cambiar, monedas y equipos a 0) · `s` sonido · `t` reloj `{e, d, fin, r}` · `md` `subasta` = Subasta de canciones y `ti` su título |
 | `duelo.html` | Las mismas de `activacion.html` con 2 equipos (el 1 = mitad izquierda, el 2 = derecha) · `ef` efecto sobre quien pierde (`celda`, `hielo`, `telarana`, `tormenta` o `azar`) · `am` quien va perdiendo se ve atrapada durante todo el duelo (1/0; en 0, solo al final) · `tp` cartel de quien pierde · `tg` cartel de quien gana (vacíos = los de siempre) |
-| `show.html` | `b` bailarinas `[{i id, n nombre, c color, nu número, f foto}]` · `cf` reglas (formato, rondas, tiempos, wins, multiplicadores, comodines, pronóstico, repechaje, burbujas, ocultos…; ver `src/widgets/show/config.ts`) · `sh` hora de inicio del show (0 = sin show) · `o` órdenes `[[hora, orden, id?]]` · `pr` precios del Buscador · `si` simulador de público (solo vista previa) · `lg`, `sm` liga. Con `?vista=retorno` o `?vista=serie`, solo mira el show de OBS |
+| `show.html` | `b` bailarinas `[{i id, n nombre, c color, nu número, f foto}]` · `cf` reglas (formato, rondas, tiempos, wins, multiplicadores, comodines, pronóstico, repechaje, burbujas, ocultos…; ver `src/widgets/show/motor/config.ts`) · `sh` hora de inicio del show (0 = sin show) · `o` órdenes `[[hora, orden, id?]]` · `pr` precios del Buscador · `si` simulador de público (solo vista previa) · `lg`, `sm` liga. Con `?vista=retorno` o `?vista=serie`, solo mira el show de OBS |
 | `jefe.html` | `ti` nombre del jefe · `hp` vida total · `t` reloj (como en la carrera) · `ro` ronda (al cambiar, vida llena) · `dl` vida por like · `dr` vida por moneda de regalo · `v` monedas de un regalo sin precio · `tv` texto de victoria · `sr` solo con el reloj en marcha · `s` sonido · `mo` monstruo (`gelaton`, `golem`, `dragon` o `rey`; sin `mo` = la bestia) · `md` `mascota` = Mascota del LIVE (con ella: `hp` puntos por nivel, `dl`/`dr` puntos por like y por moneda, `mc` color, `zz` segundos sin chat para dormirse) |
 | `subathon.html` | `ti` título · `t` reloj base (como en la carrera) · `ro` ronda (al cambiar, se borra lo sumado) · `ex` ms agregados con «+5 min» · `cap` tope en segundos · `sl` segundos por 100 likes · `sd` segundos por moneda · `v` monedas de un regalo sin precio · `s` sonido · `md` `bomba` = Bomba de tiempo (con ella, `sd` RESTA, `cap` = la mecha completa, `rt` retos y `rc` Cola de retos) |
 | `extensible.html` | Las mismas claves del subathon (usa el mismo componente, `src/widgets/subathon/`) más `mt` = monedas de la meta: hasta juntarlas, ni regalos ni likes suman tiempo; del regalo que la cruza cuenta solo lo que sobra |
@@ -575,7 +575,7 @@ cuenta de los regalos que recibe cada una.
 **Dónde se guardan.** En los ajustes del widget `registro` (`widgets.registro.bailarinas` en el `localStorage` del
 panel): `id`, `nombre`, `color`, `foto` (la imagen ya recortada, para el panel), `fotoId` (su id en Supabase),
 `fotoSubida` y `activa`. Hasta el 2026-12-14 cada una tenía además su regalo activador (`giftId`, `regalo`, `valor`):
-con los números de las competencias quedó obsoleto y se quitó (en datos viejos esas claves se ignoran). Las funciones comunes están en `src/panel/bailarinas.ts`.
+con los números de las competencias quedó obsoleto y se quitó (en datos viejos esas claves se ignoran). Las funciones comunes están en `src/panel/datos/bailarinas.ts`.
 
 **Fotos.** `src/panel/componentes/EditorFoto.tsx` recorta en el navegador a 320 × 320 (WebP, o JPEG) con arrastrar,
 acercar, girar y brillo; la original nunca sale del navegador. La foto recortada se sube a Supabase (`guardar_foto`,
@@ -617,14 +617,14 @@ bailarinas ya no tienen activador; lo que sigue vale para los equipos de la Suba
 
 **Historial** (`src/panel/vistas/historial/`): `leer_sesiones` (los LIVE con su total) y `leer_registro` (las filas de
 los LIVE marcados, hasta 31 a la vez). Las cuentas están en `datos.ts` (con pruebas) y el Excel lo arma
-`src/panel/xlsx.ts` sin librerías (un ZIP sin comprimir con los XML de Office; fechas de verdad, títulos fijos con
+`src/panel/utiles/xlsx.ts` sin librerías (un ZIP sin comprimir con los XML de Office; fechas de verdad, títulos fijos con
 filtro). Probado en Excel y con openpyxl.
 
 ### 4.11 Módulos de los juegos y Hora feliz
 
 Pedido del 2026-11-24: en vez de un widget nuevo por cada idea, los juegos que ya existen ganan opciones («sistema
 modular»). Las reglas comunes están en `src/nucleo/conteo.ts` (con pruebas en `conteo.test.ts`) y lo del panel en
-`src/panel/modulos.ts` y `src/panel/componentes/Modulos.tsx` («Cómo se juega», dentro del *Personalizar* de cada juego).
+`src/panel/datos/modulos.ts` y `src/panel/componentes/Modulos.tsx` («Cómo se juega», dentro del *Personalizar* de cada juego).
 Los ajustes nuevos son opcionales: sin tocarlos, la configuración y lo guardado quedan igual que antes (la paridad con
 la versión vieja sigue pasando).
 
@@ -653,7 +653,7 @@ la versión vieja sigue pasando).
 Fase 2 del plan del 2026-11-24. Reglas en `src/nucleo/final.ts` (con pruebas) y el componente común
 `src/componentes/FinalJuego.tsx` (+ `finalJuego.css`); en el panel, «Al terminar» dentro del *Personalizar* de la Batalla
 (solo con cronómetro), la Barra de activación y el Duelo VS (`panel/componentes/OpcionesFinal.tsx`, claves en
-`panel/modulos.ts` → `claveFinal`).
+`panel/datos/modulos.ts` → `claveFinal`).
 
 - **Corona** (`co`): al terminar, la ganadora lleva una corona sobre su círculo (mide con unidades de contenedor, `cqw`).
 - **Ruleta de castigos** (`cs`, hasta 8): cuando la ronda termina del todo (pasada la gracia), gira sola para el último
@@ -702,7 +702,7 @@ cuentan nada por su cuenta, así que siempre coinciden con el historial y el Exc
 ### 4.14 Variantes: bomba, mascota, dado, subasta y mapa
 
 Fase 4 del plan del 2026-11-24 («sistema modular»): en vez de widgets nuevos, cinco juegos ganan un **modo**: el mismo
-widget con otra clave `md`. Pruebas en `src/widgets/fase4.test.ts`. Al principio el modo se elegía en *Personalizar*
+widget con otra clave `md`. Pruebas junto a cada modo (`subathon/motor.test.ts`, `jefe/mascota/`, `tragamonedas/Dado.test.ts`…). Al principio el modo se elegía en *Personalizar*
 («Modo de juego»); desde el 2026-11-29 cada modo es **su propia vista** en el menú (ver [4.16](#416-cada-modo-es-su-propia-vista)).
 
 | Juego → modo | Clave | Qué cambia |
@@ -716,7 +716,7 @@ widget con otra clave `md`. Pruebas en `src/widgets/fase4.test.ts`. Al principio
 ### 4.15 Fase 5: encuesta, trivia, sorteo, bingo, pausa y lluvia
 
 Última fase del plan del 2026-11-24. Siguiendo el sistema modular, solo hay un widget nuevo; lo demás son modos u
-opciones de los que ya existían. Pruebas en `src/widgets/fase5.test.ts`.
+opciones de los que ya existían. Pruebas junto a cada uno (`encuesta/`, `boveda/`, `alertas/` y `pantalla/`).
 
 - **Encuesta, trivia y sorteo** (`encuesta.html`, `src/widgets/encuesta/`, vistas `#/encuesta`, `#/trivia` y `#/sorteo` en Juegos → Con el chat):
   - *Encuesta*: se vota escribiendo la letra, el número o la opción (`equipoPorChat` de `conteo.ts`: sin importar
@@ -805,11 +805,11 @@ En la Batalla, el panel manda además `cr: 1` (siempre con cronómetro) y `un: '
 
 **Dónde está.** Reglas comunes en `src/nucleo/numeros.ts` (reparto, número en el chat, cuándo se ven); el círculo dorado
 en `src/componentes/Numeros.tsx` (estilos en `widget.css`, sección 6, con unidades del contenedor: se ve igual en cualquier
-tamaño; se esconde cuando sale la corona). En el panel, `src/panel/numeros.ts` (números vigentes, reparto semanal, se fijan al iniciar desde
+tamaño; se esconde cuando sale la corona). En el panel, `src/panel/datos/numeros.ts` (números vigentes, reparto semanal, se fijan al iniciar desde
 `useRelojDeRonda` y envío inmediato a Supabase de todas las competencias y del registro), `componentes/NumerosBailarinas.tsx`
 (los números en cada vista y en *Bailarinas*) y `pruebasNumero.ts` (botones de prueba: «Escribir el número de…»). En la
-vista previa del panel se puede escribir el número aunque el reloj no esté en marcha. Pruebas: `src/widgets/numeros.test.ts` y
-`src/panel/numeros.test.ts`.
+vista previa del panel se puede escribir el número aunque el reloj no esté en marcha. Pruebas: `src/nucleo/competencias.test.ts` y
+`src/panel/datos/numeros.test.ts`.
 
 ### 4.18 Liga de la semana
 
@@ -843,7 +843,7 @@ cada 10 s y anula con `borrar_ronda_liga` (pide el secreto).
 
 **Dónde está.** Reglas en `src/nucleo/liga.ts` (quién gana, qué se anota, la líder, la tabla) y `src/hooks/useLiga.ts`
 (`useRondaCerrada`, `useAnotarLiga`, `useTablaLiga`, `useLiderLiga`); Batalla, Barra y Duelo anotan desde `FinalJuego`;
-Carrera y Activador, con los mismos hooks. Panel: `src/panel/liga.ts` (ajustes, `claveLiga`, `claveBailarinas`, cerrar la
+Carrera y Activador, con los mismos hooks. Panel: `src/panel/datos/liga.ts` (ajustes, `claveLiga`, `claveBailarinas`, cerrar la
 semana, puestos) y `src/panel/vistas/liga/`. Widget: `src/widgets/liga/` (`liga.html`; en la vista previa, sin rondas,
 muestra datos de ejemplo y tiene pruebas «Sumar una victoria» y «Ver el cartel de la campeona»). Supabase:
 `supabase/liga.sql`. Pruebas: `src/nucleo/liga.test.ts` (las cifras de la tabla son las mismas que dio el SQL en PGlite).
@@ -919,6 +919,15 @@ valen para la ronda que acaba de terminar, con el multiplicador de su último mo
 traen también la **foto de perfil** y la **cuenta** de quien los manda (`euler.ts`, `crearPerfiles`): salen en las
 burbujas y en el MVP; la paridad con la versión anterior no cambia (las pruebas viejas no traen foto).
 
+**Animaciones del MVP.** El MVP de la ganadora sale con una de 21 animaciones, al azar en cada ronda y sin repetir hasta que
+salgan todas (`mvp/repertorio.ts`, `mvp/RevelacionMvp.tsx`, `mvp/mvp.css`). Se dibujan en 3D con three.js (`mvp/tresD/`; se carga aparte y se
+prepara mientras se valida la ronda). Seis son cortas: `vuelo`, `meteoro`, `carta`, `ruleta`, `focos` y `rompecabezas`. Quince
+cuentan una historia: `volcan`, `bombardeo`, `cofre`, `boveda`, `dragon`, `cohete`, `rayo`, `hielo`, `forja`, `ovni`, `templo`,
+`kraken`, `agujero`, `geoda` y `demolicion`; la medalla llega a los 2–2,6 s, así que conviene dejar la fase del MVP en 10 s
+(valor inicial) y con menos de 8 s solo salen las cortas. Para verlas todas sin jugar una ronda: `show.html?vista=galeria`
+(`mvp/galeria/`; también hay un enlace en el panel). Para ver siempre la misma en el show: `show.html?mvp=volcan`. Sin WebGL, o con `?mvp3d=0`, salen las seis cortas en su
+versión de CSS.
+
 **El panel lo ve en vivo.** El widget de OBS manda cada segundo lo que se ve (fase, puntos, MVP, avisos…) por Realtime
 Broadcast, canal `show-<w>` (`abrirCanalShow` / `escucharShow` en `nube.ts`; no se guarda nada). Lo escuchan la tarjeta
 *Show en vivo* del panel y dos URLs extra: `show.html?vista=retorno` (pantalla de retorno para la TV del estudio, letra
@@ -934,12 +943,20 @@ id del show + 999) con `p` = wins de esa competencia y `n` = su nombre («Ronda 
 campeona), el MVP de la semana (la liga no guarda quién regaló) y el fondo de prueba propio (la vista previa usa el de
 siempre). La librería de animaciones `motion` se cambió por animaciones de CSS (sin dependencias nuevas).
 
-**Dónde está.** `src/widgets/show/`: `tipos.ts`, `programa.ts` (las fases y el reloj), `motor.ts` (las reglas, sin React),
-`config.ts` (claves de la URL y órdenes), `controlador.ts` (motor + órdenes + guardado + liga + Realtime), `simulador.ts`,
-`Show.tsx`, `piezas.tsx`, `Avatar.tsx`, `Retorno.tsx`, `EnVivo.tsx` (retorno y serie), `formato.ts`, `show.css`,
-`serie.css`. Panel: `src/panel/vistas/show/` (`config.ts` = ajustes, configuración y órdenes; `VistaShow.tsx`). Los
-números: `panel/numeros.ts` (`showEnCurso`: mientras hay un show, no se reparten números nuevos).
-Pruebas: `src/widgets/show/{programa,motor,controlador,vistas}.test.ts(x)` (las de aurea-tools, adaptadas).
+**Dónde está.** `src/widgets/show/`, una carpeta por tema (`Show.tsx`, `show.css` y `main.tsx` en la raíz):
+
+| Carpeta | Qué tiene |
+|---|---|
+| `motor/` | Sin React: `motor.ts` (las reglas), `programa.ts` (las fases y el reloj), `config.ts` (claves de la URL y órdenes), `controlador.ts` (motor + órdenes + guardado + liga + Realtime), `simulador.ts`, `tipos.ts`, `formato.ts` |
+| `piezas/` | `piezas.tsx` (burbujas, placas, tablas…) y `Avatar.tsx` |
+| `vistas/` | Las que miran el show de OBS: `EnVivo.tsx` (retorno y serie), `Retorno.tsx`, `serie.css` |
+| `mvp/` | La animación del MVP: `RevelacionMvp.tsx`, `mvp.css`, `repertorio.ts` (cuál toca) y `galeria/` |
+| `mvp/tresD/` | three.js: `motor3d.ts`, `atmosfera.ts` (oclusión, tinta, niebla), `base.ts` y `taller.ts` (herramientas), `cortas.ts` (las 6 cortas) |
+| `mvp/tresD/historias/` | Una historia por archivo; la lista en `index.ts` y lo compartido en `comun.ts` |
+
+Panel: `src/panel/vistas/show/` (`config.ts` = ajustes, configuración y órdenes; `VistaShow.tsx`). Los
+números: `panel/datos/numeros.ts` (`showEnCurso`: mientras hay un show, no se reparten números nuevos).
+Pruebas: junto a lo que comprueban (`motor/`, `vistas/` y `mvp/`; las de aurea-tools, adaptadas).
 
 ### 4.21 Puente local: eventos desde tu PC
 
@@ -1034,13 +1051,17 @@ live-tools/
 │   │   ├── motor.ts                 sus reglas (sin React)
 │   │   ├── config.ts                sus claves de configuración, con tipos
 │   │   └── <widget>.css             su diseño (el original, tal cual)
+│   │                                (con más de unos 10 archivos, subcarpetas por tema: show/ y jefe/)
 │   └── panel/
-│       ├── main.tsx, App.tsx, rutas.ts, useRuta.ts, importarUrlVieja.ts, piezas.ts
-│       ├── bailarinas.ts            las bailarinas registradas y cómo completan equipos e integrantes
-│       ├── modulos.ts               módulos de los juegos y Hora feliz (lo que guarda el panel)
-│       ├── numeros.ts               números de las competencias: vigentes, reparto semanal y envío
-│       ├── pruebasNumero.ts         botones de prueba de las competencias con números
-│       ├── xlsx.ts                  archivos de Excel (.xlsx) sin librerías (el historial)
+│       ├── main.tsx, App.tsx, rutas.ts, useRuta.ts
+│       ├── datos/                   lo que comparten las vistas:
+│       │   ├── bailarinas.ts        las bailarinas registradas y cómo completan equipos e integrantes
+│       │   ├── liga.ts              la Liga de la semana: ajustes, claves y cierre
+│       │   ├── modulos.ts           módulos de los juegos y Hora feliz (lo que guarda el panel)
+│       │   ├── numeros.ts           números de las competencias: vigentes, reparto semanal y envío
+│       │   └── pruebasNumero.ts     botones de prueba de las competencias con números
+│       ├── utiles/                  piezas.ts (textos y duraciones) · xlsx.ts (Excel sin librerías, para el
+│       │                            historial) · importarUrlVieja.ts
 │       ├── layout/                  barra superior, riel y menú
 │       ├── estado/                  almacen.ts (Zustand + Immer) · sincronizar.ts · envivo.ts
 │       ├── componentes/             ui.tsx · TarjetaWidget.tsx · EditorEstilo.tsx · piezasJuego.tsx ·
@@ -1064,7 +1085,9 @@ live-tools/
 └── .github/workflows/pages.yml      arma (npm ci + pruebas + build) y publica dist/
 ```
 
-Las pruebas unitarias del núcleo están junto a cada módulo (`src/nucleo/*.test.ts`). Cada archivo empieza con
+**Reglas de orden.** Cada prueba va junto al archivo que comprueba y se llama igual (`motor.ts` → `motor.test.ts`); en
+`pruebas/unidad/` solo quedan las que comparan con la versión original o usan Node. Una carpeta con más de unos 10 archivos
+se divide por tema. Lo que usan varios widgets va en `src/nucleo/` o `src/componentes/`. Cada archivo empieza con
 un encabezado que explica qué hace y lista sus secciones; cada sección está marcada con un separador.
 
 La versión original (HTML/CSS/JS sin compilar) ya no está en la carpeta, pero sigue en el historial de git.

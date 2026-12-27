@@ -13,7 +13,7 @@
 // =============================================================================
 
 import type { CSSProperties } from 'react';
-import { Monstruo } from '../../../widgets/jefe/Monstruo';
+import { Monstruo } from '../../../widgets/jefe/monstruos/Monstruo';
 import { MONSTRUOS, tipoMonstruo, type TipoMonstruo } from '../../../widgets/jefe/monstruos/catalogo';
 import { EditorEstilo } from '../../componentes/EditorEstilo';
 import { BotonesReloj, PanelReloj, useRelojDeRonda } from '../../componentes/piezasJuego';
@@ -21,7 +21,7 @@ import { TarjetaWidget, type PruebaWidget } from '../../componentes/TarjetaWidge
 import { Campo, Casilla, Nota, numero, Segmentado, Tarjeta } from '../../componentes/ui';
 import { temaDe, useAjustesWidget, usarAlmacen } from '../../estado/almacen';
 import { subir } from '../../estado/sincronizar';
-import type { TextosReloj } from '../../piezas';
+import type { TextosReloj } from '../../utiles/piezas';
 import {
   ID, ID_MASCOTA, mascotaDe, MINUTOS_MAX, MINUTOS_MIN, minutosDe, POR_DEFECTO, POR_DEFECTO_MASCOTA,
   type AjustesJefe, type AjustesMascota, type FormaJefe,

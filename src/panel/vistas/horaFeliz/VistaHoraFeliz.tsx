@@ -1,7 +1,7 @@
 // =============================================================================
 // vistas/horaFeliz/VistaHoraFeliz.tsx — Juegos → Potenciadores → Hora feliz y racha
 //
-// «Empezar hora feliz» guarda la hora de término; panel/modulos.ts la agrega (`hf`) a TODOS
+// «Empezar hora feliz» guarda la hora de término; panel/datos/modulos.ts la agrega (`hf`) a TODOS
 // los juegos que cuentan regalos, y se sube ya a los que están en OBS (solo a los que tienen su
 // URL copiada: no se crean identificadores nuevos). Cada juego multiplica lo que suma mientras
 // dure; el widget hora-feliz.html lo anuncia con cuenta regresiva y muestra la racha.
@@ -16,7 +16,7 @@ import { TarjetaWidget, type PruebaWidget } from '../../componentes/TarjetaWidge
 import { Aviso, Campo, Casilla, Nota, Segmentado, Tarjeta, useAviso } from '../../componentes/ui';
 import { obtener, tieneIdNube, useAjustesWidget } from '../../estado/almacen';
 import { subir } from '../../estado/sincronizar';
-import { JUEGOS_HORA_FELIZ, POR_DEFECTO_HORA_FELIZ } from '../../modulos';
+import { JUEGOS_HORA_FELIZ, POR_DEFECTO_HORA_FELIZ } from '../../datos/modulos';
 import { ID } from './config';
 
 const OPCIONES_X = [[2, '×2'], [3, '×3'], [5, '×5']] as const;

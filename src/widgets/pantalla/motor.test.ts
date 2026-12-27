@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { normalizarPantalla } from './config';
-import {
-  armarCreditos, armarTarjetas, liveDeEjemplo, LIVE_VACIO, LIVE_VENCIDO_MS, normalizarLive, progresoMeta, sumarPrueba, vigente,
-} from './motor';
+import { armarCreditos, armarTarjetas, LIVE_VACIO, LIVE_VENCIDO_MS, liveDeEjemplo, mejoresApoyos, normalizarLive, progresoMeta, sumarPrueba, vigente } from './motor';
 
 const cfg = (extra = {}) => normalizarPantalla({
   b: [
@@ -110,5 +108,17 @@ describe('vista previa', () => {
     const b = sumarPrueba(c, LIVE_VACIO, '1', 'Luz', 5);
     expect(b.bailarinas).toEqual([{ b: 'ana', m: 5, p: 1, f: [['Luz', 5]] }]);
     expect(b.sesion).toBe('prueba');
+  });
+});
+
+describe('Pantalla de pausa', () => {
+  it('los mejores apoyos juntan a la misma persona entre bailarinas', () => {
+    const live = normalizarLive({
+      sesion: 's', hasta: 1, bailarinas: [
+        { b: 'ana', m: 300, p: 2, f: [['Luis', 200], ['Sofi', 100]] },
+        { b: 'bea', m: 250, p: 2, f: [['luis', 150], ['Pepe', 100]] },
+      ],
+    });
+    expect(mejoresApoyos(live, 2)).toEqual([['Luis', 350], ['Sofi', 100]]);
   });
 });

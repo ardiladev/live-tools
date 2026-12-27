@@ -14,7 +14,7 @@ vi.mock('./nube', async (original) => ({
 const {
   datosDeRonda, ganadorDe, liderDe, mandarALiga, normalizarIdsBailarinas, normalizarLiga, normalizarTabla, tablaDeRondas,
 } = await import('./liga');
-const { cerrarSemana, puestosDe } = await import('../panel/liga');
+const { cerrarSemana, puestosDe } = await import('../panel/datos/liga');
 const { normalizarAjustes } = await import('../widgets/liga/config');
 const { crearMotorCarrera } = await import('../widgets/carrera/motor');
 const { crearMotorBarraActivacion } = await import('../widgets/barraActivacion/motor');

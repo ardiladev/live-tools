@@ -5,14 +5,14 @@
 //                                                  número de cada bailarina que juega y de dónde sale
 //   <TarjetaNumeros />                             en Bailarinas → Registro: todos los números de
 //                                                  la semana y cómo se reparten
-// Las reglas están en panel/numeros.ts (panel) y src/nucleo/numeros.ts (widgets).
+// Las reglas están en panel/datos/numeros.ts (panel) y src/nucleo/numeros.ts (widgets).
 // Estilos: .numeros-panel en src/estilos/panel.css.
 // =============================================================================
 
-import { bailarinasActivas, type Bailarina } from '../bailarinas';
+import { bailarinasActivas, type Bailarina } from '../datos/bailarinas';
 import { ajustesDe, usarAlmacen } from '../estado/almacen';
-import { ID_LIGA, POR_DEFECTO_LIGA, semanaPasada } from '../liga';
-import { numerosVigentes } from '../numeros';
+import { ID_LIGA, POR_DEFECTO_LIGA, semanaPasada } from '../datos/liga';
+import { numerosVigentes } from '../datos/numeros';
 import type { EstadoPanel } from '../../tipos/panel';
 import { FotoBailarina } from './Bailarinas';
 import { Nota, Tarjeta } from './ui';

@@ -20,9 +20,9 @@ import { useRondaReloj } from '../../hooks/useRondaReloj';
 import { useWidget } from '../../hooks/useWidget';
 import { formatoReloj } from '../../nucleo/reloj';
 import type { ConfigJefe, FaseJefe } from './config';
-import { EscenaMascota } from './Mascota';
-import { crearMotorMascota } from './motorMascota';
-import { Monstruo, etapaDe } from './Monstruo';
+import { EscenaMascota } from './mascota/Mascota';
+import { crearMotorMascota } from './mascota/motorMascota';
+import { Monstruo, etapaDe } from './monstruos/Monstruo';
 import { crearMotorJefe, vidaDe, type EstadoJefe, type MotorJefe } from './motor';
 import './jefe.css';
 

@@ -15,7 +15,7 @@ import type { Draft } from 'immer';
 import { nubeActiva } from '../../../nucleo/nube';
 import type { EventoRegalo } from '../../../tipos/eventos';
 import { MAX_BAILARINAS_PANTALLA, MAX_FANS } from '../../../widgets/pantalla/config';
-import { ID_REGISTRO, type Bailarina } from '../../bailarinas';
+import { ID_REGISTRO, type Bailarina } from '../../datos/bailarinas';
 import { SelectorBailarinas, useBailarinasActivas } from '../../componentes/Bailarinas';
 import { EditorEstilo } from '../../componentes/EditorEstilo';
 import { TarjetaWidget, type PruebaWidget } from '../../componentes/TarjetaWidget';

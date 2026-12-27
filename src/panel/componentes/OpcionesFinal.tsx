@@ -3,13 +3,13 @@
 //
 // Va dentro del «Personalizar» del juego: corona para la ganadora, la ruleta de castigos que gira
 // sola para quien pierde (hasta 8 castigos) y mandar ese castigo a la Cola de retos. Las reglas
-// del widget están en src/nucleo/final.ts y las claves, en panel/modulos.ts (claveFinal).
+// del widget están en src/nucleo/final.ts y las claves, en panel/datos/modulos.ts (claveFinal).
 // =============================================================================
 
 import type { Draft } from 'immer';
 import { MAX_CASTIGOS } from '../../nucleo/final';
 import { nubeActiva } from '../../nucleo/nube';
-import type { AjustesFinal } from '../modulos';
+import type { AjustesFinal } from '../datos/modulos';
 import { asegurarCola } from '../vistas/cola/compartido';
 import { Casilla, Nota } from './ui';
 

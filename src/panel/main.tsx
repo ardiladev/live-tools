@@ -17,7 +17,7 @@ import { App } from './App';
 import { cargar, obtener } from './estado/almacen';
 import * as envivo from './estado/envivo';
 import * as sincronizar from './estado/sincronizar';
-import { importarUrlVieja } from './importarUrlVieja';
+import { importarUrlVieja } from './utiles/importarUrlVieja';
 
 cargar();
 importarUrlVieja();

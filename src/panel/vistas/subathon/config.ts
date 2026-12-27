@@ -14,8 +14,8 @@ import type { EstadoPanel } from '../../../tipos/panel';
 import type { RelojRonda } from '../../../tipos/reloj';
 import type { FormaVistaPrevia } from '../../../tipos/widgets';
 import type { ConfigSubathon } from '../../../widgets/subathon/config';
-import { claveHoraFeliz } from '../../modulos';
-import { textoLimpio } from '../../piezas';
+import { claveHoraFeliz } from '../../datos/modulos';
+import { textoLimpio } from '../../utiles/piezas';
 import { idColaDe } from '../cola/compartido';
 import { ajustesDe } from '../../estado/almacen';
 import { registrar } from '../../estado/sincronizar';
@@ -196,5 +196,5 @@ export function configSubathon(id: IdSubathon, estado: EstadoPanel): ConfigSubat
 }
 
 for (const id of ['subathon', 'extensible', 'bomba'] as const) {
-  registrar(id, { config: (estado) => ({ ...configSubathon(id, estado), ...claveHoraFeliz(estado) }) }); // + Hora feliz (panel/modulos.ts)
+  registrar(id, { config: (estado) => ({ ...configSubathon(id, estado), ...claveHoraFeliz(estado) }) }); // + Hora feliz (panel/datos/modulos.ts)
 }

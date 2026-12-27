@@ -11,21 +11,22 @@
 //   show.html                  el show (OBS)
 //   show.html?vista=retorno    pantalla de retorno para la TV del estudio (mira el show de OBS)
 //   show.html?vista=serie      tabla de la serie de la noche (mira el show de OBS)
+//   show.html?vista=galeria    todas las animaciones del MVP, para verlas sin jugar una ronda
 // Secciones: 1. Widget · 2. Barra · 3. Batalla · 4. Ronda de taps · 5. Remontada y repechaje
 // =============================================================================
 
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { PildoraEstado } from '../../componentes/PildoraEstado';
 import { useMotor } from '../../hooks/useMotor';
 import { useTablaLiga } from '../../hooks/useLiga';
 import { useWidget } from '../../hooks/useWidget';
 import type { FilaLiga } from '../../nucleo/nube';
-import { Avatar } from './Avatar';
-import type { ConfigShow } from './config';
-import { crearControlShow } from './controlador';
-import { EnVivo } from './EnVivo';
-import { aclarar, corto, fmt, hash, relajar, reloj } from './formato';
-import type { BailarinaVista, ShowVista } from './motor';
+import { Avatar } from './piezas/Avatar';
+import type { ConfigShow } from './motor/config';
+import { crearControlShow } from './motor/controlador';
+import { EnVivo } from './vistas/EnVivo';
+import { aclarar, corto, fmt, hash, relajar, reloj } from './motor/formato';
+import type { BailarinaVista, ShowVista } from './motor/motor';
 import {
   ANCHO,
   Avisos,
@@ -38,15 +39,16 @@ import {
   Placa,
   PlacaCampeona,
   PlacaGanadora,
-  RevelacionMvp,
   TablaPausa,
   TablaWins,
   TarjetaAsientos,
   TopCombos,
   ZONA_W,
   ZonaBurbujas,
-} from './piezas';
-import type { Config } from './tipos';
+} from './piezas/piezas';
+import { prepararMvp, RevelacionMvp } from './mvp/RevelacionMvp';
+import { animacionFija, animacionMvp, segunDuracion } from './mvp/repertorio';
+import type { Config } from './motor/tipos';
 import './show.css';
 
 /** Cada cuánto se vuelve a leer la tabla de la semana (para el podio). */
@@ -58,10 +60,19 @@ const BARRA = { x: 90, y: 612, w: 900, h: 80 };
 const NOMBRES_Y = 702;
 const AVISOS_Y = 905;
 
-// Línea de tiempo de la fase MVP (ms desde que empieza; fase de 8 s):
-// 0-0,6 s giran las fotos (CSS), 0,6-2,4 s MVP de cada una, 2,4-7,4 s animación del MVP de la ganadora, 7,4-8 s vuelven.
-const MVP_ANIMACION = 2400;
-const MVP_VUELTA = 7400;
+// Línea de tiempo de la fase MVP (ms desde que empieza): 0-0,6 s giran las fotos (CSS), luego el MVP
+// de cada una, desde `inicio` la animación del MVP de la ganadora y en los últimos 0,6 s vuelven.
+// Con menos de 9 s de fase, la animación empieza antes para que alcance a verse entera.
+function tiemposMvp(tf: number, restante: number): { inicio: number; vuelta: number; saliendo: boolean } {
+  const total = tf + restante;
+  const vuelta = Math.max(0, total - 600);
+  return { inicio: Math.min(2400, Math.max(600, total - 6600)), vuelta, saliendo: tf >= vuelta - 500 };
+}
+/** La animación del MVP de esta ronda y los MVP que pasan en la ruleta. */
+const repertorio = (show: ShowVista, config: Config) => ({
+  anim: segunDuracion(animacionFija(location.search) ?? animacionMvp(show.id, show.fase.ronda), config.dur.mvp),
+  candidatos: Object.values(show.ultimo?.mvps ?? {}).filter((m) => m !== null),
+});
 
 
 
@@ -69,10 +80,13 @@ const MVP_VUELTA = 7400;
 // 1. Widget
 // -----------------------------------------------------------------------------
 
-/** show.html: con ?vista=retorno o ?vista=serie solo mira el show de OBS; si no, ES el show. */
+const Galeria = lazy(() => import('./mvp/galeria/Galeria').then((m) => ({ default: m.Galeria })));
+
+/** show.html: con ?vista=galeria, las animaciones del MVP; con ?vista=retorno o ?vista=serie solo mira el show de OBS; si no, ES el show. */
 export function Show() {
   const vista = useMemo(() => new URLSearchParams(location.search).get('vista'), []);
   if (vista === 'retorno' || vista === 'serie') return <EnVivo vista={vista} />;
+  if (vista === 'galeria') return <Suspense><Galeria /></Suspense>;
   return <ShowEnObs />;
 }
 
@@ -227,6 +241,12 @@ function Batalla({ show, tabla, config, t }: { show: ShowVista; tabla: readonly 
   const props: VistaProps = { show, tabla, config, t, tf, restante };
   const reto = f.juego === 'remontada' || f.juego === 'repechaje';
   const m = show.multiplicador;
+  // El MVP en 3D se prepara mientras se cierra la ronda, para que salga sin tirones.
+  const cerrando = config.mvp && ['valida', 'confirma', 'resultado'].includes(f.tipo);
+  const anim = repertorio(show, config).anim;
+  useEffect(() => {
+    if (cerrando) void prepararMvp(anim);
+  }, [cerrando, anim]);
   return (
     <div className={`batalla fase-${f.tipo} juego-${f.juego}`}>
       <Tira show={show} config={config} />
@@ -373,9 +393,10 @@ function VistaBarra({ show, tabla, config, t, tf, restante }: VistaProps) {
   const ganadora = enPausa || enMvp ? (ultimaRonda?.ganadora ?? null) : null;
   const campeona = f.tipo === 'podio' ? (show.campeona?.id ?? null) : null;
 
-  const mvpGirado = enMvp && tf >= 0 && tf < MVP_VUELTA;
+  const tiempos = tiemposMvp(tf, restante);
+  const mvpGirado = enMvp && tf >= 0 && tf < tiempos.vuelta;
   const mvpGanadora = ganadora && ultimaRonda ? (ultimaRonda.mvps[ganadora] ?? null) : null;
-  const revelando = enMvp && mvpGanadora !== null && tf >= MVP_ANIMACION && tf < MVP_VUELTA;
+  const revelando = enMvp && mvpGanadora !== null && tf >= tiempos.inicio && tf < tiempos.vuelta;
   const alerta = f.tipo === 'ronda' && restante <= 10_000 && !f.pausado;
 
   return (
@@ -508,7 +529,15 @@ function VistaBarra({ show, tabla, config, t, tf, restante }: VistaProps) {
       </>
       <>
         {revelando && mvpGanadora && ganadora && (
-          <RevelacionMvp key={`rev-${f.ronda}`} mvp={mvpGanadora} b={porId.get(ganadora)!.b} titulo={`MVP DE ${f.final ? 'LA FINAL' : `LA RONDA ${f.n}`}`} />
+          <RevelacionMvp
+            key={`rev-${f.ronda}`}
+            {...repertorio(show, config)}
+            mvp={mvpGanadora}
+            b={porId.get(ganadora)!.b}
+            titulo={`MVP DE ${f.final ? 'LA FINAL' : `LA RONDA ${f.n}`}`}
+            origen={{ x: porId.get(ganadora)!.foto, y: FOTO_Y + diam / 2, d: diam }}
+            saliendo={tiempos.saliendo}
+          />
         )}
       </>
       {f.tipo === 'podio' && <PlacaCampeona show={show} />}
@@ -525,10 +554,11 @@ function VistaBarra({ show, tabla, config, t, tf, restante }: VistaProps) {
 
 const COLUMNAS = { abajo: 900, alto: 225 };
 
-function VistaTaps({ show, config, tf }: VistaProps) {
+function VistaTaps({ show, config, tf, restante }: VistaProps) {
   const f = show.fase;
   const ultimo = show.ultimo && show.ultimo.juego === 'taps' && show.ultimo.ronda === f.ronda ? show.ultimo : null;
   const enMvp = f.tipo === 'mvp' && ultimo !== null;
+  const tiempos = tiemposMvp(tf, restante);
   const visibles = (ultimo ? ultimo.enJuego.map((id) => show.bailarinas.find((b) => b.id === id)!) : show.bailarinas.filter((b) => b.activa)).filter(
     Boolean,
   );
@@ -542,7 +572,7 @@ function VistaTaps({ show, config, tf }: VistaProps) {
   const lider = f.tipo === 'taps' && punteras.length === 1 ? punteras[0]!.id : null;
   const ganadora = ultimo?.ganadora ?? null;
   const mvpGanadora = ganadora && ultimo ? (ultimo.mvps[ganadora] ?? null) : null;
-  const revelando = enMvp && mvpGanadora !== null && tf >= MVP_ANIMACION && tf < MVP_VUELTA;
+  const revelando = enMvp && mvpGanadora !== null && tf >= tiempos.inicio && tf < tiempos.vuelta;
   const g = show.bailarinas.find((b) => b.id === ganadora);
   return (
     <>
@@ -555,7 +585,7 @@ function VistaTaps({ show, config, tf }: VistaProps) {
               b={b}
               x={x}
               d={diam}
-              girada={enMvp && tf < MVP_VUELTA}
+              girada={enMvp && tf < tiempos.vuelta}
               mvp={ultimo?.mvps[b.id] ?? null}
               grande={ganadora === b.id}
               coronaArriba={false}
@@ -587,7 +617,17 @@ function VistaTaps({ show, config, tf }: VistaProps) {
         )}
       </>
       <>
-        {revelando && mvpGanadora && g && <RevelacionMvp key="rev-taps" mvp={mvpGanadora} b={g} titulo="MVP DE LA RONDA DE TAPS" />}
+        {revelando && mvpGanadora && g && (
+          <RevelacionMvp
+            key="rev-taps"
+            {...repertorio(show, config)}
+            mvp={mvpGanadora}
+            b={g}
+            titulo="MVP DE LA RONDA DE TAPS"
+            origen={{ x: BARRA.x + paso * (visibles.indexOf(g) + 0.5), y: FOTO_Y + diam / 2, d: diam }}
+            saliendo={tiempos.saliendo}
+          />
+        )}
       </>
     </>
   );
@@ -598,7 +638,7 @@ function VistaTaps({ show, config, tf }: VistaProps) {
 // 5. Remontada y repechaje
 // -----------------------------------------------------------------------------
 
-function VistaReto({ show, config, tf }: VistaProps) {
+function VistaReto({ show, config, tf, restante }: VistaProps) {
   const f = show.fase;
   const reto = show.reto;
   const resultado = show.ultimo && show.ultimo.ronda === f.ronda ? show.ultimo : null;
@@ -613,7 +653,8 @@ function VistaReto({ show, config, tf }: VistaProps) {
   const pct = meta > 0 ? Math.min(1, puntos / meta) : 0;
   const mvp = resultado?.mvps[b.id] ?? null;
   const enMvp = f.tipo === 'mvp';
-  const revelando = enMvp && !!resultado?.alcanzo && mvp !== null && tf >= 600 && tf < MVP_VUELTA;
+  const tiempos = tiemposMvp(tf, restante);
+  const revelando = enMvp && !!resultado?.alcanzo && mvp !== null && tf >= 600 && tf < tiempos.vuelta;
   const desglose = f.tipo === 'resultado' && tf < 3500;
 
   return (
@@ -696,7 +737,9 @@ function VistaReto({ show, config, tf }: VistaProps) {
           />
         )}
       </>
-      <>{revelando && mvp && <RevelacionMvp key="rev-reto" mvp={mvp} b={b} titulo="MVP DE LA REMONTADA" />}</>
+      <>{revelando && mvp && (
+          <RevelacionMvp key="rev-reto" {...repertorio(show, config)} mvp={mvp} b={b} titulo="MVP DE LA REMONTADA" origen={{ x: 230, y: 615, d: 210 }} saliendo={tiempos.saliendo} />
+        )}</>
       {f.tipo === 'resultado' && !desglose && resultado?.alcanzo && <Confeti semilla={hash(show.id) + f.ronda} cantidad={70} arriba={300} abajo={1300} />}
     </>
   );

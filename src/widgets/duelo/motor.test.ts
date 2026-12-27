@@ -4,7 +4,8 @@ import { GRACIA_MS } from '../../nucleo/juego';
 import { leerReloj } from '../../nucleo/reloj';
 import type { RelojRonda } from '../../tipos/reloj';
 import { MAX_APOYOS } from '../barraActivacion/motor';
-import { EFECTOS, conAlfa, efectoDeRonda, eleccionDe, mezclar, textoCartel } from './config';
+import { conAlfa } from '../../nucleo/tema';
+import { EFECTOS, efectoDeRonda, eleccionDe, mezclar, textoCartel } from './config';
 import { anchosDuelo, crearMotorDuelo, ESPACIO_MINIMO, faseDuelo } from './motor';
 
 const AHORA = 1_800_000_000_000;

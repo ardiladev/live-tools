@@ -10,7 +10,7 @@
 // esperan turno en fila con su tiempo guardado. `opacidadInactiva` (%) y `inactivasGris` regulan
 // cómo se ven las apagadas (2026-11-29). El reloj de la ronda es el
 // mismo de la carrera. Se registra en sincronizar AL CARGAR; config() y validar() son PURAS.
-// Desde el 2026-12-14 va siempre en MODO NÚMERO (panel/numeros.ts): cada integrante lleva el número
+// Desde el 2026-12-14 va siempre en MODO NÚMERO (panel/datos/numeros.ts): cada integrante lleva el número
 // de su bailarina; quien lo escribe en el chat queda con ella y cualquier regalo suyo la enciende.
 // (Port de las secciones 1 y 2 de legado/js/panel/vistas/marcador.js.)
 // =============================================================================
@@ -21,14 +21,14 @@ import type { RelojRonda } from '../../../tipos/reloj';
 import {
   MAX_INTEGRANTES, MAX_SEGUNDOS_ACTIVA, MAX_SEGUNDOS_POR_MONEDA, OPACIDAD_INACTIVA, type ConfigActivador,
 } from '../../../widgets/activador/config';
-import { claveFotos, completarParticipante } from '../../bailarinas';
-import { claveHoraFeliz } from '../../modulos';
-import { CLAVE_MODO_NUMERO, claveNumeros } from '../../numeros';
-import { claveBailarinas, claveLiga } from '../../liga';
+import { claveFotos, completarParticipante } from '../../datos/bailarinas';
+import { claveHoraFeliz } from '../../datos/modulos';
+import { CLAVE_MODO_NUMERO, claveNumeros } from '../../datos/numeros';
+import { claveBailarinas, claveLiga } from '../../datos/liga';
 import { preciosDelCatalogo } from '../bailarinas/config';
 import { ajustesDe } from '../../estado/almacen';
 import { registrar } from '../../estado/sincronizar';
-import { acotarDuracion, textoLimpio } from '../../piezas';
+import { acotarDuracion, textoLimpio } from '../../utiles/piezas';
 import { COLORES, REGALOS_INICIALES } from '../carrera/config';
 
 export { MAX_INTEGRANTES, MAX_SEGUNDOS_ACTIVA, REGALOS_INICIALES };
@@ -155,7 +155,7 @@ export function configActivador(estado: EstadoPanel): ConfigActivador {
     ta: segundosActivaDe(cfg),
     ...(segundosPorMonedaDe(cfg) ? { tm: segundosPorMonedaDe(cfg) } : {}),
     ...CLAVE_MODO_NUMERO,
-    ...claveLiga(estado), // Liga de la semana (panel/liga.ts)
+    ...claveLiga(estado), // Liga de la semana (panel/datos/liga.ts)
     pr: preciosDelCatalogo(estado), // cualquier regalo suma: los que llegan sin precio valen el del Buscador
     ...(cfg.mostrarPuntos ? {} : { ps: 0 }),
     ...(cfg.unaALaVez ? { ut: 1 } : {}),
@@ -179,4 +179,4 @@ export function problemasRegalos(lista: readonly IntegranteActivadorAjustes[]): 
   return problemas;
 }
 
-registrar(ID, { config: (estado) => ({ ...configActivador(estado), ...claveHoraFeliz(estado) }) /* + Hora feliz (panel/modulos.ts) */, validar: validarActivador });
+registrar(ID, { config: (estado) => ({ ...configActivador(estado), ...claveHoraFeliz(estado) }) /* + Hora feliz (panel/datos/modulos.ts) */, validar: validarActivador });

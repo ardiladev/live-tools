@@ -8,7 +8,7 @@
 // =============================================================================
 
 import { useEffect, type CSSProperties } from 'react';
-import { conAlfa } from '../duelo/config';
+import { conAlfa } from '../../nucleo/tema';
 import { COLOR_LLUVIA, piezasLluvia, type Lluvia as DatosLluvia } from './reglasLluvia';
 import './lluvia.css';
 

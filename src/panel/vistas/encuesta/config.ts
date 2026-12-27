@@ -12,7 +12,7 @@ import type { RelojRonda } from '../../../tipos/reloj';
 import { MAX_OPCIONES, type ConfigEncuesta, type ModoEncuesta } from '../../../widgets/encuesta/config';
 import { ajustesDe } from '../../estado/almacen';
 import { registrar } from '../../estado/sincronizar';
-import { acotarDuracion, textoLimpio } from '../../piezas';
+import { acotarDuracion, textoLimpio } from '../../utiles/piezas';
 import { preciosDelCatalogo } from '../bailarinas/config';
 
 export const ID = 'encuesta';

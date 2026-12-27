@@ -7,23 +7,23 @@
 // avisan en la vista. (Port de las secciones 1 y 2 de legado/js/panel/vistas/activacion.js.)
 // Subasta de canciones (fase 4; desde el 2026-11-29 una vista propia, #/subasta, con el mismo
 // activacion.html y `md: 'subasta'`): cada equipo es una canción; su título va en `tituloSubasta`.
-// Desde el 2026-12-14 la Barra va siempre en MODO NÚMERO (panel/numeros.ts): el público se une
+// Desde el 2026-12-14 la Barra va siempre en MODO NÚMERO (panel/datos/numeros.ts): el público se une
 // escribiendo en el chat el número de una bailarina del equipo. La Subasta sigue con su regalo.
 // =============================================================================
 
 import type { EstadoPanel } from '../../../tipos/panel';
 import type { RelojRonda } from '../../../tipos/reloj';
 import type { ConfigBarraActivacion } from '../../../widgets/barraActivacion/config';
-import { claveFotos, completarParticipante } from '../../bailarinas';
+import { claveFotos, completarParticipante } from '../../datos/bailarinas';
 import {
   claveConteo, claveFinal, claveHoraFeliz, clavePalabras, palabrasEquipo, type AjustesConteo, type AjustesFinal,
-} from '../../modulos';
-import { CLAVE_MODO_NUMERO, claveNumeros } from '../../numeros';
-import { claveBailarinas, claveLiga } from '../../liga';
+} from '../../datos/modulos';
+import { CLAVE_MODO_NUMERO, claveNumeros } from '../../datos/numeros';
+import { claveBailarinas, claveLiga } from '../../datos/liga';
 import { idColaDe } from '../cola/compartido';
 import { ajustesDe } from '../../estado/almacen';
 import { registrar } from '../../estado/sincronizar';
-import { acotarDuracion, textoLimpio } from '../../piezas';
+import { acotarDuracion, textoLimpio } from '../../utiles/piezas';
 
 export const ID = 'activacion';
 export const ID_SUBASTA = 'subasta';
@@ -40,7 +40,7 @@ export type EquipoAjustes = {
   /** Monedas del activador si TikTok no manda el precio. */
   valor: number;
   color: string;
-  /** Bailarinas del equipo (Bailarinas en juego). Con una, el equipo toma sus datos; ver panel/bailarinas.ts. */
+  /** Bailarinas del equipo (Bailarinas en juego). Con una, el equipo toma sus datos; ver panel/datos/bailarinas.ts. */
   bailarinas?: string[];
 };
 
@@ -143,7 +143,7 @@ function configBarra(estado: EstadoPanel, cfg: AjustesBarraActivacion): ConfigBa
   return {
     eq, pr: preciosDelCatalogo(estado), ro: cfg.ronda, s: cfg.sonido ? 1 : 0, t: { ...cfg.reloj, d: duracionDe(cfg) },
     ...CLAVE_MODO_NUMERO,
-    ...claveLiga(estado), // Liga de la semana (panel/liga.ts)
+    ...claveLiga(estado), // Liga de la semana (panel/datos/liga.ts)
     ...claveConteo({ ...cfg, chat: false }), // el chat ya es la forma de unirse (con el número)
     ...claveFinal(cfg, cfg.castigoACola ? idColaDe(estado) : ''),
   };
@@ -164,5 +164,5 @@ export function problemas(a: AjustesBarraActivacion, estado?: EstadoPanel): stri
 }
 
 for (const id of [ID, ID_SUBASTA] as const) {
-  registrar(id, { config: (estado) => ({ ...configBarraActivacion(estado, id), ...claveHoraFeliz(estado) }) }); // + Hora feliz (panel/modulos.ts)
+  registrar(id, { config: (estado) => ({ ...configBarraActivacion(estado, id), ...claveHoraFeliz(estado) }) }); // + Hora feliz (panel/datos/modulos.ts)
 }

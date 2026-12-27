@@ -13,7 +13,7 @@ import { Fotos } from '../../componentes/Fotos';
 import { useCifraAnimada } from '../../hooks/useCifraAnimada';
 import type { LiveEnPantalla } from '../../nucleo/nube';
 import { esperar, sonar } from '../../nucleo/sonido';
-import { conAlfa } from '../duelo/config';
+import { conAlfa } from '../../nucleo/tema';
 import type { AjustesPantallaWidget } from './config';
 import { armarTarjetas, type Tarjeta } from './motor';
 

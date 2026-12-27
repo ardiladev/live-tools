@@ -1,10 +1,10 @@
-// pruebas/unidad/xlsx.test.ts — El armado de archivos de Excel (src/panel/xlsx.ts): el ZIP es
+// pruebas/unidad/xlsx.test.ts — El armado de archivos de Excel (src/panel/utiles/xlsx.ts): el ZIP es
 // válido (firmas, tamaños y CRC) y las hojas llevan lo que se les pasó. Con XLSX_SALIDA=<ruta>,
 // además deja el archivo ahí para abrirlo con Excel u openpyxl.
 import { writeFileSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { crearXlsx, crearZip, type Hoja } from '../../src/panel/xlsx';
+import { crearXlsx, crearZip, type Hoja } from '../../src/panel/utiles/xlsx';
 
 /** Lee un ZIP (solo lo necesario para estas pruebas): { ruta: contenido }. */
 function leerZip(bytes: Uint8Array): Record<string, string> {

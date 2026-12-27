@@ -9,10 +9,10 @@
 
 import type { EstadoPanel } from '../../../tipos/panel';
 import { MAX_FANS, type ConfigPantalla } from '../../../widgets/pantalla/config';
-import { ID_REGISTRO, POR_DEFECTO_REGISTRO } from '../../bailarinas';
+import { ID_REGISTRO, POR_DEFECTO_REGISTRO } from '../../datos/bailarinas';
 import { ajustesDe, idNubeDe } from '../../estado/almacen';
 import { registrar } from '../../estado/sincronizar';
-import { textoLimpio } from '../../piezas';
+import { textoLimpio } from '../../utiles/piezas';
 
 export const ID_PAUSA = 'pausa';
 

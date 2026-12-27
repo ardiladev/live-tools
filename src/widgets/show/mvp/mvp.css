@@ -1,0 +1,853 @@
+/* ==========================================================================
+   mvp.css — Animaciones del MVP de la ganadora en el «Show por rondas» (RevelacionMvp.tsx)
+   Todas comparten el final; solo cambia cómo llega la foto. --t es el momento del choque (la foto
+   llega) y lo demás se cuenta desde ahí: destello, ondas, chispas y temblor · +0,2 título ·
+   +0,5 corona · +0,7 apodo · +0,95 a +2,05 suben los puntos · al final, .sale.
+   --entrada: la animación con la que llega la foto (una por .anim-…, sección 2)
+   --c / --c2: color de la bailarina · --ox, --oy, --oe: dónde está su foto y a qué tamaño
+   Casi todo es transform y opacity: no pesa en OBS.
+   Secciones: 1. Final común · 2. Entradas del repertorio · 3. Escenografía · 4. Con 3D
+   ========================================================================== */
+
+
+/* ---------- 1. Final común ---------- */
+.revelacion {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  animation: aparece 0.2s ease-out backwards;
+}
+
+.revelacion.sale {
+  animation: rev-apaga 0.4s ease-in forwards;
+}
+
+.revelacion.sale .rev-escena {
+  animation: rev-encoge 0.4s cubic-bezier(0.5, 0, 0.9, 0.4) forwards;
+}
+
+.rev-escena {
+  position: absolute;
+  inset: 0;
+  transform-origin: 540px 1180px;
+  animation: rev-tiembla 0.45s linear var(--t);
+}
+
+.velo {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 4, 18, 0.7);
+}
+
+.rev-aura {
+  position: absolute;
+  left: -160px;
+  top: 480px;
+  width: 1400px;
+  height: 1400px;
+  background: radial-gradient(circle, #fff 0%, var(--c2) 22%, var(--c) 42%, transparent 70%);
+  -webkit-mask: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.55) 35%, transparent 70%);
+  mask: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.55) 35%, transparent 70%);
+  opacity: 0.6;
+  animation: rev-abre 0.6s ease-out calc(var(--t) - 0.05s) backwards, rev-respira 2.2s ease-in-out calc(var(--t) + 0.55s) infinite;
+}
+
+.rev-flash {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(circle at 540px 1180px, #fff 0%, rgba(255, 236, 170, 0.75) 28%, rgba(255, 214, 110, 0) 70%);
+  animation: rev-flash 0.55s ease-out calc(var(--t) - 0.03s);
+}
+
+.rev-titulo {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 640px;
+  text-align: center;
+  font: 400 100px var(--anton);
+  letter-spacing: 3px;
+  white-space: nowrap;
+  filter: drop-shadow(0 2px 0 #a8651a) drop-shadow(0 4px 0 #6e3c0c) drop-shadow(0 14px 12px rgba(0, 0, 0, 0.65));
+  animation: rev-golpe 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) calc(var(--t) + 0.2s) backwards;
+}
+
+/* Oro con un brillo que lo cruza. */
+.rev-titulo span {
+  background:
+    linear-gradient(105deg, rgba(255, 255, 255, 0) 42%, #fff 50%, rgba(255, 255, 255, 0) 58%) 130% 0 / 300% 100% no-repeat,
+    linear-gradient(180deg, var(--oro-1) 0%, var(--oro-2) 55%, var(--oro-3) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: rev-brillo 1.8s ease-in-out calc(var(--t) + 0.75s) infinite;
+}
+
+.rayos {
+  position: absolute;
+  left: -10px;
+  top: 630px;
+  width: 1100px;
+  height: 1100px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 226, 150, 0) 0deg, rgba(255, 226, 150, 0.5) 5deg, rgba(255, 226, 150, 0) 10deg 20deg);
+  -webkit-mask: radial-gradient(circle, #000 22%, transparent 68%);
+  mask: radial-gradient(circle, #000 22%, transparent 68%);
+  animation: rev-abre 0.7s cubic-bezier(0.2, 1.2, 0.4, 1) var(--t) backwards, girar 14s linear calc(var(--t) + 0.7s) infinite;
+}
+
+.rayos.contra {
+  background: repeating-conic-gradient(from 10deg, rgba(255, 255, 255, 0) 0deg, rgba(255, 255, 255, 0.3) 3deg, rgba(255, 255, 255, 0) 6deg 30deg);
+  animation-direction: normal, reverse;
+  animation-duration: 0.7s, 20s;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.rev-onda {
+  position: absolute;
+  left: 320px;
+  top: 960px;
+  width: 440px;
+  height: 440px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 233, 168, 0) 68%, rgba(255, 233, 168, 0.5) 86%, #fffbe8 94%, rgba(255, 233, 168, 0) 100%);
+  opacity: 0;
+  animation: rev-onda 0.8s cubic-bezier(0.1, 0.7, 0.3, 1) var(--t);
+}
+
+.rev-onda.segunda {
+  background: radial-gradient(closest-side, transparent 74%, var(--c2) 93%, transparent 100%);
+  animation-duration: 1s;
+  animation-delay: calc(var(--t) + 0.15s);
+}
+
+.rev-chispas {
+  position: absolute;
+  left: 540px;
+  top: 1180px;
+}
+
+.rev-chispas i {
+  position: absolute;
+  left: -30px;
+  top: -5px;
+  width: 60px;
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, rgba(255, 214, 110, 0), #fff3c4);
+  box-shadow: 0 0 16px rgba(255, 214, 110, 0.8);
+  opacity: 0;
+  animation: rev-chispa 0.75s cubic-bezier(0.1, 0.7, 0.3, 1) var(--t);
+}
+
+.rev-chispas i.color {
+  background: var(--c2);
+}
+
+.rev-foto {
+  position: absolute;
+  left: 320px;
+  top: 960px;
+  width: 440px;
+  height: 440px;
+  animation: var(--entrada), rev-late 2.2s ease-in-out calc(var(--t) + 0.55s) infinite;
+}
+
+.rev-foto .avatar {
+  /* La ranura entre el aro y la foto. */
+  box-shadow: 0 0 0 5px #4a2606, 0 0 22px 6px rgba(30, 10, 0, 0.75);
+}
+
+/* La foto es una medalla: sombra sobre la pared, aro de metal, ranura, foto y vidrio encima. */
+.rev-pared {
+  position: absolute;
+  inset: -150px;
+  background: radial-gradient(circle 325px at 50% 55%, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.8) 72%, rgba(0, 0, 0, 0.35) 86%, rgba(0, 0, 0, 0) 100%);
+}
+
+.rev-aro {
+  position: absolute;
+  inset: -34px;
+  border-radius: 50%;
+  background: conic-gradient(#8a5210, #ffe9a6 8%, #fffdf0 12%, #d8932b 20%, #7a430b 30%, #f7c858 40%, #fff6d0 46%, #c47d20 55%, #7a430b 66%, #ffdf8a 76%, #fffdf0 80%, #d8932b 88%, #8a5210);
+  animation: girar 7s linear infinite;
+}
+
+/* El bisel del aro: luz arriba y sombra abajo, y un filo del color de la bailarina. No gira. */
+.rev-bisel {
+  position: absolute;
+  inset: -34px;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 5px 5px rgba(255, 255, 255, 0.85),
+    inset 0 -9px 10px rgba(70, 30, 0, 0.75),
+    0 0 0 6px var(--c),
+    0 0 0 9px rgba(20, 5, 20, 0.6),
+    0 0 70px 6px var(--c2);
+}
+
+/* Encima de la foto: sombra en los bordes (oclusión), la que echa la corona y un reflejo que cruza. */
+.rev-vidrio {
+  position: absolute;
+  inset: 12px;
+  overflow: hidden;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 34% 13% at 50% 1%, rgba(10, 0, 15, 0.8), rgba(10, 0, 15, 0) 100%),
+    radial-gradient(ellipse 60% 34% at 34% 16%, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0) 100%);
+  box-shadow: inset 0 14px 30px rgba(15, 0, 25, 0.65), inset 0 -20px 44px rgba(15, 0, 25, 0.6), inset 0 0 10px rgba(15, 0, 25, 0.7);
+}
+
+.rev-vidrio::after {
+  content: '';
+  position: absolute;
+  inset: -20% 0;
+  background: linear-gradient(105deg, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, 0.55) 49%, rgba(255, 255, 255, 0.15) 54%, rgba(255, 255, 255, 0) 62%);
+  transform: translateX(-110%);
+  animation: rev-reflejo 2.6s ease-in-out calc(var(--t) + 0.35s) infinite;
+}
+
+.rev-corona {
+  position: absolute;
+  left: 50%;
+  top: -168px;
+  margin-left: -120px;
+  z-index: 2;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 12px 9px rgba(20, 5, 0, 0.65)) drop-shadow(0 0 20px rgba(255, 214, 110, 0.6));
+  animation: rev-corona 0.75s calc(var(--t) + 0.5s) backwards;
+}
+
+/* Estrella de cuatro puntas que titila. */
+.rev-destello {
+  position: absolute;
+  background: #fff8dc;
+  clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%);
+  opacity: 0;
+  animation: rev-titila 1.5s ease-in-out infinite;
+}
+
+.rev-texto {
+  position: absolute;
+  left: 40px;
+  right: 40px;
+  top: 1450px;
+  padding: 8px 30px 20px;
+  z-index: 0;
+  text-align: center;
+  text-shadow: 0 2px 0 rgba(20, 0, 30, 0.8), 0 6px 14px rgba(0, 0, 0, 0.7);
+}
+
+/* Placa de vidrio oscuro detrás del texto: se lee aunque caiga confeti. */
+.rev-texto::before {
+  content: '';
+  position: absolute;
+  inset: 0 50px;
+  z-index: -1;
+  border-radius: 44px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 22%, rgba(0, 0, 0, 0.25) 100%), rgba(18, 7, 30, 0.88);
+  border: 3px solid rgba(255, 214, 110, 0.75);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), inset 0 -16px 30px rgba(0, 0, 0, 0.45), 0 26px 50px rgba(0, 0, 0, 0.65), 0 0 40px rgba(255, 200, 90, 0.2);
+  animation: rev-placa 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) calc(var(--t) + 0.55s) backwards;
+}
+
+.rev-apodo {
+  font: 800 108px var(--inter);
+  letter-spacing: -1px;
+  line-height: 1.15;
+  white-space: nowrap;
+  padding: 0 60px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: rev-apodo 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) calc(var(--t) + 0.7s) backwards;
+}
+
+.rev-apoyo {
+  font: 600 44px var(--inter);
+  margin-top: 4px;
+  animation: entra-arriba 0.4s ease-out calc(var(--t) + 0.85s) backwards;
+}
+
+.rev-apoyo b {
+  color: var(--c2);
+}
+
+.rev-puntos {
+  font: 400 104px var(--anton);
+  line-height: 1.25;
+  letter-spacing: 2px;
+  text-shadow: none;
+  filter: drop-shadow(0 3px 0 #7a430b) drop-shadow(0 8px 8px rgba(0, 0, 0, 0.6));
+  animation: entra-arriba 0.35s ease-out calc(var(--t) + 0.9s) backwards, rev-remate 0.45s ease-out calc(var(--t) + 2.05s);
+}
+
+.rev-detalle {
+  font: 500 34px var(--inter);
+  opacity: 0.85;
+  margin-top: 2px;
+  animation: entra-arriba 0.4s ease-out calc(var(--t) + 2.15s) backwards;
+}
+
+@keyframes rev-vuela {
+  0% { transform: translate(var(--ox), var(--oy)) scale(var(--oe)); animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5); }
+  55% { transform: translate(0, 0) scale(1.22) rotate(360deg); animation-timing-function: ease-out; }
+  72% { transform: scale(0.93) rotate(360deg); animation-timing-function: ease-in-out; }
+  87% { transform: scale(1.03) rotate(360deg); animation-timing-function: ease-in-out; }
+  100% { transform: scale(1) rotate(360deg); }
+}
+@keyframes rev-late { 50% { transform: scale(1.03); } }
+@keyframes rev-respira { 50% { opacity: 0.85; } }
+@keyframes rev-abre { from { opacity: 0; transform: scale(0.2); } }
+@keyframes rev-flash { 0% { opacity: 0; } 15% { opacity: 0.9; } 100% { opacity: 0; } }
+@keyframes rev-tiembla {
+  15% { transform: translate(-14px, 10px); }
+  30% { transform: translate(12px, -9px); }
+  45% { transform: translate(-9px, -6px); }
+  60% { transform: translate(7px, 5px); }
+  80% { transform: translate(-3px, 2px); }
+}
+@keyframes rev-onda { 0% { opacity: 1; transform: scale(0.9); } 100% { opacity: 0; transform: scale(2.7); } }
+@keyframes rev-chispa {
+  0% { opacity: 1; transform: rotate(var(--a)) translateX(200px); }
+  60% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--l)) scaleX(0.3); }
+}
+@keyframes rev-golpe {
+  0% { opacity: 0; transform: scale(2.4); }
+  55% { opacity: 1; transform: scale(0.94); }
+  100% { transform: scale(1); }
+}
+@keyframes rev-brillo {
+  from { background-position: 130% 0, 0 0; }
+  60%, to { background-position: -30% 0, 0 0; }
+}
+@keyframes rev-corona {
+  0% { opacity: 0; transform: translateY(-420px) rotate(-28deg); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  45% { opacity: 1; transform: translateY(10px) rotate(6deg) scale(1.08, 0.86); animation-timing-function: ease-out; }
+  65% { transform: translateY(-34px) rotate(-5deg); animation-timing-function: ease-in; }
+  85% { transform: translateY(4px) rotate(2deg) scale(1.03, 0.95); }
+  100% { transform: none; }
+}
+@keyframes rev-titila {
+  0%, 100% { opacity: 0; transform: scale(0.2) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1) rotate(45deg); }
+}
+@keyframes rev-reflejo { 0% { transform: translateX(-110%); } 45%, 100% { transform: translateX(110%); } }
+@keyframes rev-placa { from { opacity: 0; transform: scaleX(0.2); } }
+@keyframes rev-apodo { from { opacity: 0; transform: scale(0.5); } }
+@keyframes rev-remate { 35% { transform: scale(1.16); } }
+@keyframes rev-apaga { 40% { opacity: 1; } to { opacity: 0; } }
+@keyframes rev-encoge { to { transform: scale(0.7); } }
+
+
+/* ---------- 2. Entradas del repertorio ---------- */
+
+/* Vuelo: sale de la foto de su bailarina y da una vuelta hasta el centro (el choque, a los 0,55 s). */
+.anim-vuelo { --entrada: rev-vuela 1s backwards; }
+
+/* Meteoro: cae desde arriba con una cola de fuego y rebota. */
+.anim-meteoro { --entrada: rev-meteoro 1.1s backwards; }
+
+.rev-cola {
+  position: absolute;
+  left: 40px;
+  bottom: 220px;
+  width: 360px;
+  height: 1300px;
+  transform: rotate(22.5deg);
+  transform-origin: 50% 100%;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 40%, #000 60%, transparent);
+  mask: linear-gradient(90deg, transparent, #000 40%, #000 60%, transparent);
+  background: linear-gradient(0deg, #fffbe8 0%, #ffcf5e 18%, #ff7a2a 42%, var(--c) 68%, transparent 100%);
+  opacity: 0;
+  animation: rev-cola 0.75s linear;
+}
+
+@keyframes rev-meteoro {
+  0% { transform: translate(538px, -1300px) scale(0.6); animation-timing-function: cubic-bezier(0.4, 0.1, 0.9, 0.8); }
+  50% { transform: translate(0, 0) scale(1.05); }
+  54.5% { transform: translate(0, 40px) scale(1.24, 0.8); animation-timing-function: ease-out; }
+  72% { transform: translateY(-90px) scale(0.96, 1.05); animation-timing-function: ease-in; }
+  88% { transform: translateY(8px) scale(1.05, 0.95); }
+  100% { transform: none; }
+}
+@keyframes rev-cola { 0%, 75% { opacity: 0.95; } 100% { opacity: 0; } }
+
+/* Carta: llega boca abajo con el número de la bailarina, tiembla y se voltea. */
+.anim-carta { --entrada: rev-voltea 0.55s cubic-bezier(0.2, 1.3, 0.4, 1) 1.1s backwards; }
+
+.rev-carta {
+  position: absolute;
+  left: 330px;
+  top: 890px;
+  width: 380px;
+  height: 560px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  border: 12px solid #ffd36e;
+  border-radius: 40px;
+  background:
+    radial-gradient(ellipse 80% 45% at 30% 8%, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 100%),
+    radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0) 45%, rgba(20, 0, 30, 0.6) 100%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.13) 0 3px, rgba(255, 255, 255, 0) 3px 26px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.16) 0 3px, rgba(0, 0, 0, 0) 3px 26px),
+    var(--c);
+  box-shadow:
+    inset 0 0 0 4px rgba(60, 25, 0, 0.55),
+    inset 0 0 0 14px rgba(255, 255, 255, 0.08),
+    inset 0 0 0 17px rgba(255, 224, 150, 0.75),
+    0 3px 0 #b9761f,
+    0 7px 0 #7a430b,
+    0 50px 70px 10px rgba(0, 0, 0, 0.75);
+  opacity: 0;
+  animation: rev-carta 1.12s;
+}
+
+.rev-carta b {
+  font: 400 230px var(--anton);
+  line-height: 1.1;
+  text-shadow: 0 3px 0 rgba(60, 20, 60, 0.7), 0 6px 0 rgba(40, 10, 40, 0.6), 0 16px 22px rgba(0, 0, 0, 0.55);
+}
+
+.rev-carta span {
+  max-width: 330px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 800 44px var(--inter);
+}
+
+@keyframes rev-carta {
+  0% { opacity: 1; transform: perspective(1400px) translateY(1200px) rotate(-40deg); animation-timing-function: cubic-bezier(0.1, 0.8, 0.3, 1); }
+  42% { transform: perspective(1400px) rotate(0deg); }
+  52% { transform: perspective(1400px) rotate(-3deg) scale(1.02); }
+  60% { transform: perspective(1400px) rotate(3deg) scale(1.04); }
+  68% { transform: perspective(1400px) rotate(-4deg) scale(1.06); }
+  76% { transform: perspective(1400px) rotate(4deg) scale(1.08); }
+  84% { transform: perspective(1400px) rotate(0deg) scale(1.1); animation-timing-function: ease-in; }
+  100% { opacity: 1; transform: perspective(1400px) rotateY(90deg) scale(1.1); }
+}
+@keyframes rev-voltea {
+  0% { opacity: 0; transform: perspective(1400px) rotateY(-90deg) scale(1.1); }
+  1% { opacity: 1; }
+  100% { opacity: 1; transform: perspective(1400px) rotateY(0deg) scale(1); }
+}
+
+/* Ruleta: pasan las fotos de los MVP de la ronda, frenan y se detienen en el de la ganadora. */
+.anim-ruleta { --entrada: rev-crece 0.6s 1.42s backwards; }
+
+.rev-ruleta {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 1030px;
+  height: 300px;
+  overflow: hidden;
+  border: solid #d8932b;
+  border-width: 12px 0;
+  background: linear-gradient(180deg, #08030e, #3b2350 45%, #4a2d63 55%, #08030e);
+  box-shadow: 0 -3px 0 #fff0b8, 0 4px 0 #6e3c0c, 0 40px 60px rgba(0, 0, 0, 0.75);
+  opacity: 0;
+  animation: rev-ruleta 1.55s linear;
+}
+
+/* El cristal de la ruleta: los lados y los bordes se hunden en sombra, como en un cilindro. */
+.rev-ruleta::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(5, 0, 10, 0.95), rgba(5, 0, 10, 0) 36%, rgba(5, 0, 10, 0) 64%, rgba(5, 0, 10, 0.95)),
+    linear-gradient(180deg, rgba(5, 0, 10, 0.75), rgba(255, 255, 255, 0.12) 22%, rgba(255, 255, 255, 0) 45%, rgba(5, 0, 10, 0) 75%, rgba(5, 0, 10, 0.75));
+}
+
+/* Cada foto ocupa 280 px; la última que se ve en el centro es la del MVP (--n: su puesto). */
+.rev-cinta {
+  position: absolute;
+  left: 400px;
+  top: 22px;
+  display: flex;
+  transform: translateX(calc(var(--n) * -280px));
+  animation: rev-cinta 1.38s cubic-bezier(0.15, 0.6, 0.2, 1);
+}
+
+.rev-cinta > * {
+  flex: none;
+  width: 240px;
+  margin: 0 20px;
+}
+
+.rev-puntero {
+  position: absolute;
+  left: 505px;
+  top: 0;
+  width: 70px;
+  height: 52px;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  background: linear-gradient(180deg, #fff6d0, #f7c858 50%, #a8651a);
+  z-index: 2;
+}
+
+@keyframes rev-ruleta {
+  0% { opacity: 0; transform: scaleY(0); }
+  10%, 91% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: scaleY(0.2); }
+}
+@keyframes rev-cinta { from { transform: translateX(0); } }
+@keyframes rev-crece {
+  0% { opacity: 0; transform: scale(0.545); }
+  1% { opacity: 1; animation-timing-function: ease-in; }
+  30% { transform: scale(1.22); animation-timing-function: ease-out; }
+  62% { transform: scale(0.94); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* Focos: una silueta a oscuras; dos focos la buscan, se cruzan en ella y se enciende. */
+.anim-focos { --entrada: rev-silueta 1.7s backwards; }
+
+.rev-foco {
+  position: absolute;
+  left: -260px;
+  top: 130px;
+  width: 800px;
+  height: 1500px;
+  background: conic-gradient(from 166deg at 50% 0, rgba(255, 246, 214, 0) 0deg, rgba(255, 246, 214, 0.75) 10deg, #fffdf2 14deg, rgba(255, 246, 214, 0.75) 18deg, rgba(255, 246, 214, 0) 28deg 360deg);
+  -webkit-mask: linear-gradient(180deg, #000, rgba(0, 0, 0, 0.45) 65%, transparent);
+  mask: linear-gradient(180deg, #000, rgba(0, 0, 0, 0.45) 65%, transparent);
+  transform: rotate(-21deg);
+  transform-origin: 50% 0;
+  opacity: 0.75;
+  animation: rev-foco-izq 1.2s ease-in-out;
+}
+
+.rev-foco.derecho {
+  left: 540px;
+  transform: rotate(21deg);
+  animation-name: rev-foco-der;
+}
+
+.rev-sombra {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 20%, #3a2a4a, #0d0814 60%);
+  text-shadow: 0 0 40px var(--c2), 0 8px 16px #000;
+  color: rgba(255, 255, 255, 0.85);
+  font: 400 250px var(--anton);
+  opacity: 0;
+  animation: rev-sombra 1.25s linear;
+}
+
+@keyframes rev-foco-izq {
+  0% { opacity: 0; transform: rotate(30deg); }
+  15% { opacity: 0.75; }
+  40% { transform: rotate(-42deg); }
+  70% { transform: rotate(-6deg); }
+}
+@keyframes rev-foco-der {
+  0% { opacity: 0; transform: rotate(-30deg); }
+  15% { opacity: 0.75; }
+  40% { transform: rotate(42deg); }
+  70% { transform: rotate(6deg); }
+}
+@keyframes rev-silueta {
+  0% { opacity: 0; transform: scale(0.8); }
+  18% { opacity: 1; }
+  68% { transform: scale(0.88); animation-timing-function: ease-out; }
+  78% { transform: scale(1.18); animation-timing-function: ease-in-out; }
+  90% { transform: scale(0.96); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes rev-sombra { 0%, 94% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Rompecabezas: la foto llega en 16 pedazos que se arman en el centro. */
+.anim-rompecabezas { --entrada: rev-arma 0.6s 0.95s backwards; }
+
+.rev-pedazo {
+  position: absolute;
+  width: 110px;
+  height: 110px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--c), #1a0826);
+  box-shadow: 0 26px 26px rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  animation: rev-pedazo 1.02s;
+}
+
+.rev-pedazo .avatar {
+  position: absolute;
+}
+
+/* El canto de cada pedazo: luz arriba a la izquierda, sombra abajo a la derecha. */
+.rev-pedazo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 5px 5px 5px rgba(255, 255, 255, 0.45), inset -6px -6px 8px rgba(10, 0, 20, 0.55);
+}
+
+@keyframes rev-pedazo {
+  0% { opacity: 0; transform: translate(var(--px), var(--py)) rotate(var(--pr)) scale(1.5); }
+  12% { opacity: 1; }
+  30% { transform: translate(var(--px), var(--py)) rotate(calc(var(--pr) * 0.6)) scale(1.5); animation-timing-function: cubic-bezier(0.6, 0, 0.3, 1); }
+  88%, 100% { opacity: 1; transform: none; }
+}
+@keyframes rev-arma {
+  0% { opacity: 0; transform: scale(1); }
+  1% { opacity: 1; animation-timing-function: ease-out; }
+  30% { transform: scale(1.2); }
+  65% { transform: scale(0.95); }
+  100% { opacity: 1; transform: none; }
+}
+
+
+/* ---------- 3. Escenografía ---------- */
+/* Cada animación tiene su fondo, con el color de la bailarina. De atrás hacia adelante: pared con
+   luz detrás de la foto, .rev-decorado (lo propio de cada una), motas de luz y .rev-vineta (sombra
+   en los bordes). Va aparte de .rev-escena y se acerca más despacio: da profundidad. */
+
+.rev-fondo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  animation: rev-camara 5s cubic-bezier(0.1, 0.6, 0.3, 1) both;
+}
+
+.rev-fondo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 540px 1130px, rgba(12, 4, 22, 0.1) 0%, rgba(12, 4, 22, 0.55) 38%, rgba(8, 2, 16, 0.92) 85%), var(--c);
+  opacity: 0.94;
+}
+
+.rev-decorado {
+  position: absolute;
+  inset: 0;
+}
+
+.rev-vineta {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(5, 0, 12, 0.85), rgba(5, 0, 12, 0) 26%, rgba(5, 0, 12, 0) 74%, rgba(5, 0, 12, 0.88)),
+    radial-gradient(ellipse 75% 62% at 50% 59%, rgba(5, 0, 12, 0) 55%, rgba(5, 0, 12, 0.75) 100%);
+}
+
+/* Motas de luz desenfocadas que suben despacio. */
+.rev-mota {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 240, 200, 0.55), rgba(255, 220, 140, 0.25) 55%, rgba(255, 220, 140, 0) 72%);
+  animation: rev-sube 6s linear infinite;
+}
+
+.rev-mota.color {
+  background: radial-gradient(circle, var(--c2), transparent 70%);
+}
+
+/* Vuelo: capas curvas como de papel, cada una con su filo de luz y su sombra sobre la de atrás. */
+.anim-vuelo .rev-decorado {
+  background:
+    radial-gradient(circle at -10% 112%, rgba(255, 255, 255, 0.12) 0 500px, rgba(255, 255, 255, 0.6) 520px, rgba(0, 0, 0, 0.6) 524px, transparent 620px),
+    radial-gradient(circle at 112% -8%, rgba(255, 255, 255, 0.1) 0 480px, rgba(255, 255, 255, 0.55) 500px, rgba(0, 0, 0, 0.6) 504px, transparent 610px),
+    radial-gradient(circle at 4% 116%, rgba(0, 0, 0, 0.12) 0 860px, rgba(255, 255, 255, 0.4) 884px, rgba(0, 0, 0, 0.5) 888px, transparent 1010px),
+    radial-gradient(circle at 98% -12%, rgba(0, 0, 0, 0.12) 0 830px, rgba(255, 255, 255, 0.36) 854px, rgba(0, 0, 0, 0.5) 858px, transparent 980px),
+    linear-gradient(115deg, rgba(255, 255, 255, 0.14), transparent 40%, rgba(0, 0, 0, 0.3));
+}
+
+/* Meteoro: cielo con estrellas, nebulosa y el borde de un planeta. */
+.anim-meteoro .rev-decorado {
+  background:
+    radial-gradient(circle at 20% 30%, #fff 0 2px, transparent 4px) 0 0 / 190px 230px,
+    radial-gradient(circle at 70% 60%, rgba(255, 255, 255, 0.8) 0 1.5px, transparent 3px) 40px 60px / 130px 170px,
+    radial-gradient(circle at 50% 50%, rgba(255, 236, 180, 0.9) 0 3px, transparent 8px) 90px 20px / 410px 370px,
+    radial-gradient(ellipse 60% 22% at 78% 24%, var(--c2), transparent 100%),
+    radial-gradient(ellipse 70% 18% at 12% 44%, rgba(70, 120, 255, 0.55), transparent 100%),
+    linear-gradient(180deg, rgba(4, 3, 20, 0.88), rgba(6, 3, 24, 0.7));
+}
+
+.anim-meteoro .rev-decorado::after {
+  content: '';
+  position: absolute;
+  left: -660px;
+  top: 1500px;
+  width: 2400px;
+  height: 2400px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 0%, var(--c) 0%, #12071f 26%);
+  box-shadow: inset 0 14px 30px rgba(255, 240, 210, 0.85), 0 -10px 90px 10px var(--c2);
+}
+
+/* Carta: terciopelo acolchado con botones. */
+.anim-carta .rev-decorado {
+  background:
+    radial-gradient(circle at 50% 42%, #fff3c4 0 3px, #d8932b 6px, #5a2e06 10px, rgba(0, 0, 0, 0.55) 12px, transparent 26px) 0 0 / 180px 180px,
+    radial-gradient(circle at 50% 42%, #fff3c4 0 3px, #d8932b 6px, #5a2e06 10px, rgba(0, 0, 0, 0.55) 12px, transparent 26px) 90px 90px / 180px 180px,
+    radial-gradient(circle at 50% 38%, rgba(255, 255, 255, 0.3), transparent 42%) 90px 0 / 180px 180px,
+    radial-gradient(circle at 50% 38%, rgba(255, 255, 255, 0.3), transparent 42%) 0 90px / 180px 180px,
+    linear-gradient(45deg, transparent 46%, rgba(0, 0, 0, 0.6) 50%, transparent 54%) 0 0 / 180px 180px,
+    linear-gradient(-45deg, transparent 46%, rgba(0, 0, 0, 0.6) 50%, transparent 54%) 0 0 / 180px 180px;
+  opacity: 0.8;
+}
+
+/* Ruleta: panel metálico con filas de bombillas que se turnan. */
+.anim-ruleta .rev-decorado {
+  background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.6) 0, rgba(255, 255, 255, 0.16) 20px, rgba(255, 255, 255, 0.04) 60px, rgba(0, 0, 0, 0.35) 116px, rgba(0, 0, 0, 0.6) 120px);
+}
+
+.anim-ruleta .rev-decorado::before,
+.anim-ruleta .rev-decorado::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, #fff 0 8px, #ffd36e 13px, rgba(255, 170, 60, 0.45) 20px, rgba(255, 170, 60, 0) 44px) 0 0 / 240px 240px;
+  animation: rev-bombillas 0.5s steps(1) infinite;
+}
+
+.anim-ruleta .rev-decorado::after {
+  background-position: 120px 120px;
+  animation-delay: -0.25s;
+}
+
+/* Focos: telón de teatro con pliegues y el piso del escenario. */
+.anim-focos .rev-decorado {
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.55), transparent 30%),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.72) 0, rgba(0, 0, 0, 0.2) 22px, rgba(255, 255, 255, 0.24) 48px, rgba(0, 0, 0, 0.1) 72px, rgba(0, 0, 0, 0.72) 98px, rgba(255, 255, 255, 0.12) 128px, rgba(0, 0, 0, 0.72) 154px);
+}
+
+.anim-focos .rev-decorado::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 1560px;
+  bottom: 0;
+  background:
+    radial-gradient(ellipse 55% 60% at 50% 30%, rgba(255, 240, 200, 0.5), transparent 100%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0) 16%),
+    repeating-linear-gradient(90deg, #2a1610 0 88px, #150a08 88px 92px);
+}
+
+/* Rompecabezas: muro de baldosas en relieve. */
+.anim-rompecabezas .rev-decorado {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.2), transparent 45%, rgba(0, 0, 0, 0.35)) 0 0 / 135px 135px,
+    linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0 4px, transparent 9px calc(100% - 14px), rgba(0, 0, 0, 0.8) calc(100% - 4px)) 0 0 / 135px 135px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.3) 0 4px, transparent 9px calc(100% - 14px), rgba(0, 0, 0, 0.8) calc(100% - 4px)) 0 0 / 135px 135px;
+}
+
+/* Confeti con profundidad: da vueltas en 3D; el del fondo, más pequeño y oscuro, cae detrás de la foto. */
+.revelacion .confeti {
+  z-index: auto;
+}
+
+.revelacion .confeti i {
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.35));
+  background-blend-mode: normal;
+  box-shadow: 0 10px 10px rgba(0, 0, 0, 0.3);
+  animation-name: rev-confeti;
+}
+
+.rev-lejos .confeti i {
+  width: 11px;
+  height: 17px;
+  filter: brightness(0.6);
+  box-shadow: none;
+}
+
+@keyframes rev-camara { from { transform: scale(1.16); } to { transform: scale(1); } }
+@keyframes rev-sube {
+  0% { opacity: 0; transform: translateY(80px); }
+  25%, 70% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-240px); }
+}
+@keyframes rev-bombillas { 0% { opacity: 1; } 50%, 100% { opacity: 0.35; } }
+@keyframes rev-confeti {
+  0% { opacity: 0; transform: translateY(0) rotate(var(--r)) rotateX(0deg); }
+  8%, 80% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(calc(var(--caida) + 300px)) rotate(calc(var(--r) + var(--giro))) rotateX(1080deg); }
+}
+
+
+/* ---------- 4. Con 3D ---------- */
+/* motor3d.ts dibuja el escenario, la medalla y la corona en .rev-canvas; aquí quedan la foto (la
+   coloca el motor con matrix3d), los textos y algo de confeti por delante. */
+
+.rev-canvas {
+  position: absolute;
+  left: 0;
+  top: 150px; /* .revelacion empieza 150 px por encima de la pantalla (.batalla, show.css) */
+  width: 1080px !important;
+  height: 1920px !important;
+}
+
+.con-3d .rev-fondo {
+  animation: aparece 0.18s ease-out;
+}
+
+.con-3d .rev-fondo::before {
+  content: none;
+}
+
+/* Sombra en los bordes, encima del lienzo. */
+.con-3d .rev-fondo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(5, 0, 12, 0.75), rgba(5, 0, 12, 0) 30%, rgba(5, 0, 12, 0) 72%, rgba(5, 0, 12, 0.8)),
+    radial-gradient(ellipse 80% 62% at 50% 57%, rgba(5, 0, 12, 0) 45%, rgba(5, 0, 12, 0.7) 100%);
+}
+
+.con-3d .rev-escena {
+  animation: none !important;
+}
+
+.con-3d .rev-espacio {
+  position: absolute;
+  inset: 0;
+  perspective: 2400px; /* CAMARA en motor3d.ts */
+  perspective-origin: 540px 1110px;
+}
+
+.con-3d .rev-foto {
+  top: 890px;
+  animation: none;
+}
+
+.con-3d .rev-titulo {
+  top: 612px;
+}
+
+.con-3d .rev-vidrio {
+  inset: 0;
+}
+
+.con-3d .rev-flash {
+  opacity: 0;
+  animation-name: rev-flash-3d;
+}
+
+.con-3d .rev-ruleta {
+  border: 0;
+  background: linear-gradient(180deg, rgba(8, 3, 14, 0.9), rgba(74, 45, 99, 0.75) 50%, rgba(8, 3, 14, 0.9));
+  box-shadow: none;
+}
+
+@keyframes rev-flash-3d { 12% { opacity: 0.28; } 100% { opacity: 0; } }

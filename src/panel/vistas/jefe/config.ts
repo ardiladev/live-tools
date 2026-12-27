@@ -10,12 +10,12 @@
 import type { EstadoPanel } from '../../../tipos/panel';
 import type { RelojRonda } from '../../../tipos/reloj';
 import type { ConfigJefe } from '../../../widgets/jefe/config';
-import { COLOR_MASCOTA } from '../../../widgets/jefe/motorMascota';
+import { COLOR_MASCOTA } from '../../../widgets/jefe/mascota/motorMascota';
 import { MONSTRUO_POR_DEFECTO, tipoMonstruo, type TipoMonstruo } from '../../../widgets/jefe/monstruos/catalogo';
-import { claveHoraFeliz } from '../../modulos';
+import { claveHoraFeliz } from '../../datos/modulos';
 import { ajustesDe } from '../../estado/almacen';
 import { registrar } from '../../estado/sincronizar';
-import { textoLimpio } from '../../piezas';
+import { textoLimpio } from '../../utiles/piezas';
 
 export const ID = 'jefe';
 export const ID_MASCOTA = 'mascota';
@@ -131,5 +131,5 @@ export function configJefe(estado: EstadoPanel, id: IdJefe = ID): ConfigJefe {
 }
 
 for (const id of [ID, ID_MASCOTA] as const) {
-  registrar(id, { config: (estado) => ({ ...configJefe(estado, id), ...claveHoraFeliz(estado) }) }); // + Hora feliz (panel/modulos.ts)
+  registrar(id, { config: (estado) => ({ ...configJefe(estado, id), ...claveHoraFeliz(estado) }) }); // + Hora feliz (panel/datos/modulos.ts)
 }

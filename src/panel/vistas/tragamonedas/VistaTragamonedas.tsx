@@ -17,7 +17,7 @@ import { TarjetaWidget, type PruebaWidget } from '../../componentes/TarjetaWidge
 import { Aviso, Campo, Casilla, Nota, Tarjeta, useAviso } from '../../componentes/ui';
 import { obtener, useAjustesWidget } from '../../estado/almacen';
 import { subir } from '../../estado/sincronizar';
-import { textoLimpio } from '../../piezas';
+import { textoLimpio } from '../../utiles/piezas';
 import { asegurarCola, idColaDe } from '../cola/compartido';
 import {
   dadoDe, esDado, MAX_TEXTO, MAX_TEXTOS, POR_DEFECTO, POR_DEFECTO_DADO, type AjustesDado, type AjustesTragamonedas,

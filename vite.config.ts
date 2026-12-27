@@ -50,7 +50,14 @@ export default defineConfig({
   // re-empaquetaría a mitad de camino y la vista previa cargaría dos copias de React.
   optimizeDeps: {
     entries: PAGINAS.map((p) => `${p}.html`),
-    include: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', 'zustand', 'immer'],
+    include: [
+      'react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', 'zustand', 'immer',
+      // El MVP del show en 3D (se importa al vuelo: sin esto, la primera vez recargaría la página).
+      'three', 'three/addons/environments/RoomEnvironment.js', 'three/addons/geometries/RoundedBoxGeometry.js',
+      'three/addons/postprocessing/EffectComposer.js', 'three/addons/postprocessing/OutputPass.js',
+      'three/addons/postprocessing/RenderPass.js', 'three/addons/postprocessing/UnrealBloomPass.js', 'three/addons/postprocessing/ShaderPass.js',
+      'three/addons/objects/Reflector.js', 'three/addons/utils/BufferGeometryUtils.js',
+    ],
   },
   resolve: { dedupe: ['react', 'react-dom'] },
   test: {

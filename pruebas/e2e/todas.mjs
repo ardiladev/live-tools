@@ -25,7 +25,7 @@ const ESTADO = ['--estado', 'pruebas/panel/estado.json'];
 // [vista, primer botón de prueba] (sin botón: solo la vista). El marcador ya no se compara: desde
 // el 2026-11-27 es el «Activador» (otro nombre y campos nuevos; sus reglas en motor.test.ts). Desde
 // el 2026-12-14 tampoco la Carrera, la Batalla ni la Barra de activación: se juegan con números
-// (otros campos y otra configuración; sus reglas en src/widgets/numeros.test.ts). Sus widgets, sin
+// (otros campos y otra configuración; sus reglas en src/nucleo/competencias.test.ts). Sus widgets, sin
 // `nm`, siguen comparándose en pruebas/paridad. Desde el 2026-12-21 tampoco la vista Conexión: tiene la
 // tarjeta nueva «De dónde salen los eventos» (puente local); sus reglas en src/nucleo/euler.test.ts.
 // Desde el 2026-12-22 tampoco la Ruleta premium: tiene su propio estilo (`pm`, ruleta-premium.css).

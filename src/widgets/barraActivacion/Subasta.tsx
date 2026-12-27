@@ -14,7 +14,7 @@ import { useCifraAnimada } from '../../hooks/useCifraAnimada';
 import { useReiniciarAnimacion } from '../../hooks/useReiniciarAnimacion';
 import { formatoReloj } from '../../nucleo/reloj';
 import type { EstadoReloj, LecturaReloj } from '../../tipos/reloj';
-import { conAlfa } from '../duelo/config';
+import { conAlfa } from '../../nucleo/tema';
 import { quienGana, type EstadoBarraActivacion, type MotorBarraActivacion } from './motor';
 import './subasta.css';
 

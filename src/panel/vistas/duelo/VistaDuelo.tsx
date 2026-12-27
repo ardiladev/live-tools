@@ -7,7 +7,7 @@
 // queda así con su cartel. Iniciar/Pausar/Terminar ahora/
 // Reiniciar cambian el reloj (`t`) o la ronda (`ro`) y se suben a Supabase al instante.
 // Desde el 2026-12-14 el público se une escribiendo en el chat el NÚMERO de la bailarina (el de
-// la semana; panel/numeros.ts): el regalo activador ya no une a nadie.
+// la semana; panel/datos/numeros.ts): el regalo activador ya no une a nadie.
 // Secciones: 1. Pruebas · 2. Vista · 3. Tarjeta de una bailarina
 // =============================================================================
 
@@ -15,7 +15,7 @@ import type { Draft } from 'immer';
 import { DATOS_EFECTO, efectoDeRonda, MAX_CARTEL, type EleccionEfecto } from '../../../widgets/duelo/config';
 import { OpcionesConteo } from '../../componentes/Modulos';
 import { OpcionesFinal } from '../../componentes/OpcionesFinal';
-import { fuenteDe } from '../../modulos';
+import { fuenteDe } from '../../datos/modulos';
 import type { EventoLike } from '../../../tipos/eventos';
 import { EditorEstilo } from '../../componentes/EditorEstilo';
 import { NumerosCompetencia } from '../../componentes/NumerosBailarinas';
@@ -24,12 +24,12 @@ import {
 } from '../../componentes/piezasJuego';
 import { TarjetaWidget, type PruebaWidget } from '../../componentes/TarjetaWidget';
 import { Aviso, Campo, Casilla, Nota, Segmentado, Tarjeta, useAviso } from '../../componentes/ui';
-import { asignarBailarina, bailarinasDe, completarParticipante, type Bailarina } from '../../bailarinas';
+import { asignarBailarina, bailarinasDe, completarParticipante, type Bailarina } from '../../datos/bailarinas';
 import { MiembrosEquipo, SelectorBailarinas, useBailarinasActivas } from '../../componentes/Bailarinas';
 import { useAjustesWidget, usarAlmacen } from '../../estado/almacen';
-import { numerosVigentes, problemasNumeros } from '../../numeros';
-import { escribirNumero, regaloSuelto } from '../../pruebasNumero';
-import { textoLimpio, type TextosReloj } from '../../piezas';
+import { numerosVigentes, problemasNumeros } from '../../datos/numeros';
+import { escribirNumero, regaloSuelto } from '../../datos/pruebasNumero';
+import { textoLimpio, type TextosReloj } from '../../utiles/piezas';
 import {
   duracionDe, equiposDe, ID, MAX_NOMBRE, POR_DEFECTO,
   type AjustesDuelo, type EquipoDuelo,
@@ -62,7 +62,7 @@ const TEXTOS: TextosReloj = {
 
 
 // -----------------------------------------------------------------------------
-// 1. Pruebas: escribir el número de una (unirse) y regalos de quien ya se unió (panel/pruebasNumero.ts)
+// 1. Pruebas: escribir el número de una (unirse) y regalos de quien ya se unió (panel/datos/pruebasNumero.ts)
 // -----------------------------------------------------------------------------
 
 const NOMBRES = ['Camila', 'Mateo', 'Sofía', 'Samuel', 'Isabella', 'Tomás', 'Mariana', 'Emiliano'];

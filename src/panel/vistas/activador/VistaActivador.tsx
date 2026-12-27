@@ -6,7 +6,7 @@
 // Reiniciar), que llega a OBS al instante. Desde el 2026-11-29: «Cómo se encienden» (todas a la vez o
 // una a la vez, con fila) y cómo se ven las inactivas (opacidad y gris). Desde el 2026-12-14 solo
 // juegan bailarinas registradas y el público se une escribiendo su NÚMERO en el chat (el de la
-// semana; panel/numeros.ts): desde ahí cualquier regalo suyo la enciende y le suma.
+// semana; panel/datos/numeros.ts): desde ahí cualquier regalo suyo la enciende y le suma.
 // (Port de la sección 3 de legado/js/panel/vistas/marcador.js.)
 // =============================================================================
 
@@ -17,11 +17,11 @@ import { NumerosCompetencia } from '../../componentes/NumerosBailarinas';
 import { BotonesReloj, CampoDuracion, PanelReloj, useRelojDeRonda } from '../../componentes/piezasJuego';
 import { TarjetaWidget, type PruebaWidget } from '../../componentes/TarjetaWidget';
 import { Campo, Casilla, Deslizador, Nota, Tarjeta, useAviso } from '../../componentes/ui';
-import { completarParticipante, elegirIntegrante, type Bailarina } from '../../bailarinas';
+import { completarParticipante, elegirIntegrante, type Bailarina } from '../../datos/bailarinas';
 import { FotoBailarina, SelectorBailarinas } from '../../componentes/Bailarinas';
 import { useAjustesWidget, usarAlmacen } from '../../estado/almacen';
-import { numerosVigentes, problemasNumeros } from '../../numeros';
-import { escribirNumero, regaloSuelto } from '../../pruebasNumero';
+import { numerosVigentes, problemasNumeros } from '../../datos/numeros';
+import { escribirNumero, regaloSuelto } from '../../datos/pruebasNumero';
 import {
   duracionDe, ID, MAX_INTEGRANTES, MAX_NOMBRE, MAX_SEGUNDOS_ACTIVA, nuevoIntegrante, opacidadDe, POR_DEFECTO,
   segundosActivaDe, segundosPorMonedaDe, type AjustesActivador, type IntegranteActivadorAjustes,

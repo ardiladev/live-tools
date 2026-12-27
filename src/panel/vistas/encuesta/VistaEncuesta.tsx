@@ -19,7 +19,7 @@ import { TarjetaWidget, type PruebaWidget } from '../../componentes/TarjetaWidge
 import { Aviso, Campo, Casilla, Nota, Segmentado, Tarjeta, useAviso } from '../../componentes/ui';
 import { nombreRegalo, useAjustesWidget, usarAlmacen } from '../../estado/almacen';
 import { subir } from '../../estado/sincronizar';
-import type { TextosReloj } from '../../piezas';
+import type { TextosReloj } from '../../utiles/piezas';
 import { duracionDe, POR_DEFECTO_DE, type AjustesEncuesta, type IdEncuesta } from './config';
 
 type Cambiar = (receta: (a: Draft<AjustesEncuesta>) => void) => void;

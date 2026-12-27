@@ -7,7 +7,7 @@
 // la semana (desempate: monedas). Aquí: el widget liga.html, la tabla, las rondas de la semana
 // (con «Anular» para una prueba o un error), «Nueva semana» (guarda la tabla en el historial,
 // corona a la campeona, reparte los números según los puestos y empieza de cero), las semanas anteriores y el Excel.
-// Ajustes y reglas del panel: src/panel/liga.ts. Supabase: supabase/liga.sql.
+// Ajustes y reglas del panel: src/panel/datos/liga.ts. Supabase: supabase/liga.sql.
 // Secciones: 1. Vista · 2. Leer la semana · 3. Excel
 // =============================================================================
 
@@ -15,7 +15,7 @@ import { useEffect, useState } from 'react';
 import { useIntervalo } from '../../../hooks/useIntervalo';
 import { normalizarTabla } from '../../../nucleo/liga';
 import { borrarRondaLiga, leerLiga, leerTablaLiga, nubeActiva, type FilaLiga, type RondaLiga } from '../../../nucleo/nube';
-import { ID_REGISTRO, POR_DEFECTO_REGISTRO, type Bailarina } from '../../bailarinas';
+import { ID_REGISTRO, POR_DEFECTO_REGISTRO, type Bailarina } from '../../datos/bailarinas';
 import { FotoBailarina } from '../../componentes/Bailarinas';
 import { EditorEstilo } from '../../componentes/EditorEstilo';
 import { TarjetaWidget, type PruebaWidget } from '../../componentes/TarjetaWidget';
@@ -26,9 +26,9 @@ import {
 import { subir } from '../../estado/sincronizar';
 import {
   cerrarSemana, MAX_HISTORIAL, puestosDe, segundosCartelDe, type SemanaCerrada,
-} from '../../liga';
-import { COMPETENCIAS_CON_NUMERO, fijarAlCerrarSemana, subirNumeros } from '../../numeros';
-import { crearXlsx, descargar, type Hoja } from '../../xlsx';
+} from '../../datos/liga';
+import { COMPETENCIAS_CON_NUMERO, fijarAlCerrarSemana, subirNumeros } from '../../datos/numeros';
+import { crearXlsx, descargar, type Hoja } from '../../utiles/xlsx';
 import { ID, POR_DEFECTO } from './config';
 
 const LEER_CADA_MS = 10000;

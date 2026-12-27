@@ -24,7 +24,7 @@ import { Aviso, Campo, Casilla, Nota, numero, Tarjeta, useAviso } from '../../co
 import {
   asegurarIdNube, asegurarSecreto, nombreRegalo, useAjustesWidget, usarAlmacen,
 } from '../../estado/almacen';
-import { textoLimpio } from '../../piezas';
+import { textoLimpio } from '../../utiles/piezas';
 import { asegurarCola, idColaDe } from './compartido';
 import { ID, MAX_RETOS_REGALO, MAX_TEXTO, POR_DEFECTO, type AjustesCola } from './config';
 

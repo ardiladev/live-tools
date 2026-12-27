@@ -1,0 +1,134 @@
+/* widgets/show/mvp/galeria/galeria.css — show.html?vista=galeria (Galeria.tsx) */
+
+.galeria {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  background: #0d0814;
+  color: #f4eefb;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.gal-menu {
+  flex: 0 0 320px;
+  box-sizing: border-box;
+  padding: 24px 20px;
+  overflow-y: auto;
+  background: #171022;
+}
+
+.gal-menu h1 {
+  margin: 0 0 16px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.gal-menu h2 {
+  margin: 24px 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #b9accb;
+}
+
+.gal-lista {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.galeria button {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #3a2d4e;
+  border-radius: 8px;
+  background: #221833;
+  color: inherit;
+  font: 600 14px Inter, system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.galeria button:hover {
+  background: #2f2246;
+}
+
+.galeria button:focus-visible,
+.gal-color input:focus-visible {
+  outline: 2px solid #ffd36e;
+  outline-offset: 2px;
+}
+
+.galeria button[aria-pressed='true'] {
+  border-color: var(--gc);
+  box-shadow: inset 4px 0 0 var(--gc);
+}
+
+.galeria .gal-todas {
+  width: 100%;
+  border-color: #ffd36e;
+  background: #ffd36e;
+  color: #2a1a02;
+  text-align: center;
+}
+
+.galeria .gal-todas:hover {
+  background: #ffe09a;
+}
+
+.gal-color {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  font-size: 14px;
+}
+
+.gal-color input {
+  width: 56px;
+  height: 32px;
+  padding: 2px;
+  border: 1px solid #3a2d4e;
+  border-radius: 8px;
+  background: #221833;
+  cursor: pointer;
+}
+
+.gal-visor {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Lleva también .marco: de ahí salen la letra y los dorados del show. */
+.marco.gal-lienzo {
+  position: absolute;
+  inset: auto;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+  transform-origin: 0 0;
+  background: #07040c;
+}
+
+.gal-estado {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 24px;
+  margin: 0;
+  text-align: center;
+  font-size: 16px;
+}
+
+@media (max-width: 700px) {
+  .galeria {
+    flex-direction: column-reverse;
+  }
+
+  .gal-menu {
+    flex: 0 0 38%;
+    padding: 16px;
+  }
+}

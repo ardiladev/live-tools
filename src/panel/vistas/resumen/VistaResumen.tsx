@@ -11,7 +11,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { leerRegistro, leerSesiones, nubeActiva, type SesionRegistro } from '../../../nucleo/nube';
-import { ID_REGISTRO } from '../../bailarinas';
+import { ID_REGISTRO } from '../../datos/bailarinas';
 import { FotoBailarina, useBailarinas } from '../../componentes/Bailarinas';
 import { Campo, Nota, numero, Segmentado, Tarjeta } from '../../componentes/ui';
 import { asegurarSecreto, nombreRegalo, usarAlmacen } from '../../estado/almacen';

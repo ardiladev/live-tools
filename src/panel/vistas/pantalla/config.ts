@@ -13,10 +13,10 @@ import type { EstadoPanel } from '../../../tipos/panel';
 import {
   FINAL_CREDITOS, MAX_BAILARINAS_PANTALLA, MAX_FANS, META_POR_DEFECTO, TITULO_CREDITOS, type ConfigPantalla,
 } from '../../../widgets/pantalla/config';
-import { bailarinasActivas, fotosDe, ID_REGISTRO, POR_DEFECTO_REGISTRO, type Bailarina } from '../../bailarinas';
+import { bailarinasActivas, fotosDe, ID_REGISTRO, POR_DEFECTO_REGISTRO, type Bailarina } from '../../datos/bailarinas';
 import { ajustesDe, idNubeDe } from '../../estado/almacen';
 import { registrar } from '../../estado/sincronizar';
-import { textoLimpio } from '../../piezas';
+import { textoLimpio } from '../../utiles/piezas';
 
 export type IdPantalla = 'pantalla' | 'creditos';
 

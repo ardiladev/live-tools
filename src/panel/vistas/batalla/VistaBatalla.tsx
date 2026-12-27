@@ -5,26 +5,26 @@
 // opcional), el cronómetro por rondas (Iniciar / Pausar / Nueva ronda), "Reiniciar batalla" y
 // "Reiniciar victorias". Las órdenes llegan a OBS al instante (sincronizar.subir).
 // Desde el 2026-12-14, siempre con cronómetro y con NÚMEROS: el público se une escribiendo en el chat
-// el número de una bailarina del equipo (el de la semana; panel/numeros.ts).
+// el número de una bailarina del equipo (el de la semana; panel/datos/numeros.ts).
 // (Port de la sección 3 de legado/js/panel/vistas/batalla.js.)
 // =============================================================================
 
 import type { Draft } from 'immer';
 import { OpcionesConteo } from '../../componentes/Modulos';
 import { OpcionesFinal } from '../../componentes/OpcionesFinal';
-import { fuenteDe } from '../../modulos';
+import { fuenteDe } from '../../datos/modulos';
 import type { EventoLike } from '../../../tipos/eventos';
 import { EditorEstilo } from '../../componentes/EditorEstilo';
 import { NumerosCompetencia } from '../../componentes/NumerosBailarinas';
 import { BotonesReloj, CampoDuracion, PanelReloj, useRelojDeRonda } from '../../componentes/piezasJuego';
 import { TarjetaWidget, type PruebaWidget } from '../../componentes/TarjetaWidget';
 import { Aviso, Campo, Casilla, Nota, Tarjeta, useAviso } from '../../componentes/ui';
-import { asignarBailarina, bailarinasDe, completarParticipante, type Bailarina } from '../../bailarinas';
+import { asignarBailarina, bailarinasDe, completarParticipante, type Bailarina } from '../../datos/bailarinas';
 import { MiembrosEquipo, SelectorBailarinas, useBailarinasActivas } from '../../componentes/Bailarinas';
 import { useAjustesWidget, usarAlmacen } from '../../estado/almacen';
-import { numerosVigentes, problemasNumeros } from '../../numeros';
-import { escribirNumero, regaloSuelto } from '../../pruebasNumero';
-import { TEXTOS_RELOJ, textoLimpio, type TextosReloj } from '../../piezas';
+import { numerosVigentes, problemasNumeros } from '../../datos/numeros';
+import { escribirNumero, regaloSuelto } from '../../datos/pruebasNumero';
+import { TEXTOS_RELOJ, textoLimpio, type TextosReloj } from '../../utiles/piezas';
 import { duracionDe, ID, LETRAS, MAX_NOMBRE, POR_DEFECTO, urlValida, type AjustesBatalla, type EquipoAjustes } from './config';
 
 const TEXTOS: TextosReloj = {

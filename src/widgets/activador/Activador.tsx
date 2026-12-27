@@ -25,7 +25,7 @@ import { useReiniciarAnimacion } from '../../hooks/useReiniciarAnimacion';
 import { useRondaReloj } from '../../hooks/useRondaReloj';
 import { useVersionNueva } from '../../hooks/useVersionNueva';
 import { useWidget } from '../../hooks/useWidget';
-import { conAlfa } from '../duelo/config';
+import { conAlfa } from '../../nucleo/tema';
 import { prueba } from '../../nucleo/juego';
 import { numerosVisibles } from '../../nucleo/numeros';
 import { formatoReloj } from '../../nucleo/reloj';

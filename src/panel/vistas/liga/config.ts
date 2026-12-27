@@ -2,17 +2,17 @@
 // vistas/liga/config.ts — Configuración del widget "Liga de la semana" (liga.html)
 //
 // Se registra en sincronizar AL CARGAR; config() es PURA. Los ajustes (la semana, su número, la
-// campeona y el historial) están en src/panel/liga.ts; las claves, en src/widgets/liga/config.ts.
+// campeona y el historial) están en src/panel/datos/liga.ts; las claves, en src/widgets/liga/config.ts.
 // Las victorias no van aquí: el widget las lee de Supabase (leer_tabla_liga).
 // =============================================================================
 
 import type { EstadoPanel } from '../../../tipos/panel';
 import type { ConfigWidgetLiga } from '../../../widgets/liga/config';
-import { bailarinasActivas, fotosDe, ID_REGISTRO, POR_DEFECTO_REGISTRO } from '../../bailarinas';
+import { bailarinasActivas, fotosDe, ID_REGISTRO, POR_DEFECTO_REGISTRO } from '../../datos/bailarinas';
 import { ajustesDe, idNubeDe, tieneIdNube } from '../../estado/almacen';
 import { registrar } from '../../estado/sincronizar';
-import { ID_LIGA, POR_DEFECTO_LIGA } from '../../liga';
-import { textoLimpio } from '../../piezas';
+import { ID_LIGA, POR_DEFECTO_LIGA } from '../../datos/liga';
+import { textoLimpio } from '../../utiles/piezas';
 
 export const ID = ID_LIGA;
 export const POR_DEFECTO = POR_DEFECTO_LIGA;

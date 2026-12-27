@@ -14,7 +14,7 @@
 
 import { useMemo, type ReactNode } from 'react';
 import { usarAlmacen } from '../estado/almacen';
-import { ID_REGISTRO, POR_DEFECTO_REGISTRO, type AjustesRegistro, type Bailarina } from '../bailarinas';
+import { ID_REGISTRO, POR_DEFECTO_REGISTRO, type AjustesRegistro, type Bailarina } from '../datos/bailarinas';
 import { Nota, Tarjeta } from './ui';
 
 
@@ -58,7 +58,7 @@ export interface PropsSelector {
   aviso?: ReactNode;
   /** Título de la tarjeta (por defecto, «Bailarinas en juego»). */
   titulo?: string;
-  /** Competencias con números (panel/numeros.ts): debajo del nombre va su número, no su activador. */
+  /** Competencias con números (panel/datos/numeros.ts): debajo del nombre va su número, no su activador. */
   numeros?: Record<string, number>;
 }
 

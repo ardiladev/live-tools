@@ -11,10 +11,10 @@
 import type { EstadoPanel } from '../../../tipos/panel';
 import { MAX_CASILLAS, type ConfigBoveda, type TipoCasilla } from '../../../widgets/boveda/config';
 import { idColaDe } from '../cola/compartido';
-import { claveHoraFeliz } from '../../modulos';
+import { claveHoraFeliz } from '../../datos/modulos';
 import { ajustesDe } from '../../estado/almacen';
 import { registrar } from '../../estado/sincronizar';
-import { textoLimpio } from '../../piezas';
+import { textoLimpio } from '../../utiles/piezas';
 
 export const ID = 'boveda';
 export type IdBoveda = 'boveda' | 'mapa' | 'bingo';
@@ -183,5 +183,5 @@ export function configBoveda(estado: EstadoPanel, id: IdBoveda = ID): ConfigBove
 }
 
 for (const id of ['boveda', 'mapa', 'bingo'] as const) {
-  registrar(id, { config: (estado) => ({ ...configBoveda(estado, id), ...claveHoraFeliz(estado) }) }); // + Hora feliz (panel/modulos.ts)
+  registrar(id, { config: (estado) => ({ ...configBoveda(estado, id), ...claveHoraFeliz(estado) }) }); // + Hora feliz (panel/datos/modulos.ts)
 }

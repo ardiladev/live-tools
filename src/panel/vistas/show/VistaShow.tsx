@@ -14,10 +14,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { EventoChat, EventoLike, EventoRegalo } from '../../../tipos/eventos';
 import { escucharShow, nubeActiva } from '../../../nucleo/nube';
 import { useIntervalo } from '../../../hooks/useIntervalo';
-import type { ShowEnVivo } from '../../../widgets/show/controlador';
-import { fmt, reloj } from '../../../widgets/show/formato';
-import type { ShowVista } from '../../../widgets/show/motor';
-import type { TipoComodin } from '../../../widgets/show/tipos';
+import type { ShowEnVivo } from '../../../widgets/show/motor/controlador';
+import { fmt, reloj } from '../../../widgets/show/motor/formato';
+import type { ShowVista } from '../../../widgets/show/motor/motor';
+import type { TipoComodin } from '../../../widgets/show/motor/tipos';
 import { SelectorBailarinas } from '../../componentes/Bailarinas';
 import { EditorEstilo } from '../../componentes/EditorEstilo';
 import { NumerosCompetencia } from '../../componentes/NumerosBailarinas';
@@ -25,8 +25,8 @@ import { TarjetaWidget, urlObs, type PruebaWidget } from '../../componentes/Tarj
 import { Campo, Casilla, Nota, Segmentado, Tarjeta } from '../../componentes/ui';
 import { idNubeDe, useAjustesWidget, usarAlmacen } from '../../estado/almacen';
 import { configDe } from '../../estado/sincronizar';
-import { numerosVigentes } from '../../numeros';
-import { regaloSuelto } from '../../pruebasNumero';
+import { numerosVigentes } from '../../datos/numeros';
+import { regaloSuelto } from '../../datos/pruebasNumero';
 import {
   bailarinasDelShow, configShow, ID, iniciarShow, ordenar, POR_DEFECTO, problemas, reglasDeFabrica, terminarShow,
   type AjustesShow,
@@ -425,6 +425,10 @@ function TarjetaReglas({ a, cambiar }: { a: AjustesShow; cambiar: Cambiar }) {
         {dur('podio', 'Podio', 5)}
         {elim ? dur('remontada', 'Remontada', 10) : null}
       </div>
+      <Nota>
+        Con el MVP en 8 s o más salen también las animaciones largas (recomendado: 10 s).{' '}
+        <a href="show.html?vista=galeria" target="_blank" rel="noreferrer">Ver todas las animaciones del MVP</a>
+      </Nota>
 
       <h3 className="subtitulo">Puntos y wins de la Liga de la semana</h3>
       <div className="campos">

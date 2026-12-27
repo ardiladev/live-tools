@@ -11,7 +11,7 @@ import type { EstadoPanel } from '../../../tipos/panel';
 import type { ConfigTragamonedas } from '../../../widgets/tragamonedas/config';
 import { ajustesDe } from '../../estado/almacen';
 import { registrar } from '../../estado/sincronizar';
-import { textoLimpio } from '../../piezas';
+import { textoLimpio } from '../../utiles/piezas';
 import { idColaDe } from '../cola/compartido';
 
 export const ID = 'tragamonedas';

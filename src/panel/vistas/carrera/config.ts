@@ -4,7 +4,7 @@
 // Se registra en sincronizar AL CARGAR el módulo, para que los cambios en vivo funcionen con
 // o sin la vista abierta. config() y validar() son PURAS: solo leen el estado que reciben.
 // Las claves cortas del widget están en src/widgets/carrera/config.ts.
-// Desde el 2026-12-14 va siempre en MODO NÚMERO (panel/numeros.ts): cada integrante lleva el número
+// Desde el 2026-12-14 va siempre en MODO NÚMERO (panel/datos/numeros.ts): cada integrante lleva el número
 // de su bailarina y el público se une escribiéndolo en el chat; el regalo ya no se manda.
 // (Port de las secciones 1 y 2 de legado/js/panel/vistas/carrera.js.)
 // =============================================================================
@@ -13,14 +13,14 @@ import { idAleatorio } from '../../../nucleo/nube';
 import type { EstadoPanel } from '../../../tipos/panel';
 import type { RelojRonda } from '../../../tipos/reloj';
 import { MAX_INTEGRANTES, type ConfigCarrera } from '../../../widgets/carrera/config';
-import { claveFotos, completarParticipante } from '../../bailarinas';
-import { claveHoraFeliz } from '../../modulos';
-import { CLAVE_MODO_NUMERO, claveNumeros } from '../../numeros';
-import { claveBailarinas, claveLiga } from '../../liga';
+import { claveFotos, completarParticipante } from '../../datos/bailarinas';
+import { claveHoraFeliz } from '../../datos/modulos';
+import { CLAVE_MODO_NUMERO, claveNumeros } from '../../datos/numeros';
+import { claveBailarinas, claveLiga } from '../../datos/liga';
 import { preciosDelCatalogo } from '../bailarinas/config';
 import { ajustesDe } from '../../estado/almacen';
 import { registrar } from '../../estado/sincronizar';
-import { acotarDuracion, textoLimpio } from '../../piezas';
+import { acotarDuracion, textoLimpio } from '../../utiles/piezas';
 
 export { MAX_INTEGRANTES };
 export const ID = 'carrera';
@@ -109,7 +109,7 @@ export function configCarrera(estado: EstadoPanel): ConfigCarrera {
       };
     }),
     ...CLAVE_MODO_NUMERO,
-    ...claveLiga(estado), // Liga de la semana (panel/liga.ts)
+    ...claveLiga(estado), // Liga de la semana (panel/datos/liga.ts)
     pr: preciosDelCatalogo(estado),
     t: { ...cfg.reloj, d: duracionDe(cfg) },
     ro: cfg.ronda,
@@ -137,4 +137,4 @@ export function problemasRegalos(lista: readonly IntegranteAjustes[]): string[] 
   return problemas;
 }
 
-registrar(ID, { config: (estado) => ({ ...configCarrera(estado), ...claveHoraFeliz(estado) }) /* + Hora feliz (panel/modulos.ts) */, validar: validarCarrera });
+registrar(ID, { config: (estado) => ({ ...configCarrera(estado), ...claveHoraFeliz(estado) }) /* + Hora feliz (panel/datos/modulos.ts) */, validar: validarCarrera });

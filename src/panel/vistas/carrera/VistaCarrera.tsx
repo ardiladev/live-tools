@@ -3,7 +3,7 @@
 //
 // Configura el widget carrera.html: de 1 a 6 integrantes (bailarinas registradas), cada una con su
 // meta, y el reloj de la ronda (iniciar, pausar, reiniciar). Desde el 2026-12-14 el público se une
-// a una escribiendo su NÚMERO en el chat (el de la semana; panel/numeros.ts). Lo que se
+// a una escribiendo su NÚMERO en el chat (el de la semana; panel/datos/numeros.ts). Lo que se
 // guarda aquí llega al widget por Supabase al instante. El reloj se guarda como la hora en que
 // termina: así el panel y OBS marcan lo mismo aunque el cambio tarde un momento en llegar.
 // (Port de la sección 3 de legado/js/panel/vistas/carrera.js.)
@@ -19,15 +19,15 @@ import {
 } from '../../componentes/piezasJuego';
 import { TarjetaWidget, type PruebaWidget } from '../../componentes/TarjetaWidget';
 import { Campo, Casilla, EntradaNumero, Nota, Tarjeta, useAviso } from '../../componentes/ui';
-import { completarParticipante, elegirIntegrante, type Bailarina } from '../../bailarinas';
+import { completarParticipante, elegirIntegrante, type Bailarina } from '../../datos/bailarinas';
 import { FotoBailarina, SelectorBailarinas } from '../../componentes/Bailarinas';
 import { useAjustesWidget, usarAlmacen } from '../../estado/almacen';
-import { numerosVigentes, problemasNumeros } from '../../numeros';
+import { numerosVigentes, problemasNumeros } from '../../datos/numeros';
 import {
   duracionDe, ID, MAX_INTEGRANTES, MAX_NOMBRE, nuevoIntegrante, POR_DEFECTO,
   type AjustesCarrera, type IntegranteAjustes,
 } from './config';
-import { escribirNumero, regaloSuelto } from '../../pruebasNumero';
+import { escribirNumero, regaloSuelto } from '../../datos/pruebasNumero';
 
 
 // -----------------------------------------------------------------------------
