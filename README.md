@@ -93,7 +93,7 @@ las URLs de OBS y lo guardado siguen igual.
 | Categoría | Grupo | Vista | Qué hace |
 |---|---|---|---|
 | Juegos | Sorteos | Ruleta de regalos | Gira y sortea un premio cada vez que llega el regalo configurado. Premios con peso (probabilidad), giros por regalo, tope por combo, ocultar en reposo y sonido. Muestra la **miniatura del regalo** que la activa (del Buscador de regalos) y, en reposo, un **letrero** «Envía … para girar» que sigue a la vista aunque la ruleta se oculte. |
-|  |  | Ruleta premium | Una segunda ruleta independiente (mismo `ruleta.html`, otra URL y otra fuente en OBS) para un regalo más caro y premios más grandes. Tiene su propio regalo, premios, opciones y estilo. |
+|  |  | Ruleta premium | Una segunda ruleta independiente (mismo `ruleta.html`, otra URL y otra fuente en OBS) para un regalo más caro y premios más grandes. Tiene su propio regalo, premios y opciones, y **otro diseño**: rueda de casino amatista y metal, aro con bombillas que corren al girar, corona en el centro y rayos con el premio. |
 |  |  | Tragamonedas | Como la ruleta, pero con **tres rodillos** (por ejemplo Quién · Qué · Cómo): con el regalo configurado giran y frenan uno tras otro. Textos de cada rodillo, tope por combo, ocultar en reposo y **Probar en OBS**. |
 |  |  | Dado del reto | (`tragamonedas.html`, su propia URL) Un **dado 3D** que rueda con el regalo y elige una de hasta seis opciones (estilo, canción o dificultad del siguiente baile). Título, seis caras (una vacía no sale), regalo, tope por combo, Cola de retos y **Probar en OBS**. Ver [4.14](#414-variantes-bomba-mascota-dado-subasta-y-mapa). |
 |  | Competencias | Carrera de regalos | Franja horizontal con 1 a 6 integrantes (bailarinas registradas), cada una con su meta. **Desde el 2026-12-14 se juega con números** ([4.17](#417-competencias-con-números)): el público escribe en el chat el número de su bailarina y desde ahí cada regalo suyo suma monedas (precio × cantidad) a su barra. Reloj por rondas en el centro que se **inicia, pausa y reinicia desde el panel** y llega a OBS al instante. Al terminar, muestra quién ganó. |
@@ -223,7 +223,7 @@ documenta, con su interfaz TypeScript, en `src/widgets/<widget>/config.ts`):
 
 | Widget | Claves de configuración |
 |---|---|
-| `ruleta.html` | `g` id del regalo · `r` texto en pantalla · `gpr` giros por regalo · `max` tope por combo · `p` premios `[[texto, peso], …]` · `oc` ocultar sin giros (1/0) · `so` sonido (1/0) · `in` letrero «Envía … para girar» en reposo (1/0) · `img` miniatura del regalo (del Buscador de regalos) |
+| `ruleta.html` | `g` id del regalo · `r` texto en pantalla · `gpr` giros por regalo · `max` tope por combo · `p` premios `[[texto, peso], …]` · `oc` ocultar sin giros (1/0) · `so` sonido (1/0) · `in` letrero «Envía … para girar» en reposo (1/0) · `img` miniatura del regalo (del Buscador de regalos) · `pm` 1 = ruleta premium (su propio estilo) |
 | `meta.html` | `t` tipo (`likes`/`follows`/`shares`/`monedas`) · `o` objetivo · `ti` título · `col` color · `al` al alcanzar (`duplicar`/`reiniciar`/`nada`) · `s` sonido · `cf` confeti al alcanzarla (1 = sí) · `cd` segundos que sigue saliendo (0 = mientras la meta esté llena; sin clave = 5) |
 | `alertas.html` | `ev` eventos `{regalo, follow, share}` · `min` monedas mínimas · `d` segundos · `s` sonido · `ll` Lluvia de regalos `{m monedas mínimas, d segundos, b [{nu número, c color, n nombre}]}` (URLs viejas: `g` activador) y `pr` precios (solo encendida) |
 | `batalla.html` | `a`, `b` equipos `{n nombre, g id del regalo, v monedas por regalo, c color, av foto (URL https), img imagen del regalo}` · `ro` ronda (al cambiar, puntos a 0) · `s` sonido · `cr` con cronómetro (1/0) · `t` reloj `{e, d, fin, r}` · `rv` ronda de victorias (al cambiar, victorias a 0) |
@@ -277,6 +277,9 @@ del original); el componente solo pinta lo que el motor publica:
   se desvanece, pero el letrero queda visible. Si llega la misma configuración, el letrero no repite su animación.
   La **miniatura** (`img`) sale del Buscador de regalos; si el panel no la tiene, el widget usa la que manda TikTok
   con el primer regalo que llegue.
+  **Dos estilos independientes:** `ruleta.css` (normal) y `ruleta-premium.css` (premium, con `pm: 1`); `Ruleta.tsx` pone
+  en la página solo el que toca, así un cambio en uno no afecta al otro. La rueda premium se dibuja en `ruedaPremium.ts`.
+  La amatista es fija; los metales, la letra y el resplandor salen de *Personalizar*.
 - **Meta:** conserva el conteo. Si cambias la meta, manda la tuya; si no, se respeta la que se duplicó
   durante el LIVE. Solo vuelve a 0 si cambia el tipo de meta.
 - **Alertas:** cambian al instante; las alertas que ya estaban en fila se muestran igual.

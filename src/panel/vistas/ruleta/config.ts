@@ -128,6 +128,7 @@ export function configRuleta(tipo: TipoRuleta, estado: EstadoPanel): ConfigRulet
     rc: cfg.aCola ? idColaDe(estado) : '',
     uc: cfg.unGiro ? 1 : 0,
     rcn: titulo,
+    ...(tipo === 'premium' ? { pm: 1 } : {}), // su propio estilo (src/widgets/ruleta/ruleta-premium.css)
   };
 }
 

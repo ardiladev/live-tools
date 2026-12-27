@@ -7,16 +7,19 @@
 // React crea una vez y no vuelve a tocar), igual que el widget original. Así gira, frena,
 // anuncia y suena exactamente igual.
 //
+// La ruleta premium (`pm`) gira y cuenta igual; solo cambia el dibujo (ruedaPremium.ts) y sus luces.
+//
 // Secciones: 1. Opciones y estado · 2. Dibujo · 3. Giro y cola · 4. Configuración y regalos
 //            5. Arranque y cierre
 // =============================================================================
 
 import { mandarReto } from '../../nucleo/juego';
 import { esperar, sonar } from '../../nucleo/sonido';
-import { EVENTO_TEMA, fuenteLista, paletaRuleta, type PaletaRuleta } from '../../nucleo/tema';
+import { EVENTO_TEMA, fuenteLista, paletaRuleta, tema, type PaletaRuleta } from '../../nucleo/tema';
 import type { EventoLive } from '../../tipos/eventos';
 import type { Tema } from '../../tipos/tema';
 import type { ConfigRuleta } from './config';
+import { dibujarRuedaPremium, type LucesPremium } from './ruedaPremium';
 
 /** Los elementos del widget (los crea Ruleta.tsx). */
 export interface ElementosRuleta {
@@ -54,6 +57,8 @@ interface Giro {
 export const DURACION_GIRO_MS = 5200;
 export const DURACION_GIRO_REDUCIDO_MS = 1200;
 export const PAUSA_RESULTADO_MS = 2800;
+/** Ruleta premium: cada cuánto cambian las bombillas del aro. */
+const LUCES_MS = 130;
 const VUELTA = Math.PI * 2;
 const PHI = 1.618;
 const LADO = 1000;        // los dibujos usan unidades de un lienzo de 1000 × 1000
@@ -102,6 +107,9 @@ export function crearMotorRuleta(el: ElementosRuleta): MotorRuleta {
   let rotacion = 0;                          // ángulo actual de la rueda, en radianes
   let girando = false;
   let detenido = false;
+  let premium = false;                       // pm: el estilo de la ruleta premium
+  let luces: LucesPremium = 'quietas';
+  let faseLuces = 0;
   const pendientes: Giro[] = [];              // giros esperando turno
   let imagenAprendida = { giftId: '', imagen: '' }; // la que llegó con un regalo (si el panel no la tenía)
 
@@ -328,6 +336,15 @@ export function crearMotorRuleta(el: ElementosRuleta): MotorRuleta {
     // Todo se dibuja en unidades de un lienzo de 1000 × 1000; la escala lo lleva a los píxeles reales.
     ctx.setTransform(escala, 0, 0, escala, 0, 0);
     const centro = LADO / 2;
+    if (premium) {
+      ctx.save();
+      ctx.translate(centro, centro);
+      dibujarRuedaPremium({
+        ctx, paleta, tema: tema(), escala, textos: premios.map((p) => p.texto), rotacion, luces, fase: faseLuces, partirTexto,
+      });
+      ctx.restore();
+      return;
+    }
     const radio = centro - 14;
     const sector = VUELTA / premios.length;
 
@@ -435,6 +452,10 @@ export function crearMotorRuleta(el: ElementosRuleta): MotorRuleta {
     if (girando || !pendientes.length) return;
     girando = true;
     escena.classList.remove('oculta');
+    const reloj = premium && !MOVIMIENTO_REDUCIDO ? setInterval(() => {
+      faseLuces++;
+      if (luces === 'premio') dibujar(); // girando, ya se redibuja en cada cuadro
+    }, LUCES_MS) : undefined;
 
     while (pendientes.length && !detenido) {
       const giro = pendientes.shift() as Giro;
@@ -443,11 +464,15 @@ export function crearMotorRuleta(el: ElementosRuleta): MotorRuleta {
       const veces = giro.cantidad > 1 ? ` ×${giro.cantidad}` : '';
       mostrarAviso(`${giro.usuario} envió ${giro.regalo || 'una rosa 🌹'}${veces}`, giro.imagen);
       resultado.classList.remove('visible');
+      escena.classList.remove('con-premio');
+      luces = 'corren';
 
       await girarHacia(giro.indice);
 
       resultado.textContent = `${premios[giro.indice]?.texto ?? giro.premio}${veces}`;
       resultado.classList.add('visible');
+      luces = 'premio';
+      if (premium) escena.classList.add('con-premio');
       // Ya anunciado en pantalla, el premio pasa a la Cola de retos (si está activada).
       if (ajustes.cola && giro.aCola) {
         void mandarReto(ajustes.cola, { texto: giro.premio, usuario: giro.usuario, origen: ajustes.origen, imagen: giro.imagen, cantidad: giro.cantidad });
@@ -456,8 +481,12 @@ export function crearMotorRuleta(el: ElementosRuleta): MotorRuleta {
     }
 
     girando = false;
+    clearInterval(reloj);
+    luces = 'quietas';
+    escena.classList.remove('con-premio');
     mostrarIndicacion();
     resultado.classList.remove('visible');
+    if (premium && !detenido) dibujar();
     if (premiosNuevos) {
       premios = premiosNuevos;
       premiosNuevos = null;
@@ -510,6 +539,7 @@ export function crearMotorRuleta(el: ElementosRuleta): MotorRuleta {
       cola: String(cfg.rc || ''),
       origen: String(cfg.rcn || 'Ruleta').slice(0, 40),
     });
+    premium = cfg.pm === 1;
     if (cfg.oc !== undefined) ajustes.ocultar = Boolean(cfg.oc);
     if (cfg.so !== undefined) ajustes.sonido = Boolean(cfg.so);
     if (cfg.in !== undefined) ajustes.indicar = Boolean(cfg.in);

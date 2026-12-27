@@ -4,7 +4,7 @@
 // Corre, uno por uno:
 //   1. cada escenario de pruebas/paridad/*.json (los 16 widgets: textos, guardado, clases,
 //      capturas) con pruebas/herramientas/paridad.mjs;
-//   2. una comprobación por cada vista del panel (18: sin las competencias con números ni Conexión) con pruebas/herramientas/panel.mjs:
+//   2. una comprobación por cada vista del panel (17: sin la Ruleta premium, las competencias con números ni Conexión) con pruebas/herramientas/panel.mjs:
 //      textos, ajustes guardados, configuración subida (Supabase interceptado) y la vista previa
 //      tras su primer botón de prueba.
 // Compara contra la versión vieja (legado/, npm run legado → :8080). La nueva puede ser el
@@ -28,8 +28,9 @@ const ESTADO = ['--estado', 'pruebas/panel/estado.json'];
 // (otros campos y otra configuración; sus reglas en src/widgets/numeros.test.ts). Sus widgets, sin
 // `nm`, siguen comparándose en pruebas/paridad. Desde el 2026-12-21 tampoco la vista Conexión: tiene la
 // tarjeta nueva «De dónde salen los eventos» (puente local); sus reglas en src/nucleo/euler.test.ts.
+// Desde el 2026-12-22 tampoco la Ruleta premium: tiene su propio estilo (`pm`, ruleta-premium.css).
 const VISTAS = [
-  ['ruleta', 'Probar 1 regalo'], ['ruleta-premium', 'Probar 1 regalo'], ['tragamonedas', 'Probar giro'],
+  ['ruleta', 'Probar 1 regalo'], ['tragamonedas', 'Probar giro'],
   ['cola-retos', 'Reto de prueba'], ['jefe', '+100 likes'],
   ['boveda', 'Regalo de 100'], ['subathon', '+100 likes'], ['extensible', '+100 likes'],
   ['repertorio', 'Regalo de 100'], ['meta-likes', '+50 likes'], ['meta-follows', '+1 seguidor'],

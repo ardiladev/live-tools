@@ -9,6 +9,7 @@
 //   rc = id de la Cola de retos (vacío = no se mandan) · rcn = origen ("Ruleta de regalos")
 //   oc = ocultar cuando no hay giros (1/0) · so = sonido de clic (1/0)
 //   in = letrero "Envía … para girar" mientras no hay giros (1/0)
+//   pm = 1: es la ruleta premium (otro estilo: ruleta-premium.css y ruedaPremium.ts)
 //   img = miniatura del regalo (del Buscador de regalos; si falta, la que mande TikTok)
 // Parámetros viejos de la URL que se siguen aceptando: ?ocultar=1 y ?sonido=0.
 // =============================================================================
@@ -31,4 +32,5 @@ export interface ConfigRuleta extends ConfigBase {
   so?: number;
   in?: number;
   img?: string;
+  pm?: number;
 }
