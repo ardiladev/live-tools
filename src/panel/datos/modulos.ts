@@ -109,7 +109,7 @@ export function claveHoraFeliz(estado: EstadoPanel): { hf?: HoraFeliz } {
 
 /** Los juegos a los que llega la Hora feliz (ids de widget), para subirlos ya al encenderla. */
 export const JUEGOS_HORA_FELIZ = [
-  'carrera', 'marcador', 'batalla', 'activacion', 'subasta', 'duelo', 'jefe', 'mascota', 'boveda', 'mapa', 'bingo',
+  'carrera', 'marcador', 'batalla', 'activacion', 'subasta', 'duelo', 'zukaa', 'jefe', 'mascota', 'boveda', 'mapa', 'bingo',
   'subathon', 'extensible', 'bomba', 'repertorio', ID_HORA_FELIZ,
 ] as const;
 

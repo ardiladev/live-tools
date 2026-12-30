@@ -36,7 +36,7 @@ const CONFIRMAR_MS = 4000;
 
 const NOMBRE: Record<string, string> = {
   carrera: 'Carrera', marcador: 'Activador', batalla: 'Batalla', activacion: 'Barra de activación', duelo: 'Duelo VS',
-  show: 'Show por rondas',
+  show: 'Show por rondas', zukaa: 'Zukaa',
 };
 
 /** «Show por rondas · Ronda 2 (+2)»: el nombre de la competencia, con lo que anotó el show. */
