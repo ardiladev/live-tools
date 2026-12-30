@@ -1,8 +1,9 @@
-// Pruebas de la Meta: el confeti solo se activa con cf = 1, dura cd segundos y sus piezas son repetibles.
+// Pruebas de la Meta: el confeti (cf, cd) y el progreso guardado que sobrevive a una recarga.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EventoLive } from '../../tipos/eventos';
 import { piezasConfeti } from './Confeti';
-import { crearMotorMeta, SEGUNDOS_CONFETI, segundosConfeti } from './motor';
+import type { ConfigMeta } from './config';
+import { crearMotorMeta, PAUSA_CELEBRACION_MS, SEGUNDOS_CONFETI, segundosConfeti } from './motor';
 
 const like = (cantidad: number): EventoLive => ({ tipo: 'like', usuario: 'Ana', cantidad, total: 0, propios: cantidad });
 
@@ -58,5 +59,74 @@ describe('confeti de la meta', () => {
       expect(p.caida).toBeGreaterThan(0);
       expect(Math.abs(p.dx)).toBeLessThanOrEqual(40);
     }
+  });
+});
+
+describe('el progreso sobrevive a una recarga de OBS', () => {
+  const datos = new Map<string, string>();
+  beforeEach(() => {
+    datos.clear();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => datos.get(k) ?? null,
+      setItem: (k: string, v: string) => { datos.set(k, v); },
+      removeItem: (k: string) => { datos.delete(k); },
+    });
+  });
+  /** Abre la fuente (motor nuevo, como tras recargar) con esa configuración. */
+  const abrir = (cfg: ConfigMeta) => {
+    const motor = crearMotorMeta();
+    motor.aplicarConfig(cfg);
+    return motor;
+  };
+  const cfg = { t: 'likes', o: 100, s: 0, al: 'duplicar', w: 'W1' };
+
+  it('sigue con el conteo y la meta duplicada', () => {
+    const motor = abrir(cfg);
+    motor.alEvento(like(130));
+    vi.advanceTimersByTime(PAUSA_CELEBRACION_MS);
+    motor.alEvento(like(20));
+    expect(abrir(cfg).obtener()).toMatchObject({ actual: 150, objetivo: 200, celebraciones: 0 });
+  });
+
+  it('con la barra llena a medio celebrar, aplica después la acción que faltaba (una sola vez)', () => {
+    abrir(cfg).alEvento(like(100));
+    vi.clearAllTimers(); // la página se cerró
+    const motor = abrir(cfg);
+    expect(motor.obtener()).toMatchObject({ actual: 100, objetivo: 100 });
+    vi.advanceTimersByTime(PAUSA_CELEBRACION_MS);
+    expect(motor.obtener().objetivo).toBe(200);
+    const otra = abrir(cfg);
+    vi.advanceTimersByTime(PAUSA_CELEBRACION_MS * 2);
+    expect(otra.obtener().objetivo).toBe(200);
+  });
+
+  it('«Empezar de cero» (ro nueva) vuelve a 0 y a la meta del panel, en vivo o con OBS cerrado', () => {
+    const motor = abrir(cfg);
+    motor.alEvento(like(130));
+    motor.aplicarConfig({ ...cfg, ro: 7 });
+    vi.advanceTimersByTime(PAUSA_CELEBRACION_MS); // la celebración pendiente ya no duplica
+    expect(motor.obtener()).toMatchObject({ actual: 0, objetivo: 100 });
+    motor.alEvento(like(10));
+    expect(abrir({ ...cfg, ro: 7 }).obtener().actual).toBe(10);
+    expect(abrir({ ...cfg, ro: 8 }).obtener().actual).toBe(0);
+  });
+
+  it('si la meta cambió en el panel con OBS cerrado, manda la nueva y el conteo sigue', () => {
+    abrir(cfg).alEvento(like(40));
+    expect(abrir({ ...cfg, o: 500 }).obtener()).toMatchObject({ actual: 40, objetivo: 500 });
+  });
+
+  it('cada fuente guarda lo suyo, también las que no tienen `w`', () => {
+    abrir({ ...cfg, w: undefined }).alEvento(like(40));
+    expect(abrir({ ...cfg, w: undefined, t: 'shares' }).obtener().actual).toBe(0);
+    expect(abrir({ ...cfg, w: undefined }).obtener().actual).toBe(40);
+    expect(abrir({ ...cfg, w: 'W2' }).obtener().actual).toBe(0);
+  });
+
+  it('la configuración vacía de antes de que responda Supabase no borra lo guardado', () => {
+    abrir({ ...cfg, t: 'shares' }).alEvento({ tipo: 'share', usuario: 'Ana' });
+    const motor = abrir({ w: 'W1' });
+    motor.aplicarConfig({ ...cfg, t: 'shares' });
+    expect(motor.obtener()).toMatchObject({ tipo: 'shares', actual: 1 });
   });
 });

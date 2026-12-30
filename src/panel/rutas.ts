@@ -18,6 +18,7 @@
 
 import type { NombreIcono } from './componentes/ui';
 import { barraActivacion, subasta } from './vistas/barraActivacion';
+import { acciones } from './vistas/acciones';
 import { actividad } from './vistas/actividad';
 import { alertas } from './vistas/alertas';
 import { bailarinas } from './vistas/bailarinas';
@@ -26,6 +27,7 @@ import { bingo, boveda, mapa } from './vistas/boveda';
 import { carrera } from './vistas/carrera';
 import { cola } from './vistas/cola';
 import { conexion } from './vistas/conexion';
+import { copia } from './vistas/copia';
 import { destacado } from './vistas/destacado';
 import { duelo } from './vistas/duelo';
 import { show } from './vistas/show';
@@ -101,7 +103,7 @@ export const CATEGORIAS: Categoria[] = [
     icono: 'monitor',
     grupos: [
       { id: 'metas', titulo: 'Metas', vistas: [metaLikes, metaSeguidores, metaCompartidos, metaMonedas] },
-      { id: 'alertas', titulo: 'Alertas', vistas: [alertas] },
+      { id: 'alertas', titulo: 'Alertas', vistas: [alertas, acciones] },
       { id: 'reconocimiento', titulo: 'Reconocimiento', vistas: [destacado, trono] },
       // Pantallas completas para el LIVE (fase 5). La escena única (2026-12-17): varias dinámicas
       // a la vez en UNA sola URL, acomodadas arrastrando.
@@ -124,7 +126,7 @@ export const CATEGORIAS: Categoria[] = [
     corto: 'Ajustes',
     icono: 'ajustes',
     grupos: [
-      { id: 'cuenta', titulo: 'Cuenta', vistas: [conexion] },
+      { id: 'cuenta', titulo: 'Cuenta', vistas: [conexion, copia] },
     ],
   },
 ];

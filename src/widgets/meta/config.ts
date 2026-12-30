@@ -7,6 +7,7 @@
 //   col = color propio (#rrggbb; vacío = acento del estilo)
 //   al = al alcanzar la meta (duplicar | reiniciar | nada) · s = sonido (1/0)
 //   cf = confeti al alcanzar la meta (1 = sí; sin la clave = no, como antes)
+//   ro = ronda: una nueva pone el conteo en 0 y la meta en la del panel (sin la clave = 0)
 //   cd = segundos que sigue saliendo el confeti (0 = mientras la meta esté llena; sin la clave = 5)
 // =============================================================================
 
@@ -24,4 +25,5 @@ export interface ConfigMeta extends ConfigBase {
   s?: number;
   cf?: number;
   cd?: number;
+  ro?: number;
 }

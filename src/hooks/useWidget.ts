@@ -7,7 +7,7 @@
 //   … <PildoraEstado widget={widget} />
 //
 // Qué hace, en este orden (el mismo de siempre):
-//   1. Lee la URL: #c= (usuario, clave y, o bien el identificador `w`, o bien toda la
+//   1. Lee la URL: #c= (usuario, clave o código de acceso `x` y, o bien el identificador `w`, o bien toda la
 //      configuración), ?fondo=1 (fondo gris y píldora de estado, vista previa del panel) y
 //      ?prueba=1 (no se conecta a TikTok: solo recibe eventos de prueba del panel) y
 //      ?escena=1 (va dentro de la escena única, escena.html: no se conecta por su cuenta; la
@@ -17,8 +17,8 @@
 //      localStorage "live-tools:widget:<w>"), por si Supabase no responde.
 //   3. Con `w`: escucha Supabase (useConfigEnVivo). Cada configuración nueva se guarda en la
 //      caché y se aplica sin recargar, salvo que sea más vieja (`_v`) que la que ya tiene.
-//      El usuario que manda el panel (`u`) gana sobre el de la URL; la clave sale siempre de
-//      la URL. Si cambia el usuario, espera 2 s sin cambios y se reconecta con el nuevo.
+//      El usuario que manda el panel (`u`) gana sobre el de la URL; la clave o el código
+//      salen siempre de la URL. Si cambia el usuario, espera 2 s sin cambios y se reconecta con el nuevo.
 //      Lo mismo con la fuente (`pl`, dirección del puente local; sin valor = Euler Stream): la
 //      que manda el panel gana, así se pasa de Euler al puente sin volver a copiar las URLs.
 //   4. Mensajes del panel (postMessage del mismo origen): simular → alEvento;
@@ -51,7 +51,7 @@ export const ESPERA_CAMBIO_USUARIO_MS = 2000;
 export const MENSAJES_WIDGET = {
   danada: 'La configuración de la URL está dañada. Cópiala de nuevo desde el panel.',
   prueba: 'Modo prueba: sin conexión a TikTok',
-  faltan: 'Falta el usuario de TikTok o la clave de Euler Stream en la URL.',
+  faltan: 'Falta el usuario de TikTok o el código de acceso en la URL: cópiala de nuevo desde el panel.',
   sinLive: 'Este widget no se conecta al LIVE: solo lee lo que anota el Registro de bailarinas.',
   escena: 'En la escena única: recibe el LIVE de la escena',
 } as const;
@@ -106,7 +106,7 @@ function guardarCache(id: string, config: ConfigWidget): void {
  * (caché vacía), la de la URL.
  */
 const combinarConUrl = (config: ConfigWidget, cfgUrl: ConfigWidget): ConfigWidget =>
-  ({ ...config, u: config?.u || cfgUrl.u, k: cfgUrl.k, w: cfgUrl.w, pl: config?._v ? config.pl : cfgUrl.pl });
+  ({ ...config, u: config?.u || cfgUrl.u, k: cfgUrl.k, x: cfgUrl.x, w: cfgUrl.w, pl: config?._v ? config.pl : cfgUrl.pl });
 
 /** La dirección del puente local de una configuración, o '' (= Euler Stream). */
 function servidorDe(config: ConfigWidget | null | undefined): string {
@@ -129,6 +129,8 @@ interface Arranque {
   /** Dirección del puente local, o '' = Euler Stream. */
   servidor: string;
   puedeConectar: boolean;
+  /** Con qué pedir los permisos temporales (sin valor = URL con la clave). */
+  acceso?: { widget: string; codigo: string };
 }
 
 /** Todo lo que se sabe al abrir la página (solo lecturas: URL y caché). */
@@ -161,8 +163,9 @@ function prepararArranque(): Arranque {
     version,
     usuario,
     servidor: servidorDe(inicial),
+    acceso: cfgUrl?.w && cfgUrl.x ? { widget: String(cfgUrl.w), codigo: String(cfgUrl.x) } : undefined,
     // En la escena no se conecta: una sola conexión (la de la escena) para todos los widgets.
-    puedeConectar: !danada && !prueba && !enEscena && Boolean(usuario) && Boolean(cfgUrl?.k),
+    puedeConectar: !danada && !prueba && !enEscena && Boolean(usuario) && Boolean(cfgUrl?.k || (cfgUrl?.w && cfgUrl.x)),
   };
 }
 
@@ -255,6 +258,7 @@ export function useWidget<C extends ConfigBase = ConfigWidget>({ alConfig, alEve
   const conexion = useTikTokLive({
     usuario,
     clave: String(arranque.cfgUrl?.k || ''),
+    acceso: arranque.acceso,
     servidor,
     activo: arranque.puedeConectar && conLive,
     alEvento: (evento) => manejadores.current.alEvento(evento),

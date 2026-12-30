@@ -49,6 +49,8 @@ export type AjustesMeta = {
   confeti: boolean;
   /** Cuánto sigue saliendo: segundos ('5', '10'…) o '0' = mientras la meta esté llena. */
   segundosConfeti: string;
+  /** Cambia con «Empezar de cero» (Date.now()); 0 = nunca se ha pulsado. */
+  ronda: number;
 };
 
 export const DURACIONES_CONFETI: OpcionesSelect = [
@@ -67,7 +69,7 @@ export const idMeta = (tipo: TipoMeta): string => `meta-${tipo}`;
 export const POR_DEFECTO: Record<TipoMeta, AjustesMeta> = Object.fromEntries(
   (Object.keys(TIPOS) as TipoMeta[]).map((tipo) => [tipo, {
     objetivo: TIPOS[tipo].meta, titulo: TIPOS[tipo].etiqueta, color: TIPOS[tipo].color,
-    colorPropio: false, alAlcanzar: 'duplicar', sonido: true, confeti: false, segundosConfeti: '5',
+    colorPropio: false, alAlcanzar: 'duplicar', sonido: true, confeti: false, segundosConfeti: '5', ronda: 0,
   }]),
 ) as Record<TipoMeta, AjustesMeta>;
 
@@ -80,7 +82,8 @@ export function configMeta(tipo: TipoMeta, estado: EstadoPanel): ConfigMeta {
     col: cfg.colorPropio ? cfg.color : '',
     al: cfg.alAlcanzar,
     s: cfg.sonido ? 1 : 0,
-    // Solo viaja encendido: sin la clave, el widget se comporta como antes (sin confeti).
+    // La ronda y el confeti solo viajan si se usan: sin sus claves, ronda 0 y sin confeti.
+    ...(cfg.ronda ? { ro: Number(cfg.ronda) || 0 } : {}),
     ...(cfg.confeti ? { cf: 1, cd: Number(cfg.segundosConfeti) || 0 } : {}),
   };
 }

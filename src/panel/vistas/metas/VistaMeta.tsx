@@ -9,8 +9,9 @@ import type { EventoLive } from '../../../tipos/eventos';
 import type { TipoMeta } from '../../../widgets/meta/config';
 import { EditorEstilo } from '../../componentes/EditorEstilo';
 import { TarjetaWidget, type PruebaWidget } from '../../componentes/TarjetaWidget';
-import { Campo, Casilla, Nota } from '../../componentes/ui';
+import { Aviso, Campo, Casilla, Nota, Tarjeta, useAviso } from '../../componentes/ui';
 import { useAjustesWidget } from '../../estado/almacen';
+import { subir } from '../../estado/sincronizar';
 import { ACCIONES_AL_ALCANZAR, DURACIONES_CONFETI, idMeta, POR_DEFECTO, TIPOS } from './config';
 
 const like = (cantidad: number) => (usuario: string): EventoLive => ({ tipo: 'like', usuario, cantidad, total: 0, propios: cantidad });
@@ -32,6 +33,13 @@ export function VistaMeta({ tipo }: { tipo: TipoMeta }) {
   const t = TIPOS[tipo];
   const id = idMeta(tipo);
   const [cfg, cambiarCfg] = useAjustesWidget(id, POR_DEFECTO[tipo]);
+  const [aviso, avisar] = useAviso();
+
+  function reiniciar(): void {
+    cambiarCfg((a) => { a.ronda = Date.now(); });
+    void subir(id); // sin la espera habitual
+    avisar('La meta vuelve a 0 en OBS.');
+  }
 
   return (
     <>
@@ -40,6 +48,8 @@ export function VistaMeta({ tipo }: { tipo: TipoMeta }) {
         titulo={`Meta de ${t.titulo.toLowerCase()}`}
         archivo="meta.html"
         forma="horizontal"
+        // El reinicio llega a la vista previa sin recargarla.
+        sinRecargar={['ro']}
         campos={(
           <>
             <Campo etiqueta="Meta:" tipo="number" valor={cfg.objetivo} min={1} alCambiar={(v) => cambiarCfg((a) => { a.objetivo = v; })} />
@@ -61,8 +71,18 @@ export function VistaMeta({ tipo }: { tipo: TipoMeta }) {
         )}
         pruebas={PRUEBAS[tipo]}
       />
+      <Tarjeta titulo="Progreso" ancha>
+        <div className="fila-acciones">
+          <button className="principal" onClick={reiniciar} title="Pone el conteo en 0 y la meta en la que escribiste arriba">Empezar de cero</button>
+        </div>
+        <Aviso aviso={aviso} />
+        <Nota>
+          El conteo se guarda en OBS: si la fuente se recarga o cierras OBS, sigue donde iba, también en el LIVE siguiente.{' '}
+          Pulsa «Empezar de cero» al comenzar cada LIVE si quieres contar desde 0.
+        </Nota>
+      </Tarjeta>
       <Nota>
-        Tamaño recomendado de la fuente en OBS: 1200 × 400. Si recargas la fuente, el conteo vuelve a cero.
+        Tamaño recomendado de la fuente en OBS: 1200 × 400. Lo que pase mientras la fuente está cerrada no se cuenta.
         {t.aviso ? ` ${t.aviso}` : ''}
       </Nota>
     </>

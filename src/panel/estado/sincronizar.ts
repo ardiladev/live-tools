@@ -19,9 +19,10 @@
 
 import { useSyncExternalStore } from 'react';
 import { servidorDe } from '../../nucleo/euler';
-import { guardarConfigNube, nubeActiva } from '../../nucleo/nube';
+import { guardarAccesoNube, guardarConfigNube, nubeActiva } from '../../nucleo/nube';
 import type { EstadoPanel } from '../../tipos/panel';
 import type { ConfigBase, ConfigWidget } from '../../tipos/widgets';
+import { asegurarCodigo, usaPermisos } from './acceso';
 import {
   asegurarIdNube, asegurarSecreto, obtener, temaDe, tieneIdNube, usarAlmacen,
 } from './almacen';
@@ -49,6 +50,7 @@ interface Registro {
   config: (estado: EstadoPanel) => ConfigWidget;
   validar: (estado: EstadoPanel) => string;
   ultima: string | null;                       // última configuración subida (JSON)
+  codigo: string;                              // último código de acceso registrado en esta sesión
   estado: EstadoNube;
   temporizador: ReturnType<typeof setTimeout> | undefined;
   reintento: number;                           // espera antes del próximo reintento
@@ -73,6 +75,7 @@ export function registrar<C extends ConfigBase>(id: string, { config, validar = 
     config: (estado) => ({ ...(config(estado) as ConfigWidget), est: temaDe(estado, id) }),
     validar,
     ultima: null,
+    codigo: '',
     estado: { tipo: 'pendiente', mensaje: '' },
     temporizador: undefined,
     reintento: REINTENTO_INICIAL_MS,
@@ -100,12 +103,31 @@ export function validarDe(id: string, estado: EstadoPanel = obtener()): string {
 // 2. Subida
 // -----------------------------------------------------------------------------
 
+/** El código de acceso que falta registrar en Supabase, o '' (con la clave en la URL no hay códigos). */
+function codigoPendiente(id: string): string {
+  const codigo = usaPermisos(obtener().conexion) ? asegurarCodigo(id) : '';
+  return codigo === widgets.get(id)?.codigo ? '' : codigo;
+}
+
+async function registrarCodigo(id: string): Promise<void> {
+  const codigo = codigoPendiente(id);
+  if (!codigo) return;
+  await guardarAccesoNube(asegurarIdNube(id), asegurarSecreto(), codigo);
+  const w = widgets.get(id);
+  if (w) w.codigo = codigo;
+}
+
+/** ¿Está registrado el código que lleva la URL del widget? (si no, la URL nueva todavía no sirve). */
+export const codigoRegistrado = (id: string): boolean => codigoPendiente(id) === '';
+
 async function subirAhora(id: string): Promise<boolean> {
   const w = widgets.get(id);
   if (!w) return false;
   const estado = obtener();
   const problema = w.validar(estado);
   if (problema) {
+    // Anular una URL no puede depender de que la configuración esté bien.
+    await registrarCodigo(id).catch(() => {});
     cambiarEstado(id, 'error', `Los cambios no llegan a OBS hasta corregir esto: ${problema}`);
     return false;
   }
@@ -114,7 +136,7 @@ async function subirAhora(id: string): Promise<boolean> {
   const pl = servidorDe(estado.conexion);
   const config = { ...w.config(estado), u: estado.conexion.usuario.replace(/^@/, '').trim(), ...(pl ? { pl } : {}) };
   const texto = JSON.stringify(config);
-  if (texto === w.ultima) {
+  if (texto === w.ultima && codigoRegistrado(id)) {
     if (w.estado.tipo !== 'ok') cambiarEstado(id, 'ok', TEXTO_OK);
     return true;
   }
@@ -122,8 +144,11 @@ async function subirAhora(id: string): Promise<boolean> {
   cambiarEstado(id, 'guardando', 'Enviando los cambios a OBS…');
   try {
     // _v (hora de guardado) le permite al widget descartar una versión vieja que llegue tarde.
-    await guardarConfigNube(asegurarIdNube(id), asegurarSecreto(), { ...config, _v: Date.now() });
-    w.ultima = texto;
+    if (texto !== w.ultima) {
+      await guardarConfigNube(asegurarIdNube(id), asegurarSecreto(), { ...config, _v: Date.now() });
+      w.ultima = texto;
+    }
+    await registrarCodigo(id);
     w.reintento = REINTENTO_INICIAL_MS;
     cambiarEstado(id, 'ok', TEXTO_OK);
     return true;

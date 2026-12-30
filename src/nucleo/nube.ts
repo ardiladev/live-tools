@@ -83,6 +83,27 @@ export const guardarConfigNube = (id: string, secreto: string, config: ConfigWid
   llamar('guardar_widget', { p_id: id, p_secreto: secreto, p_config: config });
 
 
+/**
+ * Registra el código de acceso del widget (ver supabase/acceso.sql): con él pide sus permisos de Euler.
+ * Reemplaza al anterior, que deja de servir. Pide el secreto.
+ */
+export const guardarAccesoNube = (id: string, secreto: string, codigo: string): Promise<unknown> =>
+  llamar('guardar_acceso', { p_id: id, p_secreto: secreto, p_codigo: codigo });
+
+/** ¿Está instalado supabase/acceso.sql? Prueba con un widget que no existe: así no cambia nada. */
+export async function accesoInstalado(): Promise<boolean> {
+  try {
+    await guardarAccesoNube(idAleatorio(), idAleatorio(), idAleatorio());
+    return true;
+  } catch (error) {
+    const mensaje = (error as Error).message;
+    if (/secreto no corresponde/i.test(mensaje)) return true;
+    if (/guardar_acceso/i.test(mensaje)) return false; // PostgREST: «Could not find the function…»
+    throw error;
+  }
+}
+
+
 // -----------------------------------------------------------------------------
 // 4. Escuchar cambios (Realtime Broadcast)
 // -----------------------------------------------------------------------------

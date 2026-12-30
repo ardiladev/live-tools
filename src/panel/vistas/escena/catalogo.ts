@@ -82,6 +82,7 @@ export const GRUPOS_ESCENA: GrupoEscena[] = [
       d('meta-shares', 'Meta de compartidos', 'meta.html', 'horizontal'),
       d('meta-monedas', 'Meta de monedas', 'meta.html', 'horizontal'),
       d('alertas', 'Alertas de eventos', 'alertas.html', 'cuadrado'),
+      d('acciones', 'Acciones', 'acciones.html', 'vertical'),
       d('destacado', 'Mensaje VIP destacado', 'destacado.html', 'horizontal'),
       d('trono', 'Trono', 'trono.html', 'horizontal'),
       d('pausa', 'Pantalla de pausa', 'pantalla.html', 'vertical'),

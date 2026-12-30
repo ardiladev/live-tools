@@ -51,6 +51,8 @@ export interface AjustesConexion {
   fuente?: 'euler' | 'local';
   /** Dirección del puente local (ws://…); vacío = la de siempre (nucleo/euler.ts → PUENTE_POR_DEFECTO). */
   puente?: string;
+  /** true = la clave está en Supabase y se usan permisos temporales (2026-12-30; estado/acceso.ts). */
+  permisos?: boolean;
 }
 
 export interface EstadoPanel {
@@ -72,5 +74,10 @@ export interface EstadoPanel {
   distintos: string[];
   cambiosDeCodigo: CambioDeCodigo[];
   /** Cambios en vivo: secreto para escribir en Supabase e identificador de cada widget. */
-  nube: { secreto: string; ids: Record<string, string> };
+  nube: {
+    secreto: string;
+    ids: Record<string, string>;
+    /** Código de acceso de cada widget (va en su URL; se puede renovar). Ver estado/acceso.ts. */
+    codigos?: Record<string, string>;
+  };
 }
