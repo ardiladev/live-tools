@@ -19,6 +19,8 @@ import { useVersionNueva } from '../hooks/useVersionNueva';
 import './avisoVersion.css';
 import { BarraSuperior } from './layout/BarraSuperior';
 import { Menu, Riel } from './layout/Navegacion';
+import { Entrada } from './layout/Entrada';
+import { useCuenta } from './estado/cuenta';
 import { useRuta } from './useRuta';
 
 export function App() {
@@ -26,6 +28,7 @@ export function App() {
   const { categoria, grupo, vista } = ubicacion;
   const [menuAbierto, setMenuAbierto] = useState(false);
   const Vista = vista.Componente;
+  const cuenta = useCuenta();
   const versionNueva = useVersionNueva(2 * 60 * 1000);
 
   useEffect(() => {
@@ -41,6 +44,10 @@ export function App() {
     addEventListener('keydown', alTeclear);
     return () => removeEventListener('keydown', alTeclear);
   }, [menuAbierto]);
+
+  // La pantalla de entrada tapa el panel hasta entrar (o elegir usarlo sin cuenta).
+  const abriendo = cuenta.fase === 'abriendo' && !cuenta.mensaje;
+  if (abriendo || cuenta.fase === 'elegir' || cuenta.recuperando || (cuenta.fase === 'fuera' && !cuenta.sinCuenta)) return <Entrada />;
 
   return (
     <>

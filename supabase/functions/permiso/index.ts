@@ -11,8 +11,10 @@
 // Secretos (Dashboard → Edge Functions → Secrets):
 //   EULER_API_KEY      la clave de Euler Stream
 //   EULER_ACCOUNT_ID   el número de cuenta de Euler (está en su dashboard)
-//   PANEL_AUTORIZADO   la huella del panel que muestra Ajustes → Conexión (varias: con comas).
-//                      Sin esto, cualquiera podría crear un widget y gastar los límites de la cuenta.
+//   PANEL_AUTORIZADO   (opcional) huellas de paneles SIN cuenta, separadas por comas.
+// Quién puede pedir: los paneles de una cuenta autorizada (supabase/cuentas.sql: basta con iniciar
+// sesión) y los de PANEL_AUTORIZADO. Sin este control, cualquiera podría crear un widget y gastar los
+// límites de Euler.
 // Las demás variables (SUPABASE_URL y la clave de servicio) las pone Supabase.
 //
 // Se despliega SIN «Verify JWT»: la función comprueba ella misma quién pide. Todo en un archivo
@@ -55,6 +57,20 @@ function cabecerasServicio(entorno: Entorno): Record<string, string> | null {
   return vieja ? { apikey: vieja, Authorization: `Bearer ${vieja}` } : null;
 }
 
+/** Llama a una función de la base con la clave de servicio. */
+async function consultar(funcion: string, datos: unknown, entorno: Entorno, pedir: typeof fetch): Promise<unknown> {
+  const servicio = cabecerasServicio(entorno);
+  if (!servicio) throw new Error('la función no tiene la clave de servicio de Supabase');
+  const r = await pedir(`${entorno('SUPABASE_URL')}/rest/v1/rpc/${funcion}`, {
+    method: 'POST',
+    headers: { ...servicio, 'Content-Type': 'application/json' },
+    body: JSON.stringify(datos),
+  });
+  if (r.status === 404 && funcion === 'cuenta_autorizada') return false; // sin cuentas.sql: solo PANEL_AUTORIZADO
+  if (!r.ok) throw new Error(`${funcion} respondió ${r.status}`);
+  return r.json();
+}
+
 export async function atender(req: Request, entorno: Entorno, pedir: typeof fetch = fetch): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CABECERAS });
   if (req.method !== 'POST') return fallo(405, 'metodo', 'Solo POST');
@@ -62,8 +78,8 @@ export async function atender(req: Request, entorno: Entorno, pedir: typeof fetc
   const clave = (entorno('EULER_API_KEY') || '').trim();
   const cuentaEuler = (entorno('EULER_ACCOUNT_ID') || '').trim();
   const autorizados = (entorno('PANEL_AUTORIZADO') || '').toLowerCase().split(',').map((h) => h.trim()).filter(Boolean);
-  if (!clave || !cuentaEuler || !autorizados.length) {
-    return fallo(503, 'sin_configurar', 'Faltan secretos de la función: EULER_API_KEY, EULER_ACCOUNT_ID o PANEL_AUTORIZADO');
+  if (!clave || !cuentaEuler) {
+    return fallo(503, 'sin_configurar', 'Faltan secretos de la función: EULER_API_KEY o EULER_ACCOUNT_ID');
   }
 
   let datos: Record<string, unknown>;
@@ -84,17 +100,9 @@ export async function atender(req: Request, entorno: Entorno, pedir: typeof fetc
     const widget = texto(datos.widget, 64);
     const codigo = texto(datos.codigo, 64);
     if (!widget || !codigo) return fallo(400, 'datos', 'Faltan el widget y su código');
-    const servicio = cabecerasServicio(entorno);
-    if (!servicio) return fallo(503, 'sin_configurar', 'La función no tiene la clave de servicio de Supabase');
     let acceso: { usuario?: string; panel?: string } | null;
     try {
-      const r = await pedir(`${entorno('SUPABASE_URL')}/rest/v1/rpc/validar_acceso`, {
-        method: 'POST',
-        headers: { ...servicio, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ p_id: widget, p_huella: await huella(codigo) }),
-      });
-      if (!r.ok) throw new Error(`validar_acceso respondió ${r.status}`);
-      acceso = await r.json();
+      acceso = await consultar('validar_acceso', { p_id: widget, p_huella: await huella(codigo) }, entorno, pedir) as typeof acceso;
     } catch (error) {
       console.error('No se pudo validar el código:', (error as Error).message);
       return fallo(502, 'base', 'No se pudo consultar la base de datos');
@@ -103,7 +111,16 @@ export async function atender(req: Request, entorno: Entorno, pedir: typeof fetc
     panel = String(acceso.panel || '');
     usuario = cuenta(acceso.usuario);
   }
-  if (!autorizados.includes(panel)) return fallo(403, 'no_autorizado', 'Este panel no está autorizado');
+  if (!autorizados.includes(panel)) {
+    try {
+      if (await consultar('cuenta_autorizada', { p_huella: panel }, entorno, pedir) !== true) {
+        return fallo(403, 'no_autorizado', 'Este panel no está autorizado');
+      }
+    } catch (error) {
+      console.error('No se pudo comprobar la cuenta:', (error as Error).message);
+      return fallo(502, 'base', 'No se pudo consultar la base de datos');
+    }
+  }
   if (!/^[\w.]{1,40}$/.test(usuario)) return fallo(400, 'usuario', 'Falta el usuario de TikTok o no es válido');
 
   // El permiso (https://www.eulerstream.com/docs/api/client-sdks/websocket-sdk/jwt-auth).

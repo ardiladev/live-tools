@@ -29,7 +29,7 @@ const ESPERA_MAXIMA_MS = 15000;
 
 const MENSAJES: Readonly<Record<string, readonly [string, boolean]>> = {
   anulado: ['El código de esta URL se anuló: cópiala de nuevo desde el panel.', true],
-  no_autorizado: ['Este panel no está autorizado en Supabase (revisa PANEL_AUTORIZADO en Ajustes → Conexión).', true],
+  no_autorizado: ['Este panel no está autorizado: entra con tu cuenta en Ajustes → Mi cuenta.', true],
   usuario: ['Falta el usuario de TikTok o no es válido: revísalo en Ajustes → Conexión.', true],
   sin_configurar: ['A la función «permiso» de Supabase le faltan secretos.', false],
   euler_clave: ['Euler Stream no aceptó la clave o el número de cuenta guardados en Supabase.', false],

@@ -13,13 +13,14 @@ const SECRETOS: Record<string, string> = {
 };
 
 /** Supabase y Euler simulados: el widget «w-jhon» es del panel autorizado; «w-ajeno», de otro. */
-function red(euler: () => Response = () => Response.json({ code: 200, token: 'JWT' })) {
+function red(euler: () => Response = () => Response.json({ code: 200, token: 'JWT' }), cuentas: () => Response = () => Response.json(false)) {
   return vi.fn(async (url: RequestInfo | URL, o?: RequestInit) => {
     const datos = JSON.parse(String(o?.body));
     if (String(url).includes('validar_acceso')) {
       if (datos.p_huella !== sha(CODIGO)) return Response.json(null);
       return Response.json({ usuario: '@ByDahko', panel: sha(datos.p_id === 'w-jhon' ? SECRETO : 'otro-secreto') });
     }
+    if (String(url).includes('cuenta_autorizada')) return cuentas();
     return euler();
   });
 }
@@ -48,9 +49,24 @@ describe('función permiso', () => {
     const anulado = await pedir({ widget: 'w-jhon', codigo: 'codigo-viejo' });
     expect([anulado.estado, anulado.datos.codigo, anulado.llamadas.length]).toEqual([401, 'anulado', 1]);
     const ajeno = await pedir({ widget: 'w-ajeno', codigo: CODIGO });
-    expect([ajeno.estado, ajeno.datos.codigo, ajeno.llamadas.length]).toEqual([403, 'no_autorizado', 1]);
+    expect([ajeno.estado, ajeno.datos.codigo, ajeno.llamadas.length]).toEqual([403, 'no_autorizado', 2]);
     const panel = await pedir({ panel: 'cualquiera', usuario: 'bydahko' });
-    expect([panel.estado, panel.llamadas.length]).toEqual([403, 0]);
+    expect([panel.estado, panel.llamadas.length]).toEqual([403, 1]);
+  });
+
+  it('una cuenta autorizada basta, sin PANEL_AUTORIZADO: el panel y sus widgets', async () => {
+    const sin = { ...SECRETOS, PANEL_AUTORIZADO: '' };
+    const si = () => red(undefined, () => Response.json(true));
+    const panel = await pedir({ panel: 'secreto-de-la-cuenta', usuario: 'ana' }, si(), sin);
+    expect(panel).toMatchObject({ estado: 200, datos: { jwt: 'JWT', usuario: 'ana' } });
+    expect(JSON.parse(String(panel.llamadas[0]![1]!.body))).toEqual({ p_huella: sha('secreto-de-la-cuenta') });
+    expect((await pedir({ widget: 'w-ajeno', codigo: CODIGO }, si(), sin)).estado).toBe(200);
+  });
+
+  it('sin cuentas.sql instalado no autoriza; si la base falla, lo dice', async () => {
+    const con = (status: number) => pedir({ panel: 'x', usuario: 'ana' }, red(undefined, () => Response.json({}, { status })));
+    expect((await con(404)).datos.codigo).toBe('no_autorizado');
+    expect((await con(500)).datos.codigo).toBe('base');
   });
 
   it('el panel autorizado, sin pasar por la base; usuario inválido, no', async () => {
@@ -59,7 +75,7 @@ describe('función permiso', () => {
   });
 
   it('faltan secretos, datos o Euler falla: lo dice con su código', async () => {
-    expect((await pedir({ panel: SECRETO }, red(), { ...SECRETOS, PANEL_AUTORIZADO: '' })).datos.codigo).toBe('sin_configurar');
+    expect((await pedir({ panel: SECRETO }, red(), { ...SECRETOS, EULER_API_KEY: '' })).datos.codigo).toBe('sin_configurar');
     expect((await pedir(null)).datos.codigo).toBe('datos');
     const con = (status: number) => pedir({ panel: SECRETO, usuario: 'a' }, red(() => Response.json({ message: 'x' }, { status })));
     expect((await con(401)).datos.codigo).toBe('euler_clave');

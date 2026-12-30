@@ -132,7 +132,8 @@ las URLs de OBS y lo guardado siguen igual.
 |  |  | Pantalla de pausa | Para los descansos (`pantalla.html` en modo pausa): «Volvemos en…» con cuenta regresiva en un anillo, lo que viene después, los mejores apoyos del LIVE y un mensaje. **Empezar pausa**, **+1 min**, **Terminar ahora**. Ver [4.15](#415-fase-5-encuesta-trivia-sorteo-bingo-pausa-y-lluvia). |
 | Actividad | En vivo | Eventos en vivo | Conecta el panel al LIVE: contadores (espectadores, likes, seguidores, compartidos, monedas, regalos, mensajes), lista de eventos con filtros y regalos de la sesión. |
 |  | Regalos | Buscador de regalos | Catálogo permanente con el ID de cada regalo recibido. Nombres propios, búsqueda, “Copiar ID”, “Usar en ruleta” / “Usar en premium”, agregar a mano, conexión automática y seguimiento de regalos que cambian de código. |
-| Ajustes | Cuenta | Conexión con TikTok | Usuario de TikTok y API key de Euler Stream, compartidos por todos los widgets. |
+| Ajustes | Cuenta | Mi cuenta | Entrar, crear cuenta y salir. Con la misma cuenta, el panel es igual en cualquier ordenador ([8.5](#85-cuentas-entrar-con-correo-y-contraseña)). |
+|  |  | Conexión con TikTok | Usuario de TikTok y API key de Euler Stream, compartidos por todos los widgets. |
 |  |  | Copia de seguridad | Exporta todo lo del panel a un archivo `.json` y lo restaura aquí o en otro navegador, sin volver a copiar las URLs. **El archivo contiene la API key y el secreto de Supabase: es privado.** |
 
 Cada widget tiene una tarjeta con:
@@ -503,6 +504,7 @@ Los mensajes solo se aceptan si vienen del mismo origen.
 | `src/panel/rutas.ts` + `useRuta.ts` | **Mapa del panel** (categorías → grupos → vistas) y navegación por `#/id-de-vista`. Agregar una función empieza aquí |
 | `src/panel/estado/almacen.ts` | El estado del panel (Zustand + Immer), guardado en el navegador con **la misma clave y la misma forma de antes** (`localStorage`, `panel-live`): conexión, ajustes de cada widget, catálogo de regalos, estilos, identificadores y secreto de Supabase. Une lo que guardan otras pestañas |
 | `src/panel/estado/copia.ts` | Copia de seguridad (Ajustes → Copia de seguridad): arma, revisa y restaura el archivo `.json` con todo el estado del panel, claves incluidas |
+| `src/panel/estado/cuenta.ts`, `fusionar.ts` | La cuenta: sesión, guardado automático de todo el panel y unión de los cambios de dos ordenadores (ver 8.5) |
 | `src/panel/estado/sincronizar.ts` | Cambios en vivo: cada vista registra al cargarse la configuración de su widget (una función **pura** del estado); al cambiar algo, la sube a Supabase 0,6 s después del último cambio; las órdenes de juego (`subir`) van de inmediato; si falla, reintenta (5 s → 1 min) |
 | `src/panel/estado/envivo.ts` | Conexión del panel al LIVE (un servicio fuera de React) y sus hooks: `useEnVivo`, `useEnVivoAcompasado` (repinta como mucho cada N ms) y `useConexionEnVivo` |
 | `src/panel/componentes/` | `ui.tsx` (`Tarjeta`, `Campo`, `Casilla`, `Deslizador`, `Segmentado`, `Nota`, `Aviso`…), `TarjetaWidget.tsx` (URL, estado de los cambios en vivo, pruebas y vista previa), `EditorEstilo.tsx` y `piezasJuego.tsx` (reloj de la ronda, duración, lista de regalos) |
@@ -1281,6 +1283,9 @@ Mientras no se active en el panel, todo funciona como antes.
 | `supabase/functions/permiso/index.ts` | La función que comprueba el código (o el secreto del panel) y pide el permiso a Euler |
 | `src/nucleo/permiso.ts` · `src/panel/estado/acceso.ts` | Pedir el permiso · códigos de cada widget y qué va en la URL |
 
+**Con cuentas ([8.5](#85-cuentas-entrar-con-correo-y-contraseña)) los pasos 5 y la huella del 4 sobran:** al entrar con una cuenta
+autorizada se activa solo. `PANEL_AUTORIZADO` queda para paneles usados sin cuenta.
+
 **Activarlo (una vez):**
 1. En Euler Stream crea una **clave nueva** (la actual está escrita en las URLs viejas) y anota tu número de cuenta.
 2. Supabase → **SQL Editor** → pegar `supabase/acceso.sql` → **Run**.
@@ -1296,6 +1301,39 @@ Mientras no se active en el panel, todo funciona como antes.
 conexión que ya estuviera abierta sigue hasta que se corte. Los demás widgets no cambian.
 
 **Puente local:** los widgets ya no le mandan la clave. Escríbela como `clave` en `puente/ajustes.json`.
+
+### 8.5 Cuentas: entrar con correo y contraseña
+
+Al abrir el panel sale la pantalla de entrada. Con la cuenta quedan guardados el usuario de TikTok, las bailarinas, los ajustes y
+el estilo de cada widget, el catálogo de regalos y los identificadores de las URLs. **Seguir sin cuenta** lo deja como antes:
+todo en ese navegador.
+
+| Pieza | Qué es |
+|---|---|
+| Supabase Auth | Guarda el correo, la contraseña (cifrada) y la sesión |
+| `supabase/cuentas.sql` | Tabla `cuentas` (una fila por persona) · `leer_cuenta()` · `guardar_cuenta(datos, version)` · `cuenta_autorizada(huella)`, que solo puede llamar la función `permiso` |
+| `src/panel/estado/cuenta.ts` · `fusionar.ts` | Sesión, guardado automático y unión de cambios |
+| `src/panel/layout/Entrada.tsx` · `src/panel/vistas/cuenta/` | Pantalla de entrada · Ajustes → Mi cuenta |
+
+**Activarlo (una vez):**
+1. Supabase → **SQL Editor** → pegar `supabase/cuentas.sql` → **Run**.
+2. Supabase → **Edge Functions → permiso → Code**: reemplazar por `supabase/functions/permiso/index.ts` y desplegar.
+3. Supabase → **Authentication → URL Configuration → Site URL**: `https://ardiladev.github.io/live-tools/` (a donde vuelven los
+   enlaces de los correos).
+4. Supabase → **Authentication → Sign In / Providers → Email**: apagar **Confirm email**. El correo incluido en Supabase envía
+   solo 2 mensajes por hora; para confirmar correos de verdad hay que configurar un servidor propio (SMTP).
+5. Abrir el panel y **Crear una cuenta**. La primera que se crea queda autorizada para usar la clave de Euler: que sea la del
+   dueño. Hazlo desde el ordenador que ya tiene los widgets de OBS, o elige «Los de este navegador» al entrar en él.
+
+**Otros streamers** crean su cuenta igual y solo ven lo suyo. Para que usen la clave de Euler del proyecto, marca `autorizada` en
+su fila (Table Editor → `cuentas`); sin eso, escriben la suya en *Conexión con TikTok*. Todas comparten los límites de Euler.
+
+**Cómo se guarda:** 2,5 s después del último cambio (los regalos del LIVE, como mucho cada minuto). Los otros ordenadores con el
+panel abierto lo reciben solos. Si dos cambian cosas distintas, se conservan las dos; si cambian lo mismo, gana el que guarda
+después. Al abrir, primero se lee la cuenta y solo entonces se manda algo a OBS.
+
+**Qué no va en la cuenta:** la clave de Euler Stream (se queda en el navegador; con la cuenta autorizada no hace falta) y el progreso
+de metas y juegos, que vive en OBS. **Salir** guarda, y después deja ese navegador vacío.
 
 ---
 
@@ -1332,9 +1370,10 @@ conexión que ya estuviera abierta sigue hasta que se corte. Los demás widgets 
 - La **API key va dentro de las URLs** de los widgets (en el fragmento `#`, que no se envía a ningún servidor).
   Cualquiera que vea la URL completa puede usar tu clave: **no la muestres en pantalla ni la compartas**.
   Si se filtra, bórrala en el panel de Euler Stream y crea otra.
-- El panel guarda usuario, clave, catálogo y el secreto de Supabase **solo en tu navegador** (`localStorage`)
+- Sin cuenta, el panel guarda usuario, clave, catálogo y el secreto de Supabase **solo en tu navegador** (`localStorage`)
   y en las copias de seguridad que exportes: guarda esos archivos en un lugar privado.
-  En Supabase solo queda la configuración de los widgets (premios, títulos, colores…).
+  En Supabase solo queda la configuración de los widgets (premios, títulos, colores…). Con cuenta, también queda todo el
+  panel menos la clave de Euler; solo lo puede leer quien entra con esa cuenta (y el dueño del proyecto de Supabase).
 - El repositorio no guarda claves privadas: la API key de Euler solo vive en el navegador y en las URLs que
   copias. La clave de Supabase que está en `src/nucleo/nube.ts` es la **pública** (hecha para ir en páginas web); la tabla
   está protegida como se explica en la sección 8.2. **Nunca** pongas en el código la clave secreta de Supabase.

@@ -120,6 +120,34 @@ async function registrarCodigo(id: string): Promise<void> {
 /** ¿Está registrado el código que lleva la URL del widget? (si no, la URL nueva todavía no sirve). */
 export const codigoRegistrado = (id: string): boolean => codigoPendiente(id) === '';
 
+/**
+ * Lo que se sube del widget (sin la hora). El usuario y la fuente (`pl` = puente local) van con cada
+ * widget: así un cambio en Ajustes → Conexión llega a todos los de OBS sin volver a copiar las URLs.
+ * La clave nunca va a Supabase.
+ */
+function configCompleta(w: Registro, estado: EstadoPanel): ConfigWidget {
+  const pl = servidorDe(estado.conexion);
+  return { ...w.config(estado), u: estado.conexion.usuario.replace(/^@/, '').trim(), ...(pl ? { pl } : {}) };
+}
+
+/**
+ * Aplica cambios que vienen de OTRO panel de la misma cuenta (cuenta.ts). Ese panel ya los mandó a OBS:
+ * los widgets que aquí estaban al día se dan por subidos. Repetir la subida podría pisar, en OBS, algo
+ * más nuevo que el otro panel haya mandado mientras tanto (un «Iniciar», por ejemplo).
+ */
+export function aplicarDeOtroPanel(aplicar: () => void): void {
+  const antes = obtener();
+  const alDia = [...widgets].filter(([id, w]) => w.ultima !== null && !w.validar(antes)
+    && JSON.stringify(configCompleta(w, antes)) === w.ultima && antes.nube.ids[id]);
+  aplicar();
+  const despues = obtener();
+  for (const [id, w] of alDia) {
+    if (despues.nube.ids[id] === antes.nube.ids[id] && despues.nube.secreto === antes.nube.secreto && !w.validar(despues)) {
+      w.ultima = JSON.stringify(configCompleta(w, despues));
+    }
+  }
+}
+
 async function subirAhora(id: string): Promise<boolean> {
   const w = widgets.get(id);
   if (!w) return false;
@@ -131,10 +159,7 @@ async function subirAhora(id: string): Promise<boolean> {
     cambiarEstado(id, 'error', `Los cambios no llegan a OBS hasta corregir esto: ${problema}`);
     return false;
   }
-  // El usuario y la fuente (`pl` = puente local) van con cada widget: así un cambio en Ajustes →
-  // Conexión llega a todos los de OBS sin volver a copiar las URLs. La clave nunca va a Supabase.
-  const pl = servidorDe(estado.conexion);
-  const config = { ...w.config(estado), u: estado.conexion.usuario.replace(/^@/, '').trim(), ...(pl ? { pl } : {}) };
+  const config = configCompleta(w, estado);
   const texto = JSON.stringify(config);
   if (texto === w.ultima && codigoRegistrado(id)) {
     if (w.estado.tipo !== 'ok') cambiarEstado(id, 'ok', TEXTO_OK);
