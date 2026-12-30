@@ -21,10 +21,13 @@
 //   so = hora de la última ronda: al cambiar, se olvida quién escribió qué número
 //   sw = Show por rondas { sh: hora de inicio (0 = sin show), b: [ids de sus bailarinas], bu: hora del
 //        último «borrar uniones» }. El show no tiene reloj de ronda, por eso no va en `cp`.
+//   zk = rotación en solitario de Zukaa (src/nucleo/turnos.ts): mientras una está al frente, todos los
+//        regalos se le anotan a ella, sin que nadie tenga que escribir su número.
 //   (Los equipos `eq` quedan solo para la Subasta de canciones, que sigue con su regalo.)
 // =============================================================================
 
 import { normalizarNumeros } from '../../nucleo/numeros';
+import type { RotacionConfig } from '../../nucleo/turnos';
 import type { RelojRonda } from '../../tipos/reloj';
 import type { ConfigBase } from '../../tipos/widgets';
 
@@ -60,6 +63,7 @@ export interface ConfigRegistro extends ConfigBase {
   cp?: RelojRonda[];
   so?: number;
   sw?: ShowConfigRegistro;
+  zk?: RotacionConfig;
 }
 
 /** Una bailarina ya normalizada (lo que usa el motor). */

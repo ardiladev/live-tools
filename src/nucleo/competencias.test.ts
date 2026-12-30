@@ -250,3 +250,18 @@ describe('Registro con el Show por rondas', () => {
     expect(enviadas().map((f) => [f.u, f.b])).toEqual([['Leo', 'bea'], ['Mia', 'ana']]);
   });
 });
+
+// Rotación en solitario de Zukaa (`zk`).
+describe('Registro con la rotación de Zukaa', () => {
+  it('todos los regalos son de quien está al frente, aunque hayan escrito otro número', async () => {
+    const zk = { o: ['ana', 'bea'], i: 0, t: { e: 'corre' as const, fin: Date.now() + 60000, r: 0 }, d: 60, p: 10, au: 1 };
+    const { motor, enviadas } = preparar([{ e: 'pausa', r: 1000 }], { zk });
+    motor.alEvento(chat('Leo', '1'));                  // Bea, de la batalla en pausa
+    motor.alEvento(regalo('Leo', '999'));
+    motor.alEvento(regalo('Nadie', '999'));
+    vi.setSystemTime(Date.now() + 75000);              // turno de Bea
+    motor.alEvento(regalo('Nadie', '999'));
+    await vi.advanceTimersByTimeAsync(ENVIO_MS + 10);
+    expect(enviadas().map((f) => [f.u, f.b, f.o])).toEqual([['Leo', 'ana', 'apoyo'], ['Nadie', 'ana', 'apoyo'], ['Nadie', 'bea', 'apoyo']]);
+  });
+});

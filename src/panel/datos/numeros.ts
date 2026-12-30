@@ -24,6 +24,7 @@ import type { RelojRonda } from '../../tipos/reloj';
 import { bailarinasActivas, ID_REGISTRO, POR_DEFECTO_REGISTRO, todasLasBailarinas } from './bailarinas';
 import { ajustesDe, cambiarWidget, obtener, tieneIdNube } from '../estado/almacen';
 import { subir } from '../estado/sincronizar';
+import { hayRotacion } from './zukaa';
 import { ID_LIGA, POR_DEFECTO_LIGA, semanaPasada } from './liga';
 
 
@@ -31,7 +32,7 @@ import { ID_LIGA, POR_DEFECTO_LIGA, semanaPasada } from './liga';
 // 1. Competencias que usan números
 // -----------------------------------------------------------------------------
 
-export const COMPETENCIAS_CON_NUMERO = ['carrera', 'marcador', 'batalla', 'activacion', 'duelo'] as const;
+export const COMPETENCIAS_CON_NUMERO = ['carrera', 'marcador', 'batalla', 'activacion', 'duelo', 'zukaa'] as const;
 export type IdCompetencia = (typeof COMPETENCIAS_CON_NUMERO)[number];
 
 export const NOMBRE_COMPETENCIA: Record<IdCompetencia, string> = {
@@ -40,6 +41,7 @@ export const NOMBRE_COMPETENCIA: Record<IdCompetencia, string> = {
   batalla: 'la Batalla de regalos',
   activacion: 'la Barra de activación',
   duelo: 'el Duelo VS',
+  zukaa: 'la batalla PK de Zukaa',
 };
 
 export const usaNumeros = (id: string): id is IdCompetencia => (COMPETENCIAS_CON_NUMERO as readonly string[]).includes(id);
@@ -76,9 +78,9 @@ export function competenciasEnCurso(estado: EstadoPanel, ahora: number = Date.no
 // 2. Números vigentes
 // -----------------------------------------------------------------------------
 
-/** ¿Hay una competencia (en marcha o en pausa) o un show en curso? Entonces los números no cambian. */
+/** ¿Hay una competencia (en marcha o en pausa), un show o una rotación de Zukaa en curso? Entonces los números no cambian. */
 export const hayAlgoEnCurso = (estado: EstadoPanel, ahora: number = Date.now()): boolean =>
-  competenciasEnCurso(estado, ahora).length > 0 || showEnCurso(estado, ahora);
+  competenciasEnCurso(estado, ahora).length > 0 || showEnCurso(estado, ahora) || hayRotacion(estado, ahora);
 
 /** Hora en que empezó la última ronda con números (0 = ninguna). */
 export const horaSorteo = (estado: EstadoPanel): number => Number(ajustesDe(estado, ID_REGISTRO, POR_DEFECTO_REGISTRO).sorteo) || 0;
@@ -152,6 +154,7 @@ export function fijarAlIniciar(id: string): boolean {
   if (!usaNumeros(id) && id !== ID_SHOW) return false;
   if (competenciasEnCurso(obtener(), Date.now(), id).length) return false;
   if (id !== ID_SHOW && showEnCurso(obtener())) return false;
+  if (hayRotacion(obtener())) return false; // la rotación de Zukaa también se vota con los números
   fijarNumeros();
   return true;
 }

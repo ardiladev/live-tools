@@ -18,6 +18,7 @@ import { bailarinasActivas, bailarinasDe, ID_REGISTRO, POR_DEFECTO_REGISTRO } fr
 import { ajustesDe } from '../../estado/almacen';
 import { registrar } from '../../estado/sincronizar';
 import { COMPETENCIAS_CON_NUMERO, horaSorteo, numerosVigentes, relojDe } from '../../datos/numeros';
+import { rotacionGuardada } from '../../datos/zukaa';
 import { textoLimpio } from '../../utiles/piezas';
 import * as barraActivacion from '../barraActivacion/config';
 import * as show from '../show/config';
@@ -64,6 +65,7 @@ export function configRegistro(estado: EstadoPanel): ConfigRegistro {
   const cfg = ajustesDe(estado, ID, POR_DEFECTO_REGISTRO);
   const numeros = numerosVigentes(estado);
   const sw = showDelRegistro(estado);
+  const zk = rotacionGuardada(estado);
   return {
     bl: bailarinasActivas(estado).map((b) => ({
       // (Sin `g` ni `v` desde el 2026-12-14: las bailarinas ya no tienen activador, se unen por número.)
@@ -78,6 +80,7 @@ export function configRegistro(estado: EstadoPanel): ConfigRegistro {
     cp: COMPETENCIAS_CON_NUMERO.map((id) => relojDe(estado, id)),
     so: horaSorteo(estado),
     ...(sw ? { sw } : {}),
+    ...(zk ? { zk } : {}), // la rotación en solitario de Zukaa
   };
 }
 

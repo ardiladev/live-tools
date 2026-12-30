@@ -50,6 +50,7 @@ import { dado, tragamonedas } from './vistas/tragamonedas';
 import { torneo } from './vistas/torneo';
 import { liga } from './vistas/liga';
 import { trono } from './vistas/trono';
+import { zukaa } from './vistas/zukaa';
 
 export interface Grupo {
   id: string;
@@ -73,7 +74,7 @@ export const CATEGORIAS: Categoria[] = [
     icono: 'juegos',
     grupos: [
       { id: 'sorteos', titulo: 'Sorteos', vistas: [ruletaNormal, ruletaPremium, tragamonedas, dado] },
-      { id: 'competencias', titulo: 'Competencias', vistas: [carrera, activador, batalla, barraActivacion, subasta, duelo, show, torneo] },
+      { id: 'competencias', titulo: 'Competencias', vistas: [carrera, activador, batalla, barraActivacion, subasta, duelo, zukaa, show, torneo] },
       // Desde el 2026-11-29 cada modo de juego es su propia vista (antes, «Modo de juego» en Personalizar).
       { id: 'retos', titulo: 'Retos del público', vistas: [cola, jefe, mascota, boveda, mapa, bingo, subathon, extensible, bomba, repertorio] },
       // Lo que se suma a todos los juegos a la vez (2026-11-24).
