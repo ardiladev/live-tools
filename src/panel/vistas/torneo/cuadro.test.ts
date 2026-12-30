@@ -1,6 +1,6 @@
 // Pruebas del cuadro del Torneo por llaves.
 import { describe, expect, it } from 'vitest';
-import { armarCuadro, campeonaDe, nombreRonda, propagar, proximoCruce } from './cuadro';
+import { armarCuadro, campeonaDe, finDelCruce, nombreRonda, propagar, proximoCruce } from './cuadro';
 
 const ids = (rondas: ReturnType<typeof armarCuadro>) => rondas.map((r) => r.map((p) => `${p.a}-${p.b}:${p.ganador}`));
 
@@ -42,5 +42,19 @@ describe('torneo por llaves', () => {
 
   it('nombres de las rondas', () => {
     expect([4, 2, 1].map(nombreRonda)).toEqual(['Cuartos de final', 'Semifinal', 'Final']);
+  });
+});
+
+describe('finDelCruce', () => {
+  const res = (ronda: number, g: number, sg?: number) => ({ ronda, datos: sg === undefined ? { g } : { g, sg } });
+  it('a una ronda: quien la ganó, o empate', () => {
+    expect(finDelCruce([res(90, 1)], 100)).toBeNull();
+    expect(finDelCruce([res(100, 1), res(90, 0)], 100)).toBe(1);
+    expect(finDelCruce([res(100, -1)], 100)).toBe('empate');
+  });
+  it('a varias rondas: espera a que alguien gane la serie (ni una ronda ni un empate la cierran)', () => {
+    expect(finDelCruce([res(100, 0, -1)], 100)).toBeNull();
+    expect(finDelCruce([res(200, -1, -1), res(100, 0, -1)], 100)).toBeNull();
+    expect(finDelCruce([res(300, 0, 0), res(200, 1, -1), res(100, 0, -1)], 100)).toBe(0);
   });
 });

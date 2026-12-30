@@ -337,10 +337,14 @@ export const borrarSesion = (registro: string, secreto: string, sesion: string):
 // -----------------------------------------------------------------------------
 // El widget anota quién ganó cada ronda (el panel no ve los puntos); el Torneo por llaves lo lee.
 
-/** El resultado de una ronda: g = ganador (índice del equipo, -1 = empate) · p = puntos de cada uno. */
+/**
+ * El resultado de una ronda: g = ganador (índice del equipo, -1 = empate) · p = puntos de cada uno ·
+ * sg = solo en el Duelo VS a varias rondas: quién ganó la serie (-1 = todavía nadie).
+ */
 export interface DatosResultado {
   g: number;
   p: number[];
+  sg?: number;
 }
 
 export interface Resultado {

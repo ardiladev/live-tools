@@ -5,7 +5,7 @@
 // activación (las mismas claves eq/pr/ro/s/t), con 2 equipos fijos: el 1 es la mitad izquierda
 // de la pantalla y el 2, la derecha. Lo propio del duelo: el efecto que cae sobre quien pierde
 // (`ef`), si quien va perdiendo se ve atrapada durante todo el duelo (`am`) y los textos de los
-// carteles (`tp`, `tg`).
+// carteles (`tp`, `tg`) y las rondas que se disputan (`mj`, `se`, `an`; ver widgets/duelo/serie.ts).
 // Nada bloquea el envío (si bloqueara, el reloj tampoco llegaría a OBS): los problemas se avisan.
 // Desde el 2026-12-14 va siempre en MODO NÚMERO (panel/datos/numeros.ts): el público se une escribiendo en
 // el chat el número de la bailarina; el regalo activador ya no se manda.
@@ -14,6 +14,7 @@
 import type { EstadoPanel } from '../../../tipos/panel';
 import type { RelojRonda } from '../../../tipos/reloj';
 import { MAX_CARTEL, type ConfigDuelo, type EleccionEfecto } from '../../../widgets/duelo/config';
+import type { MejorDe } from '../../../widgets/duelo/serie';
 import { claveFotos, completarParticipante } from '../../datos/bailarinas';
 import {
   claveConteo, claveFinal, claveHoraFeliz, type AjustesConteo, type AjustesFinal,
@@ -56,6 +57,11 @@ export type AjustesDuelo = {
   /** Textos de los carteles ('' = los de siempre). */
   cartelPierde: string;
   cartelGana: string;
+  /** Rondas que se disputan: 1, mejor de 3 o mejor de 5. */
+  mejorDe: MejorDe;
+  /** Cuándo empezó la serie (cuentan las rondas desde ahí) y la ronda que se mandó repetir (-1 = ninguna; la 0 es la primera de todas). */
+  serie: number;
+  anulada: number;
 } & AjustesConteo & AjustesFinal;
 
 export const POR_DEFECTO: AjustesDuelo = {
@@ -71,6 +77,9 @@ export const POR_DEFECTO: AjustesDuelo = {
   enVivo: true,
   cartelPierde: '',
   cartelGana: '',
+  mejorDe: 1,
+  serie: 0,
+  anulada: -1,
 };
 
 /** La duración de la ronda (segundos), acotada. */
@@ -111,6 +120,9 @@ export function configDuelo(estado: EstadoPanel): ConfigDuelo {
     am: cfg.enVivo ? 1 : 0,
     tp: textoLimpio(cfg.cartelPierde).slice(0, MAX_CARTEL),
     tg: textoLimpio(cfg.cartelGana).slice(0, MAX_CARTEL),
+    mj: cfg.mejorDe,
+    se: cfg.serie,
+    an: cfg.anulada,
     ...CLAVE_MODO_NUMERO,
     ...claveLiga(estado), // Liga de la semana (panel/datos/liga.ts)
     ...claveConteo({ ...cfg, chat: false }), // el chat ya es la forma de unirse (con el número)

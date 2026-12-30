@@ -154,3 +154,21 @@ describe('motor del duelo', () => {
     expect(claves.at(-1)).toBe(`u${MAX_APOYOS + 4}`);
   });
 });
+
+describe('rondas de la serie en el motor', () => {
+  const eq = [{ n: 'Ana', bi: ['ana'] }, { n: 'Eva', bi: ['eva'] }];
+  it('suma cada ronda una vez, sigue en la siguiente y se queda en 0 sin `mj`', () => {
+    const motor = crearMotorDuelo();
+    motor.aplicarConfig({ eq, mj: 3, se: 100, ro: 100 });
+    motor.anotarRonda(100, null);
+    motor.anotarRonda(100, 1);
+    motor.anotarRonda(100, 1);
+    expect(motor.obtener().serie.g).toEqual({ 100: 1 });
+    motor.aplicarConfig({ eq, mj: 3, se: 100, ro: 200 });
+    expect(motor.obtener()).toMatchObject({ mejorDe: 3, serie: { g: { 100: 1 } } });
+    const viejo = crearMotorDuelo();
+    viejo.aplicarConfig({ eq, ro: 100 });
+    viejo.anotarRonda(100, 1);
+    expect(viejo.obtener()).toMatchObject({ mejorDe: null, serie: { g: {} } });
+  });
+});

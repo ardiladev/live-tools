@@ -5,6 +5,8 @@
 //   Invierno  → la escarcha crece desde los bordes, cuelgan carámbanos, nieva y queda un bloque de hielo
 //   Telaraña  → se tejen telarañas en las esquinas y en el centro, y baja una araña por su hilo
 //   Tormenta  → llega una nube negra, llueve, caen rayos y se forma un charco
+// Desde el 2026-12-30 estos son el RESPALDO: con gráfica, los efectos los pinta luz/ (iluminados por
+// pases, en WebGL) y de aquí solo salen los carteles (CartelEfecto) y los sonidos.
 // Cada pieza al azar (copos, gotas, ramas) sale de una semilla fija: se ve igual en cada recarga.
 // El texto del cartel es lo único que entra al DOM como texto; lo demás es decorativo (aria-hidden).
 // Secciones: 1. Utilidades · 2. Celda · 3. Invierno · 4. Telaraña · 5. Tormenta · 6. Victoria
@@ -13,24 +15,13 @@
 
 import type { CSSProperties, ReactNode } from 'react';
 import { sonar } from '../../nucleo/sonido';
+import { azar } from './azar';
 import type { Efecto as TipoEfecto } from './config';
 
 
 // -----------------------------------------------------------------------------
 // 1. Utilidades
 // -----------------------------------------------------------------------------
-
-/** Números «al azar» que salen siempre iguales para la misma semilla (mulberry32). */
-function azar(semilla: number): () => number {
-  let a = semilla >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 const lista = (n: number): number[] => Array.from({ length: n }, (_, i) => i);
 const r1 = (n: number): string => n.toFixed(1);
@@ -395,6 +386,11 @@ const COMPONENTES: Record<TipoEfecto, (p: { cartel: string }) => ReactNode> = {
 export function Efecto({ tipo, cartel }: { tipo: TipoEfecto; cartel: string }) {
   const Componente = COMPONENTES[tipo];
   return <Componente cartel={cartel} />;
+}
+
+/** Solo el cartel: el efecto (o la victoria) lo pinta luz/CapaLuz.tsx. */
+export function CartelEfecto({ tipo, texto }: { tipo: TipoEfecto | 'gana'; texto: string }) {
+  return <div className="ef ef-cartel"><Cartel texto={texto} clase={`cartel-${tipo}`} /></div>;
 }
 
 /** Sonido de cada efecto al caer (sintetizado, como los demás juegos). */

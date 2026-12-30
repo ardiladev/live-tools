@@ -10,6 +10,8 @@
 //        se libera y el efecto cae sobre la otra); en 0, el efecto cae solo al final
 //   tp = texto del cartel de quien pierde ('' = el del efecto: «¡Atrapada!», «¡Congelada!»…)
 //   tg = texto del cartel de quien gana ('' = «¡Ganadora!»)
+//   mj = rondas que se disputan: 1, 3 o 5 (mejor de…; sin clave, no se muestran) · se = cuándo empezó la
+//        serie · an = ronda (`ro`) que se mandó repetir: su victoria no cuenta (ver serie.ts)
 // El equipo 1 es la mitad IZQUIERDA de la pantalla y el equipo 2, la DERECHA.
 // =============================================================================
 
@@ -34,6 +36,9 @@ export interface ConfigDuelo extends ConfigBarraActivacion {
   am?: number;
   tp?: string;
   tg?: string;
+  mj?: number;
+  se?: number;
+  an?: number;
 }
 
 /** El efecto elegido ('azar' si no es uno conocido). */

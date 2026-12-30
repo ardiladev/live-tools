@@ -95,3 +95,17 @@ export function mezclar<T>(lista: readonly T[], azar: () => number = Math.random
   }
   return copia;
 }
+
+
+/**
+ * Cómo terminó el cruce que empezó en la ronda `desde`, según los resultados que anotó el Duelo VS (del más
+ * nuevo al más viejo): el lado ganador, 'empate' o null si todavía no se sabe. Con el duelo a varias rondas
+ * (`sg`), solo cuenta quién ganó la serie: hasta entonces se sigue jugando.
+ */
+export function finDelCruce(resultados: readonly { ronda: number; datos: { g: number; sg?: number } }[], desde: number): 0 | 1 | 'empate' | null {
+  const ultimo = resultados.find((x) => Number(x.ronda) >= desde)?.datos;
+  if (!ultimo) return null;
+  const g = ultimo.sg ?? ultimo.g;
+  if (g === 0 || g === 1) return g;
+  return ultimo.sg === undefined ? 'empate' : null;
+}

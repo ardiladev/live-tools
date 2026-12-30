@@ -20,15 +20,17 @@
 // =============================================================================
 
 import { crearEstadoObservable } from '../../hooks/useMotor';
-import { enGracia } from '../../nucleo/juego';
+import { enGracia, escribirGuardado, leerGuardado } from '../../nucleo/juego';
 import type { LecturaReloj, RelojRonda } from '../../tipos/reloj';
 import { crearMotorBarraActivacion, quienGana, type EstadoBarraActivacion, type MotorBarraActivacion } from '../barraActivacion/motor';
 import {
   CARTEL_GANA, DATOS_EFECTO, eleccionDe, efectoDeRonda, textoCartel,
   type ConfigDuelo, type Efecto, type EleccionEfecto,
 } from './config';
+import { conGanador, mejorDeDe, registroVigente, type MejorDe, type RegistroSerie } from './serie';
 
 export const CLAVE_DUELO = 'live-tools:duelo:';
+export const CLAVE_SERIE = 'live-tools:duelo-serie:';
 export const EQUIPOS_DUELO = 2;
 /** % de la barra que siempre conserva cada una, aunque no tenga puntos. */
 export const ESPACIO_MINIMO = 15;
@@ -53,12 +55,17 @@ export interface EstadoDuelo extends EstadoBarraActivacion {
   cartelGana: string;
   /** Sonidos encendidos (`s`). */
   sonido: boolean;
+  /** Rondas que se disputan (`mj`), o null si no hay serie; y las ganadas hasta ahora (serie.ts). */
+  mejorDe: MejorDe | null;
+  serie: RegistroSerie;
 }
 
 export type MotorDuelo = Omit<MotorBarraActivacion, 'obtener' | 'suscribir' | 'aplicarConfig'> & {
   obtener(): EstadoDuelo;
   suscribir(fn: () => void): () => void;
   aplicarConfig(cfg: ConfigDuelo): void;
+  /** Terminó la ronda: suma la victoria a la serie (una vez por ronda) y la guarda. */
+  anotarRonda(ronda: number, ganador: number | null): void;
 };
 
 
@@ -108,7 +115,9 @@ export function crearMotorDuelo(): MotorDuelo {
   let propio: Omit<EstadoDuelo, keyof EstadoBarraActivacion> = {
     eleccion: 'azar', efecto: efectoDeRonda('azar', 0), enVivo: true,
     cartelPierde: DATOS_EFECTO[efectoDeRonda('azar', 0)].cartel, cartelGana: CARTEL_GANA, sonido: true,
+    mejorDe: null, serie: { se: 0, eq: '', g: {} },
   };
+  let claveSerie = '';
   const estado = crearEstadoObservable<EstadoDuelo>({ ...base.obtener(), ...propio });
   base.suscribir(() => estado.fijar({ ...base.obtener(), ...propio }));
 
@@ -120,7 +129,18 @@ export function crearMotorDuelo(): MotorDuelo {
       const eleccion = eleccionDe(cfg.ef);
       const ronda = Number(cfg.ro) || 0;
       const efecto = efectoDeRonda(eleccion, ronda);
+      const mejorDe = mejorDeDe(cfg.mj);
+      const clave = `${CLAVE_SERIE}${cfg.w || 'url'}`;
+      let { serie } = propio;
+      if (mejorDe) {
+        const previo = clave === claveSerie ? serie : leerGuardado<RegistroSerie>(clave);
+        const eq = (Array.isArray(cfg.eq) ? cfg.eq : []).slice(0, EQUIPOS_DUELO).map((e) => (e.bi ?? []).join('+')).join('|');
+        serie = registroVigente(previo, { se: Number(cfg.se) || 0, eq, mejorDe, ronda, anulada: Number(cfg.an ?? -1) });
+        claveSerie = clave;
+      }
       propio = {
+        mejorDe,
+        serie,
         eleccion,
         efecto,
         enVivo: cfg.am !== 0,
@@ -130,6 +150,13 @@ export function crearMotorDuelo(): MotorDuelo {
       };
       // Solo 2 equipos (si llegaran más, sobran). El motor publica y la suscripción une todo.
       base.aplicarConfig({ ...cfg, eq: Array.isArray(cfg.eq) ? cfg.eq.slice(0, EQUIPOS_DUELO) : cfg.eq });
+    },
+    anotarRonda(ronda, ganador) {
+      const serie = conGanador(propio.serie, ronda, ganador);
+      if (!propio.mejorDe || serie === propio.serie) return;
+      propio = { ...propio, serie };
+      escribirGuardado(claveSerie, serie);
+      estado.fijar({ ...base.obtener(), ...propio });
     },
   };
 }
