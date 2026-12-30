@@ -7,6 +7,7 @@
 // y `md: 'mascota'`): sus ajustes van en `mascota`. Claves en src/widgets/jefe/config.ts.
 // =============================================================================
 
+import { normalizarAspecto, type Aspecto } from '../../../componentes/criatura/especies';
 import type { EstadoPanel } from '../../../tipos/panel';
 import type { RelojRonda } from '../../../tipos/reloj';
 import type { ConfigJefe } from '../../../widgets/jefe/config';
@@ -54,7 +55,9 @@ export type FormaJefe = 'franja' | 'escenario';
 /** Ajustes de la Mascota del LIVE. */
 export type AjustesMascota = {
   nombre: string;
+  /** El color de antes de las criaturas (2026-12-30): el del cuerpo mientras no se personalice. */
   color: string;
+  aspecto?: Aspecto;
   /** Puntos para subir cada nivel. */
   puntosNivel: number;
   porLike: number;
@@ -93,11 +96,12 @@ export const minutosDe = (a: AjustesJefe): number => Math.min(MINUTOS_MAX, Math.
 export const esMascota = (id: IdJefe): boolean => id === ID_MASCOTA;
 
 /** Los ajustes de la mascota, completos y acotados. */
-export function mascotaDe(a: AjustesJefe): AjustesMascota {
+export function mascotaDe(a: AjustesJefe): AjustesMascota & { aspecto: Aspecto } {
   const m = { ...POR_DEFECTO_MASCOTA, ...(a.mascota || {}) };
   return {
     nombre: textoLimpio(m.nombre).slice(0, 30) || POR_DEFECTO_MASCOTA.nombre,
     color: /^#[0-9a-f]{6}$/i.test(String(m.color)) ? String(m.color) : COLOR_MASCOTA,
+    aspecto: normalizarAspecto(m.aspecto ?? { c1: m.color }),
     puntosNivel: Math.max(1, Math.round(Number(m.puntosNivel) || POR_DEFECTO_MASCOTA.puntosNivel)),
     porLike: Math.max(0, Number(m.porLike) || 0),
     porMoneda: Math.max(0, Number(m.porMoneda) || 0),
@@ -110,7 +114,7 @@ export function configJefe(estado: EstadoPanel, id: IdJefe = ID): ConfigJefe {
   if (esMascota(id)) {
     const m = mascotaDe(cfg);
     return {
-      md: 'mascota', ti: m.nombre, mc: m.color, hp: m.puntosNivel, dl: m.porLike, dr: m.porMoneda, zz: m.sueno,
+      md: 'mascota', ti: m.nombre, mc: m.color, as: m.aspecto, hp: m.puntosNivel, dl: m.porLike, dr: m.porMoneda, zz: m.sueno,
       v: Math.max(0, Number(cfg.valorRegalo) || 0), ro: cfg.ronda, s: cfg.sonido ? 1 : 0,
     };
   }

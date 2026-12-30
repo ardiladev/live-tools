@@ -1,0 +1,22 @@
+<!doctype html>
+<!--
+  mascotas.html — Widget "Mascotas de bailarinas" para OBS / TikTok LIVE Studio.
+  Cada bailarina tiene una criatura fantástica que nace al llegar a cierta cantidad de diamantes
+  (100.000) y evoluciona cada tantos más. Todas a la vez (1080 × 600) o por turnos (600 × 700).
+  No se conecta al LIVE: lee lo que anota el widget registro.html en Supabase (supabase/mascotas.sql).
+  Se configura en el panel (index.html → Bailarinas → En pantalla → Mascotas de bailarinas).
+  Código (React + TypeScript): src/widgets/mascotas/ · se compila con Vite (ver vite.config.ts).
+-->
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mascotas de bailarinas — overlay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500;600;700;800&display=swap">
+</head>
+<body>
+  <div id="raiz"></div>
+  <script type="module" src="/src/widgets/mascotas/main.tsx"></script>
+</body>
+</html>

@@ -36,6 +36,7 @@ import { encuesta, sorteo, trivia } from './vistas/encuesta';
 import { escena } from './vistas/escena';
 import { jefe, mascota } from './vistas/jefe';
 import { activador } from './vistas/activador';
+import { mascotas } from './vistas/mascotas';
 import { metaCompartidos, metaLikes, metaMonedas, metaSeguidores } from './vistas/metas';
 import { creditos, pantalla, pausa } from './vistas/pantalla';
 import { regalos } from './vistas/regalos';
@@ -94,7 +95,7 @@ export const CATEGORIAS: Categoria[] = [
     grupos: [
       // La Liga de la semana (2026-12-14) va con lo del equipo: es la cuenta de sus victorias.
       { id: 'equipo', titulo: 'Equipo', vistas: [bailarinas, historial, resumen, liga] },
-      { id: 'en-pantalla', titulo: 'En pantalla', vistas: [pantalla, creditos] },
+      { id: 'en-pantalla', titulo: 'En pantalla', vistas: [pantalla, mascotas, creditos] },
     ],
   },
   {

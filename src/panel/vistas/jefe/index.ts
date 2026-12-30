@@ -14,6 +14,6 @@ export const jefe: DefinicionVista = {
 export const mascota: DefinicionVista = {
   id: 'mascota',
   titulo: 'Mascota del LIVE',
-  descripcion: 'Una mascota que crece con los regalos (le dan de comer), se alegra con los likes y se duerme si nadie escribe en el chat. Tiene 5 niveles, de Bebé a Leyenda.',
+  descripcion: 'Una criatura fantástica que armas a tu gusto: crece con los regalos (le dan de comer), se alegra con los likes y se duerme si nadie escribe en el chat. Tiene 5 formas, según su especie.',
   Componente: VistaMascota,
 };

@@ -28,7 +28,7 @@ export const PAGINAS = [
   'carrera', 'marcador', 'batalla', 'activacion', 'duelo', 'show',
   'cola', 'jefe', 'boveda', 'subathon', 'extensible', 'repertorio',
   'meta', 'alertas', 'acciones', 'destacado', 'trono',
-  'registro', 'hora-feliz', 'torneo', 'liga', 'pantalla', 'encuesta',
+  'registro', 'hora-feliz', 'torneo', 'liga', 'pantalla', 'mascotas', 'encuesta',
   'escena',
 ] as const;
 

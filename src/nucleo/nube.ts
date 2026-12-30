@@ -16,7 +16,7 @@
 // lee el registro (leer_sesiones / leer_registro, con el secreto). Los widgets «Bailarinas en
 // pantalla» y «Créditos finales» leen solo el resumen del LIVE actual (leer_pantalla, sin secreto).
 //
-// La base de datos está descrita en supabase/esquema.sql, bailarinas.sql, sonidos.sql, resultados.sql y pantalla.sql. Si SUPABASE_URL o SUPABASE_CLAVE
+// La base de datos está descrita en supabase/esquema.sql, bailarinas.sql, sonidos.sql, resultados.sql, pantalla.sql y mascotas.sql. Si SUPABASE_URL o SUPABASE_CLAVE
 // están vacíos, todo funciona como antes (configuración completa en la URL).
 // Los hooks useConfigEnVivo y useRetos (src/hooks/) envuelven las suscripciones de aquí.
 // (Port 1:1 de legado/js/nube.js; la librería ahora sale de npm, misma versión 2.117.2.)
@@ -436,6 +436,16 @@ export interface LiveEnPantalla {
 /** El LIVE actual del registro con hasta `personas` apoyos por bailarina (0 a 300). Lo llaman los widgets en OBS. */
 export const leerPantalla = (registro: string, personas: number): Promise<LiveEnPantalla | null> =>
   llamar<LiveEnPantalla | null>('leer_pantalla', { p_registro: registro, p_personas: personas });
+
+/** Lo acumulado por una bailarina en TODOS sus LIVE: b = id · m = diamantes (ver supabase/mascotas.sql). */
+export interface TotalMascota {
+  b: string;
+  m: number;
+}
+
+/** Los diamantes de siempre de cada bailarina (Mascotas de bailarinas). No pide el secreto. */
+export const leerMascotas = (registro: string): Promise<TotalMascota[] | null> =>
+  llamar<TotalMascota[] | null>('leer_mascotas', { p_registro: registro });
 
 
 // -----------------------------------------------------------------------------

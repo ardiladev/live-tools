@@ -10,9 +10,11 @@
 //   md = 'mascota': MASCOTA DEL LIVE (2026-11-24, fase 4; reglas en motorMascota.ts): en vez de quitar
 //        vida, el público la hace crecer. Con ella, hp = puntos por nivel, dl = puntos por like,
 //        dr = puntos por moneda, mc = color de la mascota y zz = segundos sin chat para dormirse
-//        (0 = nunca). No usa reloj.
+//        (0 = nunca) y as = su aspecto (componentes/criatura/especies.ts; sin `as`, un dragón del
+//        color `mc`). No usa reloj.
 // =============================================================================
 
+import type { Aspecto } from '../../componentes/criatura/especies';
 import type { RelojRonda } from '../../tipos/reloj';
 import type { ConfigBase } from '../../tipos/widgets';
 
@@ -30,6 +32,7 @@ export interface ConfigJefe extends ConfigBase {
   mo?: string;
   md?: 'mascota';
   mc?: string;
+  as?: Partial<Aspecto>;
   zz?: number;
 }
 
