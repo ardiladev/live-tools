@@ -1,0 +1,21 @@
+<!doctype html>
+<!--
+  acciones.html — Widget "Acciones" para OBS / TikTok LIVE Studio (recomendado 1080 × 1920).
+  Reglas «si llega este regalo o comando, haz esto»: mensaje, imagen, confeti, sonido o reto.
+  La URL la genera el panel (index.html): #c= lleva usuario, clave e identificador del widget,
+  y la configuración llega en vivo desde Supabase (o, sin Supabase, va completa en el #c=).
+  Código (React + TypeScript): src/widgets/acciones/ · se compila con Vite (ver vite.config.ts).
+-->
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Acciones — overlay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500;600;700;800&display=swap">
+</head>
+<body>
+  <div id="raiz"></div>
+  <script type="module" src="/src/widgets/acciones/main.tsx"></script>
+</body>
+</html>

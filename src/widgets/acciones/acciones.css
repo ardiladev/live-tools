@@ -1,0 +1,41 @@
+/* ==========================================================================
+   acciones.css — Widget "Acciones" (acciones.html → src/widgets/acciones/Acciones.tsx)
+   En el centro, la imagen de la regla y debajo su mensaje; entra y sale dentro de su tiempo
+   (--duracion-accion). El confeti usa las piezas de alertas/lluvia.css.
+   ========================================================================== */
+
+.escena-acciones {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 4vmin;
+  box-sizing: border-box;
+}
+.accion {
+  display: grid;
+  justify-items: center;
+  gap: 3vmin;
+  max-width: 92vw;
+  animation: accion var(--duracion-accion, 5s) ease both;
+}
+.accion-imagen { max-width: 70vw; max-height: 45vh; object-fit: contain; }
+.accion-texto {
+  padding: 2.6vmin 5vmin;
+  max-width: 100%;
+  box-sizing: border-box;
+  color: var(--texto-sec);
+  font-weight: 700;
+  font-size: clamp(18px, 5.6vmin, 72px);
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+@keyframes accion {
+  0% { opacity: 0; transform: scale(.7); }
+  8%, 92% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-6%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .accion { animation: none; }
+}

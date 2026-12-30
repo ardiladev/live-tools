@@ -18,6 +18,7 @@
 
 import type { NombreIcono } from './componentes/ui';
 import { barraActivacion, subasta } from './vistas/barraActivacion';
+import { acciones } from './vistas/acciones';
 import { actividad } from './vistas/actividad';
 import { alertas } from './vistas/alertas';
 import { bailarinas } from './vistas/bailarinas';
@@ -101,7 +102,7 @@ export const CATEGORIAS: Categoria[] = [
     icono: 'monitor',
     grupos: [
       { id: 'metas', titulo: 'Metas', vistas: [metaLikes, metaSeguidores, metaCompartidos, metaMonedas] },
-      { id: 'alertas', titulo: 'Alertas', vistas: [alertas] },
+      { id: 'alertas', titulo: 'Alertas', vistas: [alertas, acciones] },
       { id: 'reconocimiento', titulo: 'Reconocimiento', vistas: [destacado, trono] },
       // Pantallas completas para el LIVE (fase 5). La escena única (2026-12-17): varias dinámicas
       // a la vez en UNA sola URL, acomodadas arrastrando.
