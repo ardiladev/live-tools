@@ -4,8 +4,8 @@
 // En vez de un jefe al que se le quita vida, una mascota que CRECE con el público:
 //   - cada regalo le da de comer: (precio × cantidad; sin precio, `v`) × `dr` puntos;
 //   - cada like la alegra (corazones) y le da `dl` puntos;
-//   - cada `hp` puntos sube de nivel (5 niveles: Bebé → Leyenda); con cada nivel se ve más grande
-//     y gana un adorno (brote, moño, capa, corona);
+//   - cada `hp` puntos sube de nivel (5 niveles: Bebé → Leyenda); con cada nivel evoluciona
+//     a la siguiente forma de su especie (componentes/criatura/);
 //   - si nadie escribe en el chat durante `zz` segundos, se duerme (zzz); un mensaje del chat o
 //     un regalo la despiertan.
 // Los puntos se guardan en live-tools:mascota:<w> como { ro, p } (una recarga no la encoge);
@@ -13,6 +13,7 @@
 // Secciones: 1. Niveles · 2. Estado · 3. Motor
 // =============================================================================
 
+import { normalizarAspecto, type Aspecto } from '../../../componentes/criatura/especies';
 import { crearEstadoObservable, type Observable } from '../../../hooks/useMotor';
 import { multiplicador, type HoraFeliz } from '../../../nucleo/conteo';
 import { escribirGuardado, leerGuardado } from '../../../nucleo/juego';
@@ -70,6 +71,7 @@ export function animoDe(e: Pick<EstadoMascota, 'despierta' | 'ultimoLike' | 'ult
 export interface EstadoMascota {
   nombre: string;
   color: string;
+  aspecto: Aspecto;
   porNivel: number;
   ronda: number | null;
   puntos: number;
@@ -100,7 +102,7 @@ export interface MotorMascota extends Observable<EstadoMascota> {
 
 export function crearMotorMascota({ ahora = Date.now }: { ahora?: () => number } = {}): MotorMascota {
   const estado = crearEstadoObservable<EstadoMascota>({
-    nombre: 'Mascota', color: COLOR_MASCOTA, porNivel: 1000, ronda: null, puntos: 0, segundosSueno: 60,
+    nombre: 'Mascota', color: COLOR_MASCOTA, aspecto: normalizarAspecto({ c1: COLOR_MASCOTA }), porNivel: 1000, ronda: null, puntos: 0, segundosSueno: 60,
     despierta: ahora(), ultimoLike: 0, ultimoRegalo: 0, ultimaAccion: '', corazones: 0, subidas: 0, animar: false,
   });
   let porLike = 1;
@@ -117,6 +119,7 @@ export function crearMotorMascota({ ahora = Date.now }: { ahora?: () => number }
     valorRegalo = Math.max(0, Number(cfg.v) || 1);
     sonido = cfg.s !== 0;
     clave = `${CLAVE_MASCOTA}${cfg.w || 'url'}`;
+    const color = /^#[0-9a-f]{6}$/i.test(String(cfg.mc)) ? String(cfg.mc) : COLOR_MASCOTA;
     estado.fijar((e) => {
       const ronda = Number(cfg.ro) || 0;
       let puntos = e.puntos;
@@ -127,7 +130,8 @@ export function crearMotorMascota({ ahora = Date.now }: { ahora?: () => number }
       return {
         ...e,
         nombre: String(cfg.ti || 'Mascota').slice(0, 30),
-        color: /^#[0-9a-f]{6}$/i.test(String(cfg.mc)) ? String(cfg.mc) : COLOR_MASCOTA,
+        color,
+        aspecto: normalizarAspecto(cfg.as ?? { c1: color }),
         porNivel: Math.max(1, Math.round(Number(cfg.hp) || 1000)),
         segundosSueno: Math.max(0, Math.round(Number(cfg.zz ?? 60))),
         ...(ronda !== e.ronda ? { ronda, puntos, ultimaAccion: '' } : {}),

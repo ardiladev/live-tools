@@ -94,6 +94,7 @@ export const GRUPOS_ESCENA: GrupoEscena[] = [
     dinamicas: [
       d('registro', 'Registro de bailarinas (invisible)', 'registro.html', 'cuadrado', { invisible: true }),
       d('pantalla', 'Bailarinas en pantalla', 'pantalla.html', 'vertical'),
+      d('mascotas', 'Mascotas de bailarinas', 'mascotas.html', 'cuadrado'),
       d('creditos', 'Créditos finales', 'pantalla.html', 'vertical'),
       d('liga', 'Liga de la semana', 'liga.html', 'vertical'),
     ],

@@ -1,0 +1,64 @@
+/* ==========================================================================
+   criatura.css — Movimiento y ánimos de las criaturas (Criatura.tsx)
+   Cada parte se dibuja alrededor de su propia articulación (0, 0), así que girarla desde ahí es
+   el origen que ya trae el SVG: no hace falta transform-box.
+   data-animo: normal | feliz | comiendo | dormida.
+   ========================================================================== */
+
+/* El panel fija el alto con --alto-criatura (sus reglas van en una capa y no le ganan a esta). */
+.criatura { display: block; width: 100%; height: var(--alto-criatura, 100%); overflow: visible; }
+.criatura g, .criatura path { transform-origin: 0 0; }
+
+/* ---------- 1. Movimiento ---------- */
+.cr-respira { animation: cr-respirar 3.4s ease-in-out infinite; }
+.cr-cabeza { animation: cr-asentir 5.2s ease-in-out infinite; }
+.cr-ala { animation: cr-aletear 2.6s ease-in-out infinite; }
+.cr-ala.segunda { animation-delay: -.35s; }
+.cr-cola { animation: cr-colear 3.2s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -.27s); }
+.cr-mece { animation: cr-colear 2.8s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -.4s); }
+.cr-parpadea { animation: cr-parpadear 4.6s infinite; }
+.cr-flota { animation: cr-flotar 3.6s ease-in-out infinite; animation-delay: calc(var(--i) * -.53s); }
+.cr-gira { animation: cr-girar 26s linear infinite; }
+.cr-gira.lento { animation-duration: 60s; }
+.cr-gira.contra { animation-duration: 18s; animation-direction: reverse; }
+.cr-gema { animation: cr-brillar 2.4s ease-in-out infinite; }
+.cr-resplandor { animation: cr-brillar 3.4s ease-in-out infinite; }
+.cr-huevo { animation: cr-tambalear var(--ritmo, 4s) ease-in-out infinite; }
+
+/* ---------- 2. Ánimos ---------- */
+.cr-cara, .cr-boca.abierta { display: none; }
+.criatura[data-animo="normal"] .cr-cara.normal,
+.criatura[data-animo="comiendo"] .cr-cara.feliz,
+.criatura[data-animo="feliz"] .cr-cara.feliz,
+.criatura[data-animo="dormida"] .cr-cara.dormida { display: inline; }
+.criatura[data-animo="feliz"] .cr-boca.abierta,
+.criatura[data-animo="comiendo"] .cr-boca.abierta { display: inline; }
+.criatura[data-animo="feliz"] .cr-boca.cerrada,
+.criatura[data-animo="comiendo"] .cr-boca.cerrada { display: none; }
+.cr-mejilla { opacity: .42; }
+.criatura[data-animo="feliz"] .cr-mejilla { opacity: .85; }
+.criatura[data-animo="feliz"] .cr-ala { animation-duration: .5s; }
+.criatura[data-animo="feliz"] .cr-cola { animation-duration: .8s; }
+.criatura[data-animo="feliz"] .cr-respira { animation: cr-saltar .6s ease-in-out infinite; }
+.criatura[data-animo="comiendo"] .cr-boca.abierta { animation: cr-masticar .3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.criatura[data-animo="dormida"] .cr-respira { animation-duration: 5.5s; }
+.criatura[data-animo="dormida"] .cr-ala { animation-duration: 6s; }
+.criatura[data-animo="dormida"] .cr-particulas { opacity: .35; }
+
+.criatura.quieta * { animation: none !important; }
+
+@keyframes cr-respirar { 50% { transform: scale(1.018, .982); } }
+@keyframes cr-saltar { 50% { transform: translateY(-12px) scale(.98, 1.03); } }
+@keyframes cr-asentir { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.8deg) translateY(1.5px); } }
+@keyframes cr-aletear { 0%, 100% { transform: rotate(4deg); } 50% { transform: rotate(-9deg); } }
+@keyframes cr-colear { 0%, 100% { transform: rotate(-2.6deg); } 50% { transform: rotate(3.4deg); } }
+@keyframes cr-parpadear { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.08); } }
+@keyframes cr-flotar { 0%, 100% { opacity: .35; transform: translateY(7px) scale(.8); } 50% { opacity: 1; transform: translateY(-9px) scale(1.08); } }
+@keyframes cr-girar { to { transform: rotate(360deg); } }
+@keyframes cr-brillar { 50% { opacity: .68; } }
+@keyframes cr-tambalear { 0%, 70%, 100% { transform: rotate(0); } 76% { transform: rotate(-5deg); } 82% { transform: rotate(5deg); } 88% { transform: rotate(-3.5deg); } 94% { transform: rotate(2deg); } }
+@keyframes cr-masticar { 50% { transform: scaleY(.5); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .criatura * { animation: none !important; }
+}

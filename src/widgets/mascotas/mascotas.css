@@ -1,0 +1,96 @@
+/* ==========================================================================
+   mascotas.css — Widget "Mascotas de bailarinas" (mascotas.html → Mascotas.tsx)
+   Cada ficha mide 44 × 58 u (la criatura arriba y su placa abajo) y --u se calcula para que
+   quepan todas (--columnas × --filas). Recomendado 1080 × 600 (todas) o 600 × 700 (por turnos).
+   Colores: --color el de la bailarina · --magia el de la magia de su mascota.
+   ========================================================================== */
+
+.mascotas {
+  --u: min(calc(100vw / var(--columnas) / 46), calc(100vh / var(--filas) / 62));
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--columnas), calc(var(--u) * 44));
+  gap: calc(var(--u) * 2);
+  place-content: center;
+}
+.mascota-ficha { position: relative; width: calc(var(--u) * 44); animation: mf-entrar .6s ease-out both; }
+.mascota-dibujo { position: relative; height: calc(var(--u) * 39.4); }
+.mascota-cuerpo { position: relative; height: 100%; transform-origin: 50% 94%; }
+
+.mascota-rotulo {
+  position: relative;
+  display: grid;
+  gap: calc(var(--u) * .7);
+  padding: calc(var(--u) * 1.4) calc(var(--u) * 2);
+  border-bottom: calc(var(--u) * .5) solid var(--color);
+  text-align: center;
+}
+.mascota-rotulo .nombre,
+.mascota-rotulo .duena { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mascota-rotulo .nombre { color: var(--nitido); font-weight: 800; font-size: calc(var(--u) * 3.3); line-height: 1.15; }
+.mascota-rotulo .duena { color: var(--texto-sec); font-weight: 600; font-size: calc(var(--u) * 2.1); }
+.mascota-rotulo .barra { height: calc(var(--u) * 1.8); overflow: hidden; border-radius: 999px; background: var(--cristal-claro); }
+.mascota-rotulo .relleno {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--color), var(--magia));
+  box-shadow: 0 0 calc(var(--u) * 1.4) var(--magia-suave);
+  transition: width .9s cubic-bezier(.2, .9, .3, 1);
+}
+.mascota-rotulo .cifra { color: var(--nitido); font-weight: 700; font-size: calc(var(--u) * 2.1); font-variant-numeric: tabular-nums; }
+
+/* ---------- Evolución: rayos, destello blanco y cartel ---------- */
+.mascota-rayos {
+  position: absolute;
+  inset: -12%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0, var(--magia) 22%, var(--magia-suave) 42%, transparent 68%);
+  opacity: 0;
+  pointer-events: none;
+}
+.mascota-ficha.evoluciona { z-index: 3; }
+.mascota-ficha.evoluciona .mascota-rayos { animation: mf-destello 2.4s ease-out both; }
+.mascota-ficha.evoluciona .mascota-cuerpo { animation: mf-evolucionar 2.4s cubic-bezier(.2, .9, .3, 1) both; }
+.mascota-cartel {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: grid;
+  padding: calc(var(--u) * .9) calc(var(--u) * 2.6);
+  border-radius: calc(var(--u) * 2.4);
+  background: linear-gradient(180deg, #FFF6CF, #F4C84A 55%, #C08A1E);
+  box-shadow: 0 0 calc(var(--u) * 3) var(--magia);
+  color: #2A1E05;
+  text-align: center;
+  white-space: nowrap;
+  animation: mf-cartel 6s ease-out both;
+}
+.mascota-cartel b { font-weight: 800; font-size: calc(var(--u) * 3.2); line-height: 1.1; }
+.mascota-cartel span { font-weight: 700; font-size: calc(var(--u) * 2); }
+
+.aviso-mascotas {
+  position: fixed;
+  top: 8px;
+  left: 50%;
+  z-index: 5;
+  width: max-content;
+  max-width: 86vw;
+  margin: 0;
+  padding: .45em .9em;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .55);
+  color: var(--nitido);
+  font: 600 clamp(10px, 1.6vmax, 14px)/1.35 var(--fuente);
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+@keyframes mf-entrar { from { opacity: 0; } }
+@keyframes mf-destello { 0% { opacity: 0; transform: scale(.2); } 22% { opacity: 1; transform: scale(1.05); } 45% { opacity: .9; transform: scale(.95); } 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes mf-evolucionar { 0% { filter: brightness(12) saturate(0); transform: scale(.5); } 40% { filter: brightness(9) saturate(0); transform: scale(1.14); } 100% { filter: brightness(1) saturate(1); transform: scale(1); } }
+@keyframes mf-cartel { 0%, 14% { opacity: 0; transform: translate(-50%, 40%) scale(.6); } 22%, 90% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, -20%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mascota-ficha, .mascota-ficha.evoluciona .mascota-cuerpo { animation: none; }
+}

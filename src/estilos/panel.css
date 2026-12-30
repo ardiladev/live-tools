@@ -1232,6 +1232,43 @@
   .ficha-monstruo-amenaza[data-nivel="5"] .lleno { background: #E5304F; box-shadow: 0 0 6px rgba(229, 48, 79, .7); }
 
 
+  /* Criaturas (EditorCriatura y Mascotas de bailarinas) */
+  .selector-criatura { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
+  .selector-criatura button {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 3px;
+    height: auto;
+    padding: 10px 8px 12px;
+    white-space: normal;
+    text-transform: none;
+    letter-spacing: normal;
+  }
+  .selector-criatura .criatura { --alto-criatura: 104px; }
+  .selector-criatura span { color: var(--texto); font-size: 12.5px; font-weight: 600; text-align: center; }
+  .selector-criatura small { color: var(--suave); font-size: 11px; font-weight: 500; text-align: center; }
+  .selector-criatura button[aria-pressed="true"],
+  .selector-criatura button[aria-pressed="true"]:hover:not(:disabled) {
+    border-color: rgba(212, 175, 55, .7);
+    background: linear-gradient(180deg, rgba(212, 175, 55, .22), rgba(212, 175, 55, .06));
+  }
+  .editor-criatura { display: grid; gap: 14px; margin: 14px 0; }
+  .evoluciones {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+    gap: 8px;
+    padding: 18px 12px 12px;
+    border: 1px solid var(--hilo);
+    border-radius: 14px;
+    background: rgba(0, 0, 0, .22);
+  }
+  .evoluciones figure { margin: 0; text-align: center; }
+  .evoluciones .criatura { --alto-criatura: 128px; }
+  .evoluciones figcaption { margin-top: 6px; color: var(--suave); font-size: 12px; font-weight: 600; }
+  .opciones-criatura { display: flex; flex-wrap: wrap; gap: 14px 22px; }
+
+
   /* ---------- 11. Tablas ---------- */
   .contenedor-tabla {
     margin-top: 10px;

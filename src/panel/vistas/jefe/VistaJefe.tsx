@@ -15,6 +15,7 @@
 import type { CSSProperties } from 'react';
 import { Monstruo } from '../../../widgets/jefe/monstruos/Monstruo';
 import { MONSTRUOS, tipoMonstruo, type TipoMonstruo } from '../../../widgets/jefe/monstruos/catalogo';
+import { EditorCriatura } from '../../componentes/EditorCriatura';
 import { EditorEstilo } from '../../componentes/EditorEstilo';
 import { BotonesReloj, PanelReloj, useRelojDeRonda } from '../../componentes/piezasJuego';
 import { TarjetaWidget, type PruebaWidget } from '../../componentes/TarjetaWidget';
@@ -184,11 +185,10 @@ export function VistaMascota() {
         titulo="Mascota del LIVE"
         archivo="jefe.html"
         forma="vertical"
-        sinRecargar={['ro', 'ti', 'mc', 'hp', 'dl', 'dr', 'zz']}
+        sinRecargar={['ro', 'ti', 'mc', 'as', 'hp', 'dl', 'dr', 'zz']}
         campos={(
           <>
             <Campo etiqueta="Nombre de la mascota:" valor={m.nombre} maxLength={30} alCambiar={(v) => cambiar({ nombre: v })} />
-            <Campo etiqueta="Color:" tipo="color" valor={m.color} alCambiar={(v) => cambiar({ color: v })} />
             <Campo etiqueta="Puntos para subir de nivel:" tipo="number" valor={m.puntosNivel} min={1} step={100} alCambiar={(v) => cambiar({ puntosNivel: v })} />
           </>
         )}
@@ -201,6 +201,10 @@ export function VistaMascota() {
         pruebas={PRUEBAS_MASCOTA}
       />
 
+      <Tarjeta titulo="Personalizar la mascota" ancha>
+        <EditorCriatura aspecto={m.aspecto} alCambiar={(aspecto) => cambiar({ aspecto })} />
+      </Tarjeta>
+
       <Tarjeta titulo="Cómo crece" ancha>
         <div className="campos">
           <Campo etiqueta="Puntos por like:" tipo="number" valor={m.porLike} min={0} step={1} alCambiar={(v) => cambiar({ porLike: v })} />
@@ -210,11 +214,11 @@ export function VistaMascota() {
         </div>
         <p className="nota">{partes.length ? `Cada nivel pide ${partes.join(' o ')} (o una mezcla).` : 'Con los puntos en 0, la mascota no crece.'}</p>
         <div className="fila-acciones separado-arriba">
-          <button onClick={() => { cambiarCfg((a) => { a.ronda = Date.now(); }); void subir(ID_MASCOTA); }} title="La mascota vuelve a ser bebé (nivel 1)">Volver a empezar</button>
+          <button onClick={() => { cambiarCfg((a) => { a.ronda = Date.now(); }); void subir(ID_MASCOTA); }} title="La mascota vuelve a su primera forma (nivel 1)">Volver a empezar</button>
         </div>
         <Nota>
-          Los regalos le dan de comer (y la despiertan), los likes la ponen feliz y un mensaje en el chat la despierta. Niveles: Bebé, Pequeña,{' '}
-          Juguetona (con moño), Grande (con capa) y Leyenda (con corona); con cada uno se ve más grande. El panel no ve sus puntos: los lleva el widget{' '}
+          Los regalos le dan de comer (y la despiertan), los likes la ponen feliz y un mensaje en el chat la despierta. Con cada uno de los 5 niveles{' '}
+          evoluciona a la siguiente forma de su especie. El panel no ve sus puntos: los lleva el widget{' '}
           en OBS y se conservan si OBS recarga la fuente.
         </Nota>
       </Tarjeta>
