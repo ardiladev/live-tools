@@ -7,14 +7,19 @@
 // muestran igual. (Port de legado/js/widgets/alertas.js.)
 // Aparte de la fila, la «Lluvia de regalos» (reglasLluvia.ts, clave `ll`): un regalo grande hace llover
 // confeti y monedas a pantalla completa, aunque las placas de regalos estén apagadas.
+// También aparte de la fila, la voz del chat (reglasVoz.ts, clave `vz`): los mensajes tienen su propia fila
+// (nucleo/voz.ts). Con un sonido propio (`sp`), esa alerta suena con él; si no se puede, con el de siempre.
 // Secciones: 1. Configuración · 2. Plantillas · 3. Fila
 // =============================================================================
 
 import { crearEstadoObservable, type Observable } from '../../hooks/useMotor';
 import { esperar, sonar } from '../../nucleo/sonido';
+import { crearReproductor, esIdSonido } from '../../nucleo/sonidosPropios';
+import { crearLector } from '../../nucleo/voz';
 import type { EventoLive } from '../../tipos/eventos';
 import type { ConfigAlertas, EventosAlerta } from './config';
 import { crearDetectorLluvia, normalizarLluvia, type AjustesLluvia, type Lluvia } from './reglasLluvia';
+import { normalizarVoz, textoParaLeer, type AjustesVoz } from './reglasVoz';
 
 export const PAUSA_ENTRE_ALERTAS_MS = 500;
 export const MAX_EN_COLA = 30;
@@ -54,6 +59,8 @@ export function crearMotorAlertas(): MotorAlertas {
   const detector = crearDetectorLluvia();
   let lluvia: AjustesLluvia | null = null;
   let precios: Record<string, number> = {};
+  const reproductor = crearReproductor();
+  const lector = crearLector();
 
   // ---------------------------------------------------------------------------
   // 1. Configuración
@@ -62,6 +69,9 @@ export function crearMotorAlertas(): MotorAlertas {
   let minimoMonedas = 0;
   let duracionMs = 5000;
   let sonido = true;
+  let sonidosPropios: NonNullable<ConfigAlertas['sp']> = {};
+  let volumenPropios = 1;
+  let voz: AjustesVoz | null = null;
 
   function aplicarConfig(cfg: ConfigAlertas): void {
     activos = { regalo: true, follow: true, share: false, ...(cfg.ev || {}) } as Required<EventosAlerta>;
@@ -70,6 +80,12 @@ export function crearMotorAlertas(): MotorAlertas {
     sonido = cfg.s !== 0;
     lluvia = normalizarLluvia(cfg.ll);
     precios = cfg.pr && typeof cfg.pr === 'object' ? cfg.pr : {};
+    sonidosPropios = cfg.sp && typeof cfg.sp === 'object' ? cfg.sp : {};
+    volumenPropios = typeof cfg.sv === 'number' ? cfg.sv : 1;
+    reproductor.preparar(Object.values(sonidosPropios).filter(esIdSonido));
+    voz = normalizarVoz(cfg.vz);
+    if (voz) lector.ajustar(voz);
+    else lector.callar();
     if (lluvia) estado.fijar((e) => ({ ...e, duracionLluvia: lluvia?.duracionMs ?? 6000 }));
   }
 
@@ -107,6 +123,12 @@ export function crearMotorAlertas(): MotorAlertas {
   // ---------------------------------------------------------------------------
   // 3. Fila de alertas
   // ---------------------------------------------------------------------------
+  function sonarAlerta(tipo: EventoLive['tipo']): void {
+    const propio = sonidosPropios[tipo as keyof typeof sonidosPropios];
+    if (esIdSonido(propio)) reproductor.tocar(propio, volumenPropios, () => sonar());
+    else sonar();
+  }
+
   const cola: { evento: EventoLive & { usuario: string }; vista: Vista }[] = [];
   let mostrando = false;
 
@@ -116,7 +138,7 @@ export function crearMotorAlertas(): MotorAlertas {
     while (cola.length) {
       const { evento, vista } = cola.shift() as (typeof cola)[number];
       estado.fijar((e) => ({ ...e, contenido: { icono: vista.icono, quien: evento.usuario, que: vista.texto }, visible: true }));
-      if (sonido) sonar();
+      if (sonido) sonarAlerta(evento.tipo);
       await esperar(duracionMs);
       estado.fijar((e) => ({ ...e, visible: false }));
       await esperar(PAUSA_ENTRE_ALERTAS_MS);
@@ -133,6 +155,10 @@ export function crearMotorAlertas(): MotorAlertas {
     },
     alEvento(evento) {
       revisarLluvia(evento);
+      if (evento.tipo === 'chat') {
+        const texto = textoParaLeer(evento, voz);
+        if (texto) lector.decir(texto);
+      }
       if (evento.tipo !== 'regalo' && evento.tipo !== 'follow' && evento.tipo !== 'share') return;
       if (!activos[evento.tipo]) return;
       const vista = plantilla(evento);

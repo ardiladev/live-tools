@@ -3,7 +3,8 @@
 //
 // Configura el widget alertas.html: qué eventos se alertan, monedas mínimas, duración y sonido.
 // En Personalizar, la «Lluvia de regalos» (fase 5): confeti y monedas a pantalla completa cuando
-// llega un regalo grande, del color de la bailarina a la que va.
+// llega un regalo grande, del color de la bailarina a la que va; y los sonidos propios y la voz del
+// chat (OpcionesSonido.tsx).
 // (Port de legado/js/panel/vistas/alertas.js.)
 // =============================================================================
 
@@ -11,7 +12,8 @@ import { EditorEstilo } from '../../componentes/EditorEstilo';
 import { TarjetaWidget, type PruebaWidget } from '../../componentes/TarjetaWidget';
 import { Campo, Casilla, Nota } from '../../componentes/ui';
 import { useAjustesWidget } from '../../estado/almacen';
-import { ID, lluviaDe, POR_DEFECTO, POR_DEFECTO_LLUVIA, type AjustesAlertas, type AjustesLluvia } from './config';
+import { ID, lluviaDe, POR_DEFECTO, POR_DEFECTO_LLUVIA, vozDe, type AjustesAlertas, type AjustesLluvia } from './config';
+import { SonidosPropios, VozDelChat } from './OpcionesSonido';
 
 const PRUEBAS: PruebaWidget[] = [
   { texto: 'Regalo', evento: (n) => ({ tipo: 'regalo', usuario: n, giftId: '5655', nombre: 'Rose', cantidad: 5, diamantes: 1, imagen: '' }) },
@@ -26,9 +28,13 @@ export function VistaAlertas() {
   const lluvia = lluviaDe(cfg);
   const cambiarLluvia = (cambios: Partial<AjustesLluvia>): void => cambiarCfg((a) => { a.lluvia = { ...POR_DEFECTO_LLUVIA, ...(a.lluvia || {}), ...cambios }; });
   // Con la lluvia encendida, una prueba más: un regalo que la alcanza.
-  const pruebas: PruebaWidget[] = lluvia.activa
+  const conLluvia: PruebaWidget[] = lluvia.activa
     ? [...PRUEBAS, { texto: 'Escribir el número 1', evento: (n) => ({ tipo: 'chat', usuario: n, texto: '1' }) }, { texto: `Regalo de ${lluvia.minimo} (lluvia)`, evento: (n) => ({ tipo: 'regalo', usuario: n, giftId: '0', nombre: 'Regalo grande', cantidad: 1, diamantes: lluvia.minimo, imagen: '' }) }]
     : PRUEBAS;
+  const voz = vozDe(cfg);
+  const pruebas: PruebaWidget[] = voz.activa
+    ? [...conLluvia, { texto: 'Mensaje del chat (voz)', evento: (n) => ({ tipo: 'chat', usuario: n, texto: `${voz.prefijo.trim()} ¡Hola! Me encanta este LIVE`.trim() }) }]
+    : conLluvia;
 
   return (
     <>
@@ -49,6 +55,8 @@ export function VistaAlertas() {
             <Campo etiqueta="Monedas mínimas para alertar un regalo:" tipo="number" valor={cfg.minimo} min={0} alCambiar={(v) => cambiarCfg((a) => { a.minimo = v; })} />
             <Campo etiqueta="Segundos en pantalla:" tipo="number" valor={cfg.duracion} min={2} max={15} alCambiar={(v) => cambiarCfg((a) => { a.duracion = v; })} />
             <Casilla texto="Sonido" marcada={cfg.sonido} alCambiar={(v) => cambiarCfg((a) => { a.sonido = v; })} />
+            <SonidosPropios cfg={cfg} cambiarCfg={cambiarCfg} />
+            <VozDelChat cfg={cfg} cambiarCfg={cambiarCfg} />
             <div className="opciones-conteo">
               <h3 className="subtitulo">Lluvia de regalos</h3>
               <Casilla texto="Con un regalo grande, llueven confeti y monedas a pantalla completa" marcada={lluvia.activa} alCambiar={(v) => cambiarLluvia({ activa: v })} />

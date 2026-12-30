@@ -16,7 +16,7 @@
 // lee el registro (leer_sesiones / leer_registro, con el secreto). Los widgets «Bailarinas en
 // pantalla» y «Créditos finales» leen solo el resumen del LIVE actual (leer_pantalla, sin secreto).
 //
-// La base de datos está descrita en supabase/esquema.sql, bailarinas.sql, resultados.sql y pantalla.sql. Si SUPABASE_URL o SUPABASE_CLAVE
+// La base de datos está descrita en supabase/esquema.sql, bailarinas.sql, sonidos.sql, resultados.sql y pantalla.sql. Si SUPABASE_URL o SUPABASE_CLAVE
 // están vacíos, todo funciona como antes (configuración completa en la URL).
 // Los hooks useConfigEnVivo y useRetos (src/hooks/) envuelven las suscripciones de aquí.
 // (Port 1:1 de legado/js/nube.js; la librería ahora sale de npm, misma versión 2.117.2.)
@@ -257,6 +257,17 @@ export const borrarFoto = (registro: string, secreto: string, id: string): Promi
 /** Las fotos pedidas, { id: datos } (las que no existen no vienen). Hasta 24 a la vez. */
 export const leerFotos = (ids: readonly string[]): Promise<Record<string, string>> =>
   llamar<Record<string, string> | null>('leer_fotos', { p_ids: ids.slice(0, 24) }).then((r) => r || {});
+
+/** Guarda un sonido propio de las alertas (data:audio/…;base64,…). Pide el secreto. Ver supabase/sonidos.sql. */
+export const guardarSonido = (widget: string, secreto: string, id: string, datos: string): Promise<unknown> =>
+  llamar('guardar_sonido', { p_widget: widget, p_secreto: secreto, p_id: id, p_datos: datos });
+
+/** Borra un sonido que ya no se usa. Pide el secreto. */
+export const borrarSonido = (widget: string, secreto: string, id: string): Promise<unknown> =>
+  llamar('borrar_sonido', { p_widget: widget, p_secreto: secreto, p_id: id });
+
+/** Un sonido, o `null` si no existe. */
+export const leerSonido = (id: string): Promise<string | null> => llamar<string | null>('leer_sonido', { p_id: id });
 
 /** Un regalo anotado para una bailarina, tal como viaja a anotar_regalos. */
 export interface FilaRegistro {

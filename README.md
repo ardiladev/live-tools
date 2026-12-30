@@ -124,7 +124,7 @@ las URLs de OBS y lo guardado siguen igual.
 |  |  | Trivia | (`encuesta.html`, su propia URL) Como la encuesta, con una **respuesta correcta** que se revela al cerrar y quién acertó primero (vale la primera respuesta). Ver [4.15](#415-fase-5-encuesta-trivia-sorteo-bingo-pausa-y-lluvia). |
 |  |  | Sorteo | (`encuesta.html`, su propia URL) Entra quien escribe la **palabra clave** o envía el regalo elegido; opcional, boletos extra por regalos. **Sortear** elige al ganador con una animación; **Cerrar/Abrir inscripciones** y **Nuevo sorteo**. Ver [4.15](#415-fase-5-encuesta-trivia-sorteo-bingo-pausa-y-lluvia). |
 | Superposiciones | Metas | Likes · Seguidores · Compartidos · Monedas | Barra de progreso con meta, título, color propio opcional (si no, el acento del estilo) y acción al alcanzarla (duplicar, volver a empezar o dejarla llena). El progreso sobrevive a las recargas de OBS; **Empezar de cero** lo pone en 0. |
-|  | Alertas | Alertas de eventos | Aviso animado por regalos, seguidores y compartidos, en fila, con sonido y mínimo de monedas. **Lluvia de regalos** (Personalizar): con un regalo grande caen confeti y monedas a pantalla completa, del color de la bailarina. Ver [4.15](#415-fase-5-encuesta-trivia-sorteo-bingo-pausa-y-lluvia). |
+|  | Alertas | Alertas de eventos | Aviso animado por regalos, seguidores y compartidos, en fila, con sonido y mínimo de monedas. **Lluvia de regalos** (Personalizar): con un regalo grande caen confeti y monedas a pantalla completa, del color de la bailarina. **Sonidos propios** (uno por tipo de alerta) y **voz del chat** (también en Personalizar): ver [4.22](#422-sonidos-propios-y-voz-del-chat). Lluvia: ver [4.15](#415-fase-5-encuesta-trivia-sorteo-bingo-pausa-y-lluvia). |
 |  |  | Acciones por regalo o comando | Reglas «si llega este regalo o escriben este comando, haz esto»: mensaje, imagen o GIF, confeti, sonido o un reto a la Cola. Hasta 30, con cantidad mínima y descanso entre disparos. |
 |  | Reconocimiento | Mensaje VIP destacado | Cuando alguien envía regalos por encima del **umbral**, fija en pantalla su último mensaje del chat por unos segundos (si no escribió, un agradecimiento con su nombre). Los VIP hacen fila. **Quitar el mensaje actual** y **Probar en OBS** en vivo. |
 |  |  | Trono | El rey del LIVE: muestra a quien más ha dado, en uno de dos modos: **combo más grande** (de una vez) o **más acumulado en la sesión**. Corona dorada, título («Áurea VIP»), nombre y monedas; transición al cambiar de rey y aviso «Fulano desafía el trono…». Monedas mínimas para reinar y **Reiniciar trono** en vivo. |
@@ -228,7 +228,7 @@ documenta, con su interfaz TypeScript, en `src/widgets/<widget>/config.ts`):
 |---|---|
 | `ruleta.html` | `g` id del regalo · `r` texto en pantalla · `gpr` giros por regalo · `max` tope por combo · `p` premios `[[texto, peso], …]` · `oc` ocultar sin giros (1/0) · `so` sonido (1/0) · `in` letrero «Envía … para girar» en reposo (1/0) · `img` miniatura del regalo (del Buscador de regalos) · `pm` 1 = ruleta premium (su propio estilo) |
 | `meta.html` | `t` tipo (`likes`/`follows`/`shares`/`monedas`) · `o` objetivo · `ti` título · `col` color · `al` al alcanzar (`duplicar`/`reiniciar`/`nada`) · `s` sonido · `cf` confeti al alcanzarla (1 = sí) · `cd` segundos que sigue saliendo (0 = mientras la meta esté llena; sin clave = 5) · `ro` ronda (una nueva = conteo en 0; sin clave = 0) |
-| `alertas.html` | `ev` eventos `{regalo, follow, share}` · `min` monedas mínimas · `d` segundos · `s` sonido · `ll` Lluvia de regalos `{m monedas mínimas, d segundos, b [{nu número, c color, n nombre}]}` (URLs viejas: `g` activador) y `pr` precios (solo encendida) |
+| `alertas.html` | `ev` eventos `{regalo, follow, share}` · `min` monedas mínimas · `d` segundos · `s` sonido · `ll` Lluvia de regalos `{m monedas mínimas, d segundos, b [{nu número, c color, n nombre}]}` (URLs viejas: `g` activador) y `pr` precios (solo encendida) · `sp` sonidos propios `{regalo, follow, share: id}` y `sv` su volumen (solo si hay) · `vz` voz del chat `{v voz, r velocidad, vo volumen, n decir el nombre, p prefijo, mx máximo de letras, bl palabras bloqueadas}` (solo encendida) |
 | `acciones.html` | `rg` reglas `[{i id, t r/c (regalo o comando), g id del regalo, gn su nombre, gi su imagen, n cantidad mínima, c comando, x mensaje, im imagen (URL), cf confeti (1/0), s sonido, rt reto, d segundos en pantalla, e segundos de descanso}]` · `rc` Cola de retos |
 | `batalla.html` | `a`, `b` equipos `{n nombre, g id del regalo, v monedas por regalo, c color, av foto (URL https), img imagen del regalo}` · `ro` ronda (al cambiar, puntos a 0) · `s` sonido · `cr` con cronómetro (1/0) · `t` reloj `{e, d, fin, r}` · `rv` ronda de victorias (al cambiar, victorias a 0) |
 | `activacion.html` | `eq` equipos (2 a 4) `[{n nombre, g id del regalo activador, v monedas del activador, c color, img imagen del regalo}]` · `pr` precios del Buscador `{giftId: monedas}` · `ro` ronda (al cambiar, monedas y equipos a 0) · `s` sonido · `t` reloj `{e, d, fin, r}` · `md` `subasta` = Subasta de canciones y `ti` su título |
@@ -1007,6 +1007,22 @@ recuerda 30 s para no preguntarle a TikTok por cada widget.
 - Limitación: el puente tiene que estar en **el mismo PC** que TikTok LIVE Studio (los widgets se conectan a
   `127.0.0.1`). Si se cierra la ventana, los widgets dicen «No responde el puente local» y reintentan solos.
 
+### 4.22 Sonidos propios y voz del chat
+
+Dos opciones de las Alertas (*Personalizar*). Apagadas, la configuración del widget es la de siempre.
+
+- **Sonidos propios** (`nucleo/sonidosPropios.ts`, `vistas/alertas/subirSonidos.ts`): uno para regalos, otro para seguidores
+  y otro para compartidos; MP3, WAV, OGG o M4A de hasta 300 KB. La configuración lleva solo el id; el archivo se guarda en
+  este navegador (vista previa) y en Supabase (`supabase/sonidos.sql`, **hay que ejecutarlo una vez**) para OBS. Si el sonido
+  no está o no se puede tocar, suena el de siempre.
+- **Voz del chat** (`nucleo/voz.ts`, `widgets/alertas/reglasVoz.ts`): lee los mensajes con las voces instaladas en el PC
+  (`speechSynthesis`: gratis, sin claves). No lee números sueltos (son los votos de las competencias), emojis ni enlaces, ni
+  mensajes con palabras bloqueadas. La fila guarda 5: si el chat va más rápido, se descartan los más viejos.
+- **En OBS** la voz sale por el **audio del escritorio**, no por la fuente: hay que dejar sin marcar «Controlar audio a través de
+  OBS» (marcado, la voz no suena: [obs-studio#8424](https://github.com/obsproject/obs-studio/issues/8424)). Los sonidos propios
+  sí funcionan de las dos formas.
+- La **copia de seguridad** del panel lleva qué sonido usa cada alerta, no el archivo: al restaurarla, se lee de Supabase.
+
 ## 5. Estructura de archivos
 
 ```
@@ -1085,6 +1101,7 @@ live-tools/
 ├── puente/                          puente local (Node): puente.mjs · adaptar.mjs (+ pruebas) · Iniciar puente.bat
 ├── supabase/esquema.sql             tabla, funciones y permisos de Supabase (se ejecuta una vez)
 ├── supabase/bailarinas.sql          fotos y registro de regalos de las bailarinas (se ejecuta después)
+├── supabase/sonidos.sql             sonidos propios de las alertas (se ejecuta una vez, después de esquema.sql)
 ├── supabase/resultados.sql          resultado de cada ronda de los juegos (para el Torneo por llaves)
 ├── supabase/pantalla.sql            lo que leen las tarjetas y los créditos de las bailarinas (después de bailarinas.sql)
 ├── supabase/liga.sql                las rondas de la Liga de la semana y su tabla
@@ -1217,6 +1234,8 @@ las otras, así ninguna borra lo de las demás.
 | Tabla `fotos` (`supabase/bailarinas.sql`) | Fotos de las bailarinas: `id` · `registro` (id del widget registro.html) · `datos` (`data:image/…;base64,…` en WebP, JPEG o PNG, máx. 200.000 caracteres) |
 | `guardar_foto(registro, secreto, id, datos)` · `borrar_foto(registro, secreto, id)` | Las sube y las borra el panel (piden el secreto; tope de 300 fotos). |
 | `leer_fotos(ids)` | Las fotos pedidas `{id: datos}` (hasta 24). Hay que conocer el id de cada una. |
+| Tabla `sonidos` (`supabase/sonidos.sql`) | Sonidos propios de las alertas: `id` · `widget` (id del widget alertas.html) · `datos` (`data:audio/…;base64,…`, máx. 450.000 caracteres) |
+| `guardar_sonido(widget, secreto, id, datos)` · `borrar_sonido(widget, secreto, id)` · `leer_sonido(id)` | Guardar y borrar piden el secreto (tope de 20 por widget); para leer hay que conocer el id. |
 | Tabla `regalos_bailarinas` | Una fila por regalo y por bailarina: `id` (lo pone el widget) · `registro` · `sesion` (el LIVE) · `bailarina` · `nombre` · `usuario` · `uid` · `gift_id` · `regalo` · `cantidad` · `monedas` (su parte) · `total` · `partes` · `origen` (`activador`, `equipo` o `apoyo`) · `hora` |
 | `anotar_regalos(registro, filas)` | **Sin secreto** (lo llama el widget en OBS), solo a un registro que exista, hasta 200 filas; una fila con un id ya guardado no se repite; la hora no puede ser del futuro ni de hace más de 2 días. |
 | `leer_sesiones(registro, secreto)` · `leer_registro(registro, secreto, sesiones)` · `borrar_sesion(registro, secreto, sesion)` | Los LIVE (hasta 300), sus filas (hasta 31 LIVE y 60.000 filas) y borrar un LIVE. Piden el secreto. |
@@ -1234,7 +1253,7 @@ las otras, así ninguna borra lo de las demás.
   la conexión del panel (Actividad) hace lo mismo a los 1,5 s y pone en 0 los contadores de la sesión.
 
 Si algún día hay que rehacer la base (otro proyecto, por ejemplo): Dashboard → **SQL Editor** → pegar
-`supabase/esquema.sql` → **Run**, luego lo mismo con `supabase/bailarinas.sql`, `supabase/resultados.sql`, `supabase/pantalla.sql` y `supabase/liga.sql`, y poner la URL y la clave pública del proyecto nuevo en `src/nucleo/nube.ts`.
+`supabase/esquema.sql` → **Run**, luego lo mismo con `supabase/bailarinas.sql`, `supabase/sonidos.sql`, `supabase/resultados.sql`, `supabase/pantalla.sql` y `supabase/liga.sql`, y poner la URL y la clave pública del proyecto nuevo en `src/nucleo/nube.ts`.
 
 ### 8.3 Lo que conviene saber
 
