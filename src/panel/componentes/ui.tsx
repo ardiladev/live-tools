@@ -104,11 +104,11 @@ interface BaseCampo extends AtributosEntrada {
 
 /**
  * Props de <Campo>, según `tipo`:
- *   text | password | color → alCambiar(texto) · number → alCambiar(número)
+ *   text | email | password | color → alCambiar(texto) · number → alCambiar(número)
  *   select → `opciones` como [[valor, texto], …] y alCambiar(texto del valor elegido)
  */
 export type PropsCampo =
-  | (BaseCampo & { tipo?: 'text' | 'password' | 'color'; valor?: string; alCambiar?: (valor: string) => void })
+  | (BaseCampo & { tipo?: 'text' | 'email' | 'password' | 'color'; valor?: string; alCambiar?: (valor: string) => void })
   | (BaseCampo & { tipo: 'number'; valor?: number | string; alCambiar?: (valor: number) => void })
   | (BaseCampo & {
     tipo: 'select'; valor?: string | number; opciones: OpcionesSelect; alCambiar?: (valor: string) => void;

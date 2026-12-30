@@ -8,6 +8,7 @@
 import { Fragment } from 'react';
 import { faltaConexion } from '../estado/acceso';
 import { usarAlmacen } from '../estado/almacen';
+import { useCuenta } from '../estado/cuenta';
 import { useConexionEnVivo } from '../estado/envivo';
 import type { Ubicacion } from '../rutas';
 import { Icono } from '../componentes/ui';
@@ -19,6 +20,8 @@ export function BarraSuperior({ ubicacion, menuAbierto, alAbrirMenu }: {
   const { usuario } = conexion;
   const { conectado, mensaje } = useConexionEnVivo(); // no se repinta con cada evento del LIVE
   const { categoria, grupo, vista } = ubicacion;
+  const { fase, mensaje: problema } = useCuenta();
+  const enCuenta = fase !== 'fuera';
   const sub = conectado ? 'LIVE' : usuario ? (faltaConexion(conexion) ? 'falta la clave' : 'listo') : 'configura la conexión';
 
   return (
@@ -52,7 +55,8 @@ export function BarraSuperior({ ubicacion, menuAbierto, alAbrirMenu }: {
       <div className="ml-auto flex flex-none items-center gap-4 max-[560px]:gap-2.5">
         {/* Píldora LIVE: gris sin conexión, oro (con punto rojo que late) con el panel conectado. */}
         <a href="#/actividad" title={mensaje} className="pildora-live" data-conectado={conectado}>LIVE</a>
-        <a href="#/conexion" className="flex items-center gap-2.5 text-inherit hover:text-oro-claro">
+        {enCuenta && problema ? <a href="#/cuenta" title={problema} className="text-[12px] font-medium text-[var(--mal)]">Sin guardar</a> : null}
+        <a href={enCuenta && !faltaConexion(conexion) ? '#/cuenta' : '#/conexion'} className="flex items-center gap-2.5 text-inherit hover:text-oro-claro">
           <span className="avatar"><span>{usuario ? usuario[0]?.toUpperCase() : '?'}</span></span>
           <div className="leading-tight max-[560px]:hidden">
             <span className="block text-[13px] font-medium">{usuario || 'Sin cuenta'}</span>

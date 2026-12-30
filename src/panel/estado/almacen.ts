@@ -93,6 +93,13 @@ export function cambiar(receta: (e: Draft<EstadoPanel>) => void, { agrupar = fal
   else guardar();
 }
 
+/** Pone OTRO estado completo (el de la cuenta, ver cuenta.ts) y lo guarda. */
+export function reemplazar(estado: EstadoPanel): void {
+  clearTimeout(guardadoPendiente);
+  usarAlmacen.setState(produce({ ...estadoInicial(), ...estado }, separarModos), true);
+  guardar();
+}
+
 /** Carga lo guardado. La primera vez, migra los datos del generador anterior si existen. */
 export function cargar(): void {
   const guardado = leer(CLAVE);

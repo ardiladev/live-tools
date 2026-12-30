@@ -1,0 +1,62 @@
+/* =============================================================================
+   panel/layout/entrada.css — Pantalla de entrada (Entrada.tsx)
+   ============================================================================= */
+
+.entrada {
+  display: grid;
+  min-height: 100dvh;
+  padding: 32px 16px;
+  place-content: center;
+  justify-items: center;
+  gap: 24px;
+}
+
+.entrada-marca { display: flex; align-items: center; gap: 12px; }
+
+.entrada .tarjeta { width: min(420px, calc(100vw - 32px)); padding: 30px; }
+
+.entrada h1 { margin: 0 0 6px; color: var(--oro-texto); font: 700 22px/1.25 var(--fuente); }
+
+.entrada-intro { margin: 0 0 20px; color: var(--suave); font-size: 14px; line-height: 1.5; }
+
+.entrada form > label { display: grid; margin-bottom: 14px; }
+
+.entrada form > button.principal { width: 100%; min-height: 44px; justify-content: center; }
+
+.entrada-error:not(:empty), .entrada-aviso:not(:empty) { margin-bottom: 14px; font-size: 13.5px; line-height: 1.45; }
+.entrada-error { color: var(--mal); }
+.entrada-aviso { color: var(--ok); }
+
+.entrada-enlaces { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin-top: 18px; }
+.entrada-enlaces button {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--suave);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.entrada-enlaces button:hover { color: var(--oro-claro); }
+
+.entrada .entrada-opcion {
+  display: grid;
+  width: 100%;
+  height: auto;
+  margin-bottom: 12px;
+  padding: 14px 16px;
+  justify-items: start;
+  gap: 4px;
+  font-size: 14px;
+  letter-spacing: normal;
+  line-height: 1.45;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+}
+.entrada-opcion span { font-weight: 400; }
+.entrada-opcion small { color: var(--suave); font-weight: 400; }

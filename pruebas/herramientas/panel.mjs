@@ -68,6 +68,8 @@ async function correr(navegador, version) {
       }
     }, estado);
   }
+  // La versión nueva empieza en la pantalla de entrada: se compara el panel usado sin cuenta.
+  await contexto.addInitScript(() => localStorage.setItem('live-tools:sin-cuenta', '1'));
   // Azar con semilla fija (botones de prueba «al azar»): las dos versiones eligen lo mismo.
   // React también usa Math.random al cargar: por eso la semilla se reinicia justo antes de
   // cada prueba (window.__reiniciarAzar), y las dos versiones parten del mismo punto.

@@ -16,6 +16,7 @@
 import { useEffect, useState } from 'react';
 import { Aviso, Campo, Nota, Segmentado, Tarjeta, useAviso } from '../../componentes/ui';
 import { usaPermisos } from '../../estado/acceso';
+import { useCuenta } from '../../estado/cuenta';
 import { asegurarSecreto, cambiarConexion, obtener, usarAlmacen } from '../../estado/almacen';
 import { esDireccionPuente, PUENTE_POR_DEFECTO, servidorDe } from '../../../nucleo/euler';
 import { accesoInstalado, nubeActiva } from '../../../nucleo/nube';
@@ -61,6 +62,8 @@ function probarPuente(direccion: string): Promise<RespuestaPuente> {
 function TarjetaClave({ alBorrarClave }: { alBorrarClave: () => void }) {
   const conexion = usarAlmacen((e) => e.conexion);
   const activos = usaPermisos(conexion);
+  const { fase, autorizada } = useCuenta();
+  const conCuenta = fase === 'dentro' && autorizada;
   const [huella, setHuella] = useState('');
   const [probando, setProbando] = useState(false);
   const [aviso, avisar] = useAviso(12000);
@@ -96,17 +99,20 @@ function TarjetaClave({ alBorrarClave }: { alBorrarClave: () => void }) {
         </Nota>
       ) : (
         <Nota>
-          <b>En este navegador y en cada URL.</b> Para sacarla de las URLs, guárdala en Supabase (Edge Functions →
-          Secrets) junto con esta huella, que identifica a este panel y no es secreta. Los pasos están en el
-          README, sección 8.4.
+          <b>En este navegador y en cada URL.</b>{' '}
+          {conCuenta
+            ? 'Tu cuenta ya está autorizada para usar la clave guardada en Supabase: pulsa el botón para sacarla de las URLs.'
+            : 'Para sacarla de las URLs, entra con tu cuenta en Ajustes → Mi cuenta. Sin cuenta, hay que autorizar esta huella en Supabase (README, sección 8.4).'}
         </Nota>
       )}
-      <div className="campos separado-arriba">
-        <label>
-          Huella de este panel (PANEL_AUTORIZADO):
-          <input readOnly value={huella} onFocus={(e) => e.target.select()} />
-        </label>
-      </div>
+      {fase === 'fuera' ? (
+        <div className="campos separado-arriba">
+          <label>
+            Huella de este panel (PANEL_AUTORIZADO):
+            <input readOnly value={huella} onFocus={(e) => e.target.select()} />
+          </label>
+        </div>
+      ) : null}
       <div className="fila-acciones separado-arriba">
         <button className="principal" onClick={() => { void comprobar(); }} disabled={probando}>
           {probando ? 'Comprobando…' : activos ? 'Comprobar' : 'Comprobar y activar'}
