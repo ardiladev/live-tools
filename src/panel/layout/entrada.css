@@ -49,6 +49,7 @@
   height: auto;
   margin-bottom: 12px;
   padding: 14px 16px;
+  justify-content: start;
   justify-items: start;
   gap: 4px;
   font-size: 14px;
