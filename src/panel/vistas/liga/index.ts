@@ -6,6 +6,6 @@ import { VistaLiga } from './VistaLiga';
 export const liga: DefinicionVista = {
   id: 'liga',
   titulo: 'Liga de la semana',
-  descripcion: 'Cada ronda de la Carrera, el Activador, la Batalla, la Barra de activación y el Duelo VS le da 1 victoria a la bailarina que más monedas juntó; las victorias se suman toda la semana (desempate: monedas). Su widget muestra la tabla y, al cerrar la semana, el cartel de la campeona.',
+  descripcion: 'Cada ronda de la Carrera, el Activador, la Batalla, la Barra de activación, el Duelo VS y la batalla PK de Zukaa le da 1 victoria a la bailarina que más monedas juntó; las victorias se suman toda la semana (desempate: monedas). Su widget muestra la tabla y, al cerrar la semana, el cartel de la campeona.',
   Componente: VistaLiga,
 };

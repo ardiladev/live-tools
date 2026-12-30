@@ -97,7 +97,7 @@ export function VistaMascotas() {
         </div>
         <Nota>
           Diamantes de todos sus LIVE, según el <a href="#/bailarinas">Registro de bailarinas</a>. El Registro solo anota los regalos de quien se unió a una bailarina
-          con su número, durante una competencia o un show; los demás regalos no cuentan.
+          con su número en una competencia o un show, y todos los que llegan mientras una está al frente en la rotación de Zukaa. Los demás no cuentan.
         </Nota>
       </Tarjeta>
 

@@ -55,7 +55,7 @@ export function normalizarIdsBailarinas(bi: unknown): string[] {
 }
 
 /** Las competencias que suman a la liga (el `c` de cada ronda). */
-export type Competencia = 'carrera' | 'marcador' | 'batalla' | 'activacion' | 'duelo' | 'show';
+export type Competencia = 'carrera' | 'marcador' | 'batalla' | 'activacion' | 'duelo' | 'zukaa' | 'show';
 
 /** Cuántas victorias vale una ronda: `p` (el Show por rondas, de 0 a 10) o 1. */
 export const pesoDe = (d: Pick<DatosLiga, 'p'>): number =>

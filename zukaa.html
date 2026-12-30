@@ -1,0 +1,21 @@
+<!doctype html>
+<!--
+  zukaa.html — Widget «Zukaa» para OBS / TikTok LIVE Studio (1080 × 1920).
+  Tres momentos con las mismas bailarinas: la batalla PK (de 2 a 8), la rotación en solitario (una al
+  frente por turno, con votos del público) y la clasificación de la noche. El panel (Juegos →
+  Competencias → Zukaa) elige qué se ve y maneja los relojes; todo llega en vivo por Supabase.
+  Código (React + TypeScript): src/widgets/zukaa/ · se compila con Vite (ver vite.config.ts).
+-->
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zukaa — overlay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500;600;700;800&display=swap">
+</head>
+<body>
+  <div id="raiz"></div>
+  <script type="module" src="/src/widgets/zukaa/main.tsx"></script>
+</body>
+</html>

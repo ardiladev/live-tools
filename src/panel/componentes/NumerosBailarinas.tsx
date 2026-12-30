@@ -73,7 +73,7 @@ export function TarjetaNumeros() {
       <Nota>
         {textoNumeros(estado)} Cambian al pulsar «Nueva semana» en la <a href="#/liga">Liga de la semana</a>; quien se activa a mitad{' '}
         de semana recibe el siguiente número libre.{' '}
-        En la Carrera, el Activador, la Batalla, la Barra de activación y el Duelo VS la única forma de unirse a una bailarina es{' '}
+        En la Carrera, el Activador, la Batalla, la Barra de activación, el Duelo VS y la batalla PK de Zukaa la única forma de unirse a una bailarina es{' '}
         escribir su número en el chat (se ve encima de su foto mientras la ronda está en curso). Desde ahí, cualquier regalo de esa{' '}
         persona le suma. Al terminar el tiempo, en la ronda siguiente hay que volver a escribirlo.
       </Nota>
