@@ -123,7 +123,7 @@ las URLs de OBS y lo guardado siguen igual.
 |  | Con el chat | Encuesta | (`encuesta.html`) El chat vota escribiendo A, B, C… (o el número o la opción); las barras crecen en vivo. Reloj de la votación, pregunta, 2 a 6 opciones, cambiar el voto y, opcional, votos extra por regalos. Ver [4.15](#415-fase-5-encuesta-trivia-sorteo-bingo-pausa-y-lluvia). |
 |  |  | Trivia | (`encuesta.html`, su propia URL) Como la encuesta, con una **respuesta correcta** que se revela al cerrar y quién acertó primero (vale la primera respuesta). Ver [4.15](#415-fase-5-encuesta-trivia-sorteo-bingo-pausa-y-lluvia). |
 |  |  | Sorteo | (`encuesta.html`, su propia URL) Entra quien escribe la **palabra clave** o envía el regalo elegido; opcional, boletos extra por regalos. **Sortear** elige al ganador con una animación; **Cerrar/Abrir inscripciones** y **Nuevo sorteo**. Ver [4.15](#415-fase-5-encuesta-trivia-sorteo-bingo-pausa-y-lluvia). |
-| Superposiciones | Metas | Likes · Seguidores · Compartidos · Monedas | Barra de progreso con meta, título, color propio opcional (si no, el acento del estilo) y acción al alcanzarla (duplicar, volver a empezar o dejarla llena). |
+| Superposiciones | Metas | Likes · Seguidores · Compartidos · Monedas | Barra de progreso con meta, título, color propio opcional (si no, el acento del estilo) y acción al alcanzarla (duplicar, volver a empezar o dejarla llena). El progreso sobrevive a las recargas de OBS; **Empezar de cero** lo pone en 0. |
 |  | Alertas | Alertas de eventos | Aviso animado por regalos, seguidores y compartidos, en fila, con sonido y mínimo de monedas. **Lluvia de regalos** (Personalizar): con un regalo grande caen confeti y monedas a pantalla completa, del color de la bailarina. Ver [4.15](#415-fase-5-encuesta-trivia-sorteo-bingo-pausa-y-lluvia). |
 |  |  | Acciones por regalo o comando | Reglas «si llega este regalo o escriben este comando, haz esto»: mensaje, imagen o GIF, confeti, sonido o un reto a la Cola. Hasta 30, con cantidad mínima y descanso entre disparos. |
 |  | Reconocimiento | Mensaje VIP destacado | Cuando alguien envía regalos por encima del **umbral**, fija en pantalla su último mensaje del chat por unos segundos (si no escribió, un agradecimiento con su nombre). Los VIP hacen fila. **Quitar el mensaje actual** y **Probar en OBS** en vivo. |
@@ -133,6 +133,7 @@ las URLs de OBS y lo guardado siguen igual.
 | Actividad | En vivo | Eventos en vivo | Conecta el panel al LIVE: contadores (espectadores, likes, seguidores, compartidos, monedas, regalos, mensajes), lista de eventos con filtros y regalos de la sesión. |
 |  | Regalos | Buscador de regalos | Catálogo permanente con el ID de cada regalo recibido. Nombres propios, búsqueda, “Copiar ID”, “Usar en ruleta” / “Usar en premium”, agregar a mano, conexión automática y seguimiento de regalos que cambian de código. |
 | Ajustes | Cuenta | Conexión con TikTok | Usuario de TikTok y API key de Euler Stream, compartidos por todos los widgets. |
+|  |  | Copia de seguridad | Exporta todo lo del panel a un archivo `.json` y lo restaura aquí o en otro navegador, sin volver a copiar las URLs. **El archivo contiene la API key y el secreto de Supabase: es privado.** |
 
 Cada widget tiene una tarjeta con:
 
@@ -225,7 +226,7 @@ documenta, con su interfaz TypeScript, en `src/widgets/<widget>/config.ts`):
 | Widget | Claves de configuración |
 |---|---|
 | `ruleta.html` | `g` id del regalo · `r` texto en pantalla · `gpr` giros por regalo · `max` tope por combo · `p` premios `[[texto, peso], …]` · `oc` ocultar sin giros (1/0) · `so` sonido (1/0) · `in` letrero «Envía … para girar» en reposo (1/0) · `img` miniatura del regalo (del Buscador de regalos) · `pm` 1 = ruleta premium (su propio estilo) |
-| `meta.html` | `t` tipo (`likes`/`follows`/`shares`/`monedas`) · `o` objetivo · `ti` título · `col` color · `al` al alcanzar (`duplicar`/`reiniciar`/`nada`) · `s` sonido · `cf` confeti al alcanzarla (1 = sí) · `cd` segundos que sigue saliendo (0 = mientras la meta esté llena; sin clave = 5) |
+| `meta.html` | `t` tipo (`likes`/`follows`/`shares`/`monedas`) · `o` objetivo · `ti` título · `col` color · `al` al alcanzar (`duplicar`/`reiniciar`/`nada`) · `s` sonido · `cf` confeti al alcanzarla (1 = sí) · `cd` segundos que sigue saliendo (0 = mientras la meta esté llena; sin clave = 5) · `ro` ronda (una nueva = conteo en 0; sin clave = 0) |
 | `alertas.html` | `ev` eventos `{regalo, follow, share}` · `min` monedas mínimas · `d` segundos · `s` sonido · `ll` Lluvia de regalos `{m monedas mínimas, d segundos, b [{nu número, c color, n nombre}]}` (URLs viejas: `g` activador) y `pr` precios (solo encendida) |
 | `acciones.html` | `rg` reglas `[{i id, t r/c (regalo o comando), g id del regalo, gn su nombre, gi su imagen, n cantidad mínima, c comando, x mensaje, im imagen (URL), cf confeti (1/0), s sonido, rt reto, d segundos en pantalla, e segundos de descanso}]` · `rc` Cola de retos |
 | `batalla.html` | `a`, `b` equipos `{n nombre, g id del regalo, v monedas por regalo, c color, av foto (URL https), img imagen del regalo}` · `ro` ronda (al cambiar, puntos a 0) · `s` sonido · `cr` con cronómetro (1/0) · `t` reloj `{e, d, fin, r}` · `rv` ronda de victorias (al cambiar, victorias a 0) |
@@ -498,6 +499,7 @@ Los mensajes solo se aceptan si vienen del mismo origen.
 | `src/panel/App.tsx`, `src/panel/layout/` | Riel, menú desplegable (en celular, cajón con las categorías arriba), barra superior (con la textura estática) y la vista actual con su cabecera |
 | `src/panel/rutas.ts` + `useRuta.ts` | **Mapa del panel** (categorías → grupos → vistas) y navegación por `#/id-de-vista`. Agregar una función empieza aquí |
 | `src/panel/estado/almacen.ts` | El estado del panel (Zustand + Immer), guardado en el navegador con **la misma clave y la misma forma de antes** (`localStorage`, `panel-live`): conexión, ajustes de cada widget, catálogo de regalos, estilos, identificadores y secreto de Supabase. Une lo que guardan otras pestañas |
+| `src/panel/estado/copia.ts` | Copia de seguridad (Ajustes → Copia de seguridad): arma, revisa y restaura el archivo `.json` con todo el estado del panel, claves incluidas |
 | `src/panel/estado/sincronizar.ts` | Cambios en vivo: cada vista registra al cargarse la configuración de su widget (una función **pura** del estado); al cambiar algo, la sube a Supabase 0,6 s después del último cambio; las órdenes de juego (`subir`) van de inmediato; si falla, reintenta (5 s → 1 min) |
 | `src/panel/estado/envivo.ts` | Conexión del panel al LIVE (un servicio fuera de React) y sus hooks: `useEnVivo`, `useEnVivoAcompasado` (repinta como mucho cada N ms) y `useConexionEnVivo` |
 | `src/panel/componentes/` | `ui.tsx` (`Tarjeta`, `Campo`, `Casilla`, `Deslizador`, `Segmentado`, `Nota`, `Aviso`…), `TarjetaWidget.tsx` (URL, estado de los cambios en vivo, pruebas y vista previa), `EditorEstilo.tsx` y `piezasJuego.tsx` (reloj de la ronda, duración, lista de regalos) |
@@ -1261,10 +1263,10 @@ Si algún día hay que rehacer la base (otro proyecto, por ejemplo): Dashboard �
 - **El catálogo de regalos vive en un solo navegador** y solo anota mientras el panel está abierto y conectado.
   Puedes poner el panel en OBS como **dock de navegador** para que esté abierto siempre que transmites.
   Ese dock tendrá su propia lista, separada de la de Chrome.
-- **Las metas empiezan en 0** cada vez que se abre o recarga la fuente en OBS. Los **juegos** (carrera, marcador,
-  batalla, barra de activación, jefe, subathon y subathon extensible, bóveda, trono y repertorio), en cambio, guardan
-  su progreso en el navegador de OBS
-  (`live-tools:<juego>:<w>`) y lo conservan al recargar, hasta que el panel los reinicia.
+- **Las metas y los juegos** (carrera, marcador, batalla, barra de activación, jefe, subathon y subathon extensible,
+  bóveda, trono y repertorio) guardan su progreso en el navegador de OBS
+  (`live-tools:<juego>:<w>`) y lo conservan al recargar, hasta que el panel los reinicia. Una meta también sigue en el
+  LIVE siguiente: pulsa **Empezar de cero** si quieres contar desde 0. Lo que pasa con la fuente cerrada no se cuenta.
 - **El reloj de la carrera usa la hora del computador.** El panel guarda la hora en que termina la ronda; si el
   panel y OBS están en computadores distintos con la hora desajustada, los relojes no coinciden.
 - **Carrera:** cada integrante necesita un regalo distinto (si dos tienen el mismo, solo suma el primero). Como
@@ -1280,7 +1282,8 @@ Si algún día hay que rehacer la base (otro proyecto, por ejemplo): Dashboard �
 - La **API key va dentro de las URLs** de los widgets (en el fragmento `#`, que no se envía a ningún servidor).
   Cualquiera que vea la URL completa puede usar tu clave: **no la muestres en pantalla ni la compartas**.
   Si se filtra, bórrala en el panel de Euler Stream y crea otra.
-- El panel guarda usuario, clave, catálogo y el secreto de Supabase **solo en tu navegador** (`localStorage`).
+- El panel guarda usuario, clave, catálogo y el secreto de Supabase **solo en tu navegador** (`localStorage`)
+  y en las copias de seguridad que exportes: guarda esos archivos en un lugar privado.
   En Supabase solo queda la configuración de los widgets (premios, títulos, colores…).
 - El repositorio no guarda claves privadas: la API key de Euler solo vive en el navegador y en las URLs que
   copias. La clave de Supabase que está en `src/nucleo/nube.ts` es la **pública** (hecha para ir en páginas web); la tabla
@@ -1371,7 +1374,7 @@ válida». Quítalo al terminar (con `fondo=1` el fondo deja de ser transparente
 | Un regalo no suma en la barra de activación | Quien lo envió no se ha unido a ningún equipo (primero hay que enviar un activador), el reloj no está en marcha o la ronda ya terminó | Envía el regalo activador de un equipo y pulsa **Iniciar** (o **Nueva ronda**) |
 | Pulso Iniciar y el widget no cambia | La URL se copió desde el panel de **otro navegador** (cada navegador tiene sus identificadores) | Copia la URL desde el panel que usas y reemplázala en la fuente |
 | Un widget cuenta los likes y otro no, en el mismo LIVE | Las dos fuentes no están conectadas igual (cuenta, clave o versión) | Revisa las dos con `?fondo=1` y vuelve a copiar la URL de la que falla |
-| La meta de likes va por detrás del contador de TikTok | La meta cuenta desde que se abrió la fuente (o la fuente tiene código de antes de la corrección de likes) | Abre o recarga la fuente al empezar el LIVE |
+| La meta de likes va por detrás del contador de TikTok | La meta no cuenta lo que pasa con la fuente cerrada (o la fuente tiene código de antes de la corrección de likes) | Abre la fuente al empezar el LIVE y pulsa **Empezar de cero** en la meta |
 | Cambié de cuenta en Ajustes y todo sigue con la anterior | Panel o fuentes con código viejo | Recarga el panel y las fuentes; desde entonces el usuario llega solo a los widgets (la clave no: si la cambias, copia de nuevo las URLs) |
 | «Demasiadas conexiones» o deja de conectar al final del día | Límites del plan gratuito de Euler (2.500 solicitudes al día): cada fuente abierta reintenta cada minuto mientras no estás en vivo | Cierra o desactiva las fuentes que no usas, o pasa las dinámicas a la **escena única** (una sola conexión para todas) |
 | En la escena única una dinámica no aparece o sale con sus ajustes por defecto | Su configuración tiene un problema (la vista de la escena lo muestra en rojo) o la fuente de LIVE Studio se cargó antes de publicar | Corrige el aviso en su vista; en LIVE Studio, «Actualizar» la fuente de la escena |

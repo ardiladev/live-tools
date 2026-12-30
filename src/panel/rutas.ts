@@ -27,6 +27,7 @@ import { bingo, boveda, mapa } from './vistas/boveda';
 import { carrera } from './vistas/carrera';
 import { cola } from './vistas/cola';
 import { conexion } from './vistas/conexion';
+import { copia } from './vistas/copia';
 import { destacado } from './vistas/destacado';
 import { duelo } from './vistas/duelo';
 import { show } from './vistas/show';
@@ -125,7 +126,7 @@ export const CATEGORIAS: Categoria[] = [
     corto: 'Ajustes',
     icono: 'ajustes',
     grupos: [
-      { id: 'cuenta', titulo: 'Cuenta', vistas: [conexion] },
+      { id: 'cuenta', titulo: 'Cuenta', vistas: [conexion, copia] },
     ],
   },
 ];

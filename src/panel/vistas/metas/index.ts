@@ -11,7 +11,7 @@ function crearVista(tipo: TipoMeta): DefinicionVista {
   return {
     id: idMeta(tipo),
     titulo: t.titulo,
-    descripcion: `Una barra de progreso que se llena con ${t.titulo.toLowerCase()} durante el LIVE. Cuenta desde que se abre la fuente en OBS.`,
+    descripcion: `Una barra de progreso que se llena con ${t.titulo.toLowerCase()} durante el LIVE. El progreso se conserva aunque OBS recargue la fuente.`,
     Componente: () => createElement(VistaMeta, { tipo }),
   };
 }
