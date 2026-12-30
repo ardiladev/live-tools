@@ -43,9 +43,11 @@ export interface PropsFinalJuego {
   liga?: Liga;
   competencia?: Competencia;
   bailarinas?: readonly (readonly string[])[];
+  /** Duelo VS a varias rondas: quién ganó la serie (-1 = sigue). Va con el resultado, para el Torneo. */
+  serie?: number;
 }
 
-export function FinalJuego({ reloj, lectura, puntos, equipos, final, ronda, widget, sonido, liga = SIN_LIGA, competencia = 'batalla', bailarinas = [] }: PropsFinalJuego) {
+export function FinalJuego({ reloj, lectura, puntos, equipos, final, ronda, widget, sonido, liga = SIN_LIGA, competencia = 'batalla', bailarinas = [], serie }: PropsFinalJuego) {
   const cerrada = useRondaCerrada(lectura, reloj); // (hooks/useLiga.ts)
   const perdedor = perdedorDe(puntos);
   const maximo = Math.max(0, ...puntos);
@@ -55,7 +57,7 @@ export function FinalJuego({ reloj, lectura, puntos, equipos, final, ronda, widg
 
   // 1. El resultado de la ronda, a Supabase (una vez por ronda).
   useEffect(() => {
-    if (cerrada) mandarResultado(widget, ronda, { g: ganador, p: [...puntos] });
+    if (cerrada) mandarResultado(widget, ronda, { g: ganador, p: [...puntos], ...(serie === undefined ? {} : { sg: serie }) });
   }, [cerrada, ronda]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 1b. La victoria, a la Liga de la semana (una vez por ronda).

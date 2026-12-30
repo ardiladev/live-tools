@@ -25,6 +25,7 @@ import * as duelo from '../duelo/config';
 import { ID, POR_DEFECTO } from './config';
 import {
   armarCuadro, campeonaDe, MAX_TORNEO, MIN_TORNEO, mezclar, nombreRonda, propagar, type Partido,
+  finDelCruce,
 } from './cuadro';
 
 const LEER_CADA_MS = 4000;
@@ -87,6 +88,8 @@ export function VistaTorneo() {
       if (d.equipos[0]) d.equipos[0].bailarinas = [partido.a];
       if (d.equipos[1]) d.equipos[1].bailarinas = [partido.b];
       d.ronda = ronda;
+      d.serie = ronda; // cada cruce empieza su propia cuenta de rondas
+      d.anulada = -1;
       d.reloj = { e: 'listo', fin: 0, r: 0 };
     });
     cambiarCfg((a) => {
@@ -116,13 +119,13 @@ export function VistaTorneo() {
   useIntervalo(() => {
     if (!actual || !partidoActual || partidoActual.ganador || !partidoActual.ronda || !idDuelo || !nubeActiva()) return;
     leerResultados(idDuelo).then((lista) => {
-      const res = lista.find((x) => Number(x.ronda) >= partidoActual.ronda);
-      if (!res) return;
+      const fin = finDelCruce(lista, partidoActual.ronda);
+      if (fin === null) return;
       const estado = obtener();
       const t = estado.widgets[ID] as { actual?: number[] } | undefined;
       if (t?.actual?.[0] !== actual.r || t?.actual?.[1] !== actual.p) return; // cambió mientras se leía
-      if (res.datos.g === 0) ganadora(actual.r, actual.p, partidoActual.a);
-      else if (res.datos.g === 1) ganadora(actual.r, actual.p, partidoActual.b);
+      if (fin === 0) ganadora(actual.r, actual.p, partidoActual.a);
+      else if (fin === 1) ganadora(actual.r, actual.p, partidoActual.b);
       else {
         cambiarCfg((a) => { a.actual = []; });
         avisar('El duelo terminó empatado: vuelve a jugarlo o elige la ganadora a mano.', { error: true });
@@ -189,7 +192,8 @@ export function VistaTorneo() {
         <Nota>
           Es el reloj del <a href="#/duelo">Duelo VS</a> (su widget va en pantalla completa en LIVE Studio). Cuando el duelo termina, la ganadora
           pasa sola al cruce siguiente: el widget del duelo en OBS anota el resultado y esta vista lo lee cada pocos segundos (con el panel
-          abierto). Si terminan empatadas, o para corregir, elige la ganadora a mano en el cruce. Pon también el widget del torneo para mostrar
+          abierto). A varias rondas (se eligen en el Duelo VS), pasa quien gane la serie: entre ronda y ronda, pulsa «Nueva ronda».
+          Si terminan empatadas, o para corregir, elige la ganadora a mano en el cruce. Pon también el widget del torneo para mostrar
           el cuadro entre duelo y duelo (recomendado 1920 × 1080).
         </Nota>
       </Tarjeta>

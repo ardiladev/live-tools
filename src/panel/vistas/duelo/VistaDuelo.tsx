@@ -13,6 +13,7 @@
 
 import type { Draft } from 'immer';
 import { DATOS_EFECTO, efectoDeRonda, MAX_CARTEL, type EleccionEfecto } from '../../../widgets/duelo/config';
+import { metaDe, type MejorDe } from '../../../widgets/duelo/serie';
 import { OpcionesConteo } from '../../componentes/Modulos';
 import { OpcionesFinal } from '../../componentes/OpcionesFinal';
 import { fuenteDe } from '../../datos/modulos';
@@ -53,11 +54,17 @@ const DESCRIPCION_EFECTO: Record<EleccionEfecto, string> = {
   tormenta: 'Llega una nube negra sobre ella: lluvia, rayos y un charco a sus pies.',
 };
 
+const OPCIONES_RONDAS: ReadonlyArray<readonly [MejorDe, string]> = [
+  [1, 'Una ronda'],
+  [3, 'Mejor de 3'],
+  [5, 'Mejor de 5'],
+];
+
 const TEXTOS: TextosReloj = {
   listo: ['Listo: al iniciar salen los números y el público se une', 'Iniciar'],
   corre: ['En juego: los regalos suman', 'Iniciar'],
   pausa: ['En pausa: los regalos no suman', 'Reanudar'],
-  fin: ['Terminó el duelo: quien perdió queda atrapada hasta la próxima ronda', 'Nueva ronda'],
+  fin: ['Terminó la ronda: quien perdió queda atrapada hasta la próxima ronda', 'Nueva ronda'],
 };
 
 
@@ -108,8 +115,22 @@ export function VistaDuelo() {
 
   /** Monedas y equipos en 0, reloj detenido con la duración completa y nadie atrapada. */
   function reiniciar(): void {
+    cambiarCfg((a) => { a.serie = Date.now(); a.anulada = -1; });
     reloj.reiniciar();
-    avisarReinicio('Duelo reiniciado: las dos vuelven a 0 monedas, quedan libres y el público tiene que volver a unirse.');
+    avisarReinicio('Duelo reiniciado: las dos vuelven a 0 (monedas y rondas ganadas), quedan libres y el público tiene que volver a unirse.');
+  }
+
+  /** Otra cantidad de rondas: la serie empieza en la ronda de ahora (o en la próxima, si esta ya terminó). */
+  function elegirRondas(mejorDe: MejorDe): void {
+    if (mejorDe === cfg.mejorDe) return;
+    cambiarCfg((a) => { a.mejorDe = mejorDe; a.serie = estado === 'fin' ? Date.now() : a.ronda; a.anulada = -1; });
+  }
+
+  /** Vuelve a jugar esta ronda: si ya la había ganado alguien, esa victoria no cuenta. Las demás se quedan. */
+  function repetirRonda(): void {
+    cambiarCfg((a) => { a.anulada = a.ronda; });
+    reloj.reiniciar();
+    avisarReinicio('Se repite la ronda: las monedas vuelven a 0 y las rondas ya ganadas se quedan.');
   }
 
   return (
@@ -121,7 +142,7 @@ export function VistaDuelo() {
         forma="vertical"
         // El reinicio, el reloj, el efecto y los carteles llegan a la vista previa sin recargarla
         // (no se pierden los regalos de prueba).
-        sinRecargar={['ro', 't', 'ef', 'am', 'tp', 'tg']}
+        sinRecargar={['ro', 't', 'ef', 'am', 'tp', 'tg', 'mj', 'se', 'an']}
         personalizar={(
           <>
             <Casilla texto="Sonidos (alguien se une, cambia quién va ganando, final y el efecto al caer)" marcada={cfg.sonido} alCambiar={(v) => cambiarCfg((a) => { a.sonido = v; })} />
@@ -139,13 +160,23 @@ export function VistaDuelo() {
       />
 
       <Tarjeta titulo="Ronda" ancha>
-        <PanelReloj reloj={reloj} />
+        <Segmentado etiqueta="Rondas que se disputan:" opciones={OPCIONES_RONDAS} valor={cfg.mejorDe} alCambiar={elegirRondas} />
+        <p className="nota">
+          {cfg.mejorDe === 1
+            ? 'El duelo se decide en una sola ronda.'
+            : `Gana el duelo la primera que se lleve ${metaDe(cfg.mejorDe)} rondas. Al terminar cada una, pulsa «Nueva ronda». Una ronda empatada se vuelve a jugar.`}
+          {' Se ve en el centro de la pantalla. Al cambiarlo, la cuenta de rondas empieza de cero.'}
+        </p>
+        <div className="separado-arriba"><PanelReloj reloj={reloj} /></div>
         <div className="fila-acciones separado-arriba">
           <BotonesReloj reloj={reloj} />
           <button onClick={terminarAhora} disabled={estado !== 'corre' && estado !== 'pausa'} title="Pone el reloj en 0: a los 3 segundos quien va perdiendo se queda atrapada con su cartel">
             Terminar ahora
           </button>
-          <button onClick={reiniciar} title="Detiene el reloj, pone a las dos en 0, las libera y saca a todos de sus equipos">Reiniciar duelo</button>
+          <button onClick={reiniciar} title="Detiene el reloj, pone a las dos en 0 (monedas y rondas ganadas), las libera y saca a todos de sus equipos">Reiniciar duelo</button>
+          {cfg.mejorDe > 1 && (
+            <button onClick={repetirRonda} title="Vuelve a jugar esta ronda sin perder las otras: si ya tenía ganadora, esa victoria se quita">Repetir esta ronda</button>
+          )}
         </div>
         <CampoDuracion etiqueta="Duración de cada ronda (segundos):" valor={cfg.duracion} duracionS={duracionS} alCambiar={(v) => cambiarCfg((a) => { a.duracion = v; })} />
         <NumerosCompetencia ids={equipos.flatMap((e) => e.miembros.map((b) => b.id))} />

@@ -5,9 +5,9 @@
 // divisoria de oro las separa. Arriba, el reloj, la barra de activación de 2 cuadrantes con la
 // burbuja de cada bailarina a su lado (el nombre encima y su número debajo) y los puntajes dentro;
 // debajo de la barra, las burbujas de quienes apoyan a cada una (Hilera.tsx).
-// Abajo, el aviso.
+// Abajo, el aviso. En el centro, sobre la línea, las rondas de la serie (Serie.tsx, serie.ts).
 // Durante TODO el duelo, la mitad de quien va perdiendo ya se ve presa del efecto elegido
-// (Efectos.tsx); si la pasa, se libera (el efecto se va) y el efecto cae sobre la otra.
+// (lo pinta luz/CapaLuz.tsx, iluminado por pases; sin gráfica, Efectos.tsx); si la pasa, se libera (el efecto se va) y el efecto cae sobre la otra.
 // Al terminar el tiempo (y los 3 s de gracia), quien perdió se queda presa con su cartel y la
 // mitad de quien ganó se ilumina. Así se queda hasta la próxima ronda.
 // Reglas en motor.ts (las de la Barra de activación); diseño en duelo.css y efectos.css.
@@ -33,9 +33,13 @@ import type { EquipoBarraActivacion } from '../barraActivacion/config';
 import { avisoDe, quienGana } from '../barraActivacion/motor';
 import { conAlfa } from '../../nucleo/tema';
 import { mezclar, type ConfigDuelo, type Efecto as TipoEfecto } from './config';
-import { Efecto, sonarEfecto, Victoria } from './Efectos';
+import { CartelEfecto, Efecto, sonarEfecto, Victoria } from './Efectos';
 import { Hilera } from './Hilera';
+import { Serie } from './Serie';
+import { conGanador, marcadorDe } from './serie';
 import { anchosDuelo, crearMotorDuelo, faseDuelo, type EstadoDuelo, type FaseDuelo, type MotorDuelo } from './motor';
+import { CapaLuz } from './luz/CapaLuz';
+import { ventaja, type EstadoMitad } from './luz/motorLuz';
 import './duelo.css';
 import './efectos.css';
 
@@ -90,6 +94,21 @@ export function Duelo() {
   }, [duelo.fase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const { equipos, puntos } = estado;
+  // Los efectos con luz (WebGL). Si el equipo no puede, los de siempre (SVG y CSS).
+  const [conLuz, setConLuz] = useState(true);
+  const enFinal = duelo.fase === 'atrapada';
+
+  // Las rondas ganadas (serie.ts). La de ahora se suma ya al pintar: FinalJuego la necesita en el mismo cuadro.
+  const marcador = estado.mejorDe
+    ? marcadorDe(conGanador(estado.serie, estado.ronda, duelo.ganador), estado.mejorDe, estado.ronda)
+    : null;
+  useEffect(() => { motor.anotarRonda(estado.ronda, duelo.ganador); }, [estado.ronda, duelo.ganador]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const mitadLuz = (i: 0 | 1): EstadoMitad => ({
+    efecto: duelo.perdedor === i ? estado.efecto : duelo.ganador === i ? 'victoria' : null,
+    color: equipos[i]?.color ?? '#D4AF37',
+    fuerza: enFinal ? 1 : ventaja(puntos),
+  });
   const medidas = anchosDuelo(puntos);
   const lider = quienGana(puntos);
   // Quien va ganando empuja la barra de la otra (en pausa y al terminar, la barra se queda quieta).
@@ -117,6 +136,7 @@ export function Duelo() {
     <>
       <main className="duelo" data-fase={duelo.fase} data-efecto={estado.efecto}>
         {/* Las dos mitades de la pantalla (debajo de todo) */}
+        {conLuz && <CapaLuz efecto={estado.efecto} mitades={[mitadLuz(0), mitadLuz(1)]} alFallar={() => setConLuz(false)} />}
         {equipos.map((e, i) => (
           <Mitad
             key={`${estado.ronda}-${i}`}
@@ -124,13 +144,17 @@ export function Duelo() {
             equipo={e}
             efecto={estado.efecto}
             modo={duelo.perdedor === i ? 'atrapada' : duelo.ganador === i ? 'gana' : 'libre'}
-            final={duelo.fase === 'atrapada'}
+            final={enFinal}
+            conLuz={conLuz}
             estado={estado}
           />
         ))}
 
         {/* La línea divisoria, de arriba abajo */}
         <div className="divisoria" aria-hidden="true" />
+
+        {/* En el centro: qué ronda es y cuántas lleva cada una */}
+        {marcador && <Serie marcador={marcador} equipos={equipos} />}
 
         <header className="hud">
           <div className={urgente ? 'reloj cristal urgente' : 'reloj cristal'} role="timer" data-estado={lectura.estado}>
@@ -171,7 +195,8 @@ export function Duelo() {
       <FinalJuego
         reloj={estado.reloj} lectura={lectura} puntos={estado.puntos} equipos={estado.equipos}
         final={estado.final} ronda={estado.ronda} widget={estado.widget} sonido={estado.sonido}
-        liga={estado.liga} competencia="duelo" bailarinas={estado.equipos.map((e) => e.bailarinas)}
+        liga={estado.liga} competencia="duelo"
+        serie={marcador && marcador.mejorDe > 1 ? marcador.ganador ?? -1 : undefined} bailarinas={estado.equipos.map((e) => e.bailarinas)}
       />
       <PildoraEstado widget={widget} />
     </>
@@ -185,8 +210,8 @@ export function Duelo() {
 
 type ModoMitad = 'libre' | 'atrapada' | 'gana';
 
-function Mitad({ lado, equipo, efecto, modo, final, estado }: {
-  lado: (typeof LADOS)[number]; equipo: EquipoBarraActivacion; efecto: TipoEfecto; modo: ModoMitad; final: boolean; estado: EstadoDuelo;
+function Mitad({ lado, equipo, efecto, modo, final, conLuz, estado }: {
+  lado: (typeof LADOS)[number]; equipo: EquipoBarraActivacion; efecto: TipoEfecto; modo: ModoMitad; final: boolean; conLuz: boolean; estado: EstadoDuelo;
 }) {
   const atrapada = modo === 'atrapada';
   // Cada vez que vuelve a quedar atrapada, el efecto entra otra vez desde el principio (`vez`);
@@ -207,13 +232,15 @@ function Mitad({ lado, equipo, efecto, modo, final, estado }: {
 
   return (
     <section className={`mitad ${lado}`} data-modo={modo} style={coloresDe(equipo.color)} aria-label={equipo.nombre}>
-      {(atrapada || saliendo) && (
+      {conLuz && atrapada && final && <CartelEfecto tipo={efecto} texto={estado.cartelPierde} />}
+      {conLuz && modo === 'gana' && <CartelEfecto tipo="gana" texto={estado.cartelGana} />}
+      {!conLuz && (atrapada || saliendo) && (
         <div key={vez} className={atrapada ? 'efecto' : 'efecto saliendo'}>
           {/* El cartel («¡Congelada!»…) cae solo al final; durante el duelo basta con el efecto. */}
           <Efecto tipo={efecto} cartel={atrapada && final ? estado.cartelPierde : ''} />
         </div>
       )}
-      {modo === 'gana' && <Victoria cartel={estado.cartelGana} />}
+      {!conLuz && modo === 'gana' && <Victoria cartel={estado.cartelGana} />}
     </section>
   );
 }
