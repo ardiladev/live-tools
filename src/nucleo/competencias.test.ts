@@ -13,6 +13,7 @@ import { crearMotorBatalla } from '../widgets/batalla/motor';
 import { crearMotorCarrera } from '../widgets/carrera/motor';
 import { crearMotorDuelo } from '../widgets/duelo/motor';
 import { crearMotorActivador } from '../widgets/activador/motor';
+import type { ConfigRegistro } from '../widgets/registro/config';
 import { crearMotorRegistro, ENVIO_MS } from '../widgets/registro/motor';
 
 const T = 1_793_898_000_000;
@@ -145,19 +146,22 @@ describe('Activador con números', () => {
   });
 });
 
-describe('Registro con números', () => {
-  function preparar(cp: RelojRonda[]) {
-    const mandar = vi.fn(async () => 1);
-    let n = 0;
-    const motor = crearMotorRegistro({ ahora: () => Date.now(), mandar, idNuevo: () => `id-${++n}`, prueba: false });
-    motor.aplicarConfig({
-      w: 'registro-prueba', nm: 1, cp, so: 1, ro: 0, pr: { 999: 99 },
-      bl: [{ i: 'ana', n: 'Ana', g: '100', v: 10, nu: 2 }, { i: 'bea', n: 'Bea', g: '200', v: 20, nu: 1 }],
-    });
-    const enviadas = (): FilaRegistro[] => mandar.mock.calls.flatMap((c) => (c as unknown as [string, FilaRegistro[]])[1]);
-    return { motor, enviadas };
-  }
+// Registro de bailarinas: Ana lleva el 2 y Bea el 1.
+const config = (cp: RelojRonda[], mas: Partial<ConfigRegistro> = {}): ConfigRegistro => ({
+  w: 'registro-prueba', nm: 1, cp, so: 1, ro: 0, pr: { 999: 99 },
+  bl: [{ i: 'ana', n: 'Ana', g: '100', v: 10, nu: 2 }, { i: 'bea', n: 'Bea', g: '200', v: 20, nu: 1 }],
+  ...mas,
+});
+function preparar(cp: RelojRonda[], mas: Partial<ConfigRegistro> = {}) {
+  const mandar = vi.fn(async () => 1);
+  let n = 0;
+  const motor = crearMotorRegistro({ ahora: () => Date.now(), mandar, idNuevo: () => `id-${++n}`, prueba: false });
+  motor.aplicarConfig(config(cp, mas));
+  const enviadas = (): FilaRegistro[] => mandar.mock.calls.flatMap((c) => (c as unknown as [string, FilaRegistro[]])[1]);
+  return { motor, enviadas };
+}
 
+describe('Registro con números', () => {
   it('con una competencia en curso, el número une y sus regalos se anotan', async () => {
     const { motor, enviadas } = preparar([{ e: 'listo', d: 60 }, corre()]);
     motor.alEvento(regalo('Leo', '100'));              // el activador de Ana ya no une
@@ -174,5 +178,75 @@ describe('Registro con números', () => {
     motor.alEvento(regalo('Leo', '999'));
     await vi.advanceTimersByTimeAsync(ENVIO_MS + 10);
     expect(enviadas()).toEqual([]);
+  });
+
+  // Fallo del 2026-12-30: el primer regalo de cada LIVE empezaba la sesión y borraba a todos los que
+  // ya habían escrito su número (con el regalo activador no pasaba: el mismo regalo volvía a unir).
+  it('el primer regalo de un LIVE nuevo no borra a quienes ya escribieron su número', async () => {
+    const { motor, enviadas } = preparar([{ e: 'corre', d: 60, fin: T + 60_000 }]);
+    motor.alEvento(chat('Leo', '1'));
+    motor.alEvento(regalo('Leo', '999'));
+    const otroDia = T + 24 * 3600 * 1000;
+    vi.setSystemTime(otroDia);
+    motor.aplicarConfig(config([{ e: 'corre', d: 60, fin: otroDia + 60_000 }], { so: 2 }));
+    motor.alEvento(chat('Leo', '1'));
+    motor.alEvento(chat('Mia', '2'));
+    motor.alEvento(regalo('Leo', '999'));
+    motor.alEvento(regalo('Mia', '999'));
+    await vi.advanceTimersByTimeAsync(ENVIO_MS + 10);
+    const filas = enviadas();
+    expect(filas.map((f) => [f.u, f.b])).toEqual([['Leo', 'bea'], ['Leo', 'bea'], ['Mia', 'ana']]);
+    expect(filas[0]?.s).not.toBe(filas[1]?.s);
+    expect(filas[1]?.s).toBe(filas[2]?.s);
+  });
+});
+
+describe('Registro con el Show por rondas', () => {
+  const show = (sw: ConfigRegistro['sw']) => preparar([], { sw });
+
+  it('durante el show anota los regalos de quien escribió un número (también si lo escribió antes de empezar)', async () => {
+    const { motor, enviadas } = show({ sh: 0, b: ['ana', 'bea'] });
+    motor.alEvento(chat('Leo', '1'));
+    motor.alEvento(regalo('Leo', '999')); // sin show en curso no se anota
+    motor.aplicarConfig(config([], { so: 2, sw: { sh: T, b: ['ana', 'bea'] } }));
+    motor.alEvento(regalo('Leo', '999'));
+    motor.alEvento(regalo('Leo', '999'));
+    motor.alEvento(regalo('Otro', '999')); // no escribió ningún número
+    await vi.advanceTimersByTimeAsync(ENVIO_MS + 10);
+    expect(enviadas().map((f) => [f.u, f.b, f.o])).toEqual([['Leo', 'bea', 'activador'], ['Leo', 'bea', 'apoyo']]);
+  });
+
+  it('las uniones siguen en el show siguiente y tras recargar, hasta «borrar uniones»', async () => {
+    const { motor } = show({ sh: T, b: ['ana', 'bea'] });
+    motor.alEvento(chat('Leo', '1'));
+    const { motor: recargado, enviadas } = preparar([], { so: 3, sw: { sh: T + 1000, b: ['ana', 'bea'] } });
+    recargado.alEvento(regalo('Leo', '999'));
+    recargado.aplicarConfig(config([], { so: 3, sw: { sh: T + 1000, b: ['ana', 'bea'], bu: T + 2000 } }));
+    recargado.alEvento(regalo('Leo', '999'));
+    await vi.advanceTimersByTimeAsync(ENVIO_MS + 10);
+    expect(enviadas().map((f) => f.b)).toEqual(['bea']);
+  });
+
+  it('el número de una bailarina que no está en el show no une, y al terminar el show no se anota', async () => {
+    const { motor, enviadas } = show({ sh: T, b: ['ana'] });
+    motor.alEvento(chat('Leo', '1'));
+    motor.alEvento(regalo('Leo', '999'));
+    motor.alEvento(chat('Mia', '2'));
+    motor.aplicarConfig(config([], { sw: { sh: 0, b: ['ana'] } }));
+    motor.alEvento(regalo('Mia', '999'));
+    await vi.advanceTimersByTimeAsync(ENVIO_MS + 10);
+    expect(enviadas()).toEqual([]);
+  });
+
+  it('con una competencia a la vez, manda el número que se escribió en ella', async () => {
+    const { motor, enviadas } = show({ sh: T, b: ['ana', 'bea'] });
+    motor.alEvento(chat('Leo', '1'));
+    motor.aplicarConfig(config([corre()], { sw: { sh: T, b: ['ana'] } }));
+    motor.alEvento(chat('Leo', '1'));
+    motor.alEvento(chat('Mia', '2'));
+    motor.alEvento(regalo('Leo', '999'));
+    motor.alEvento(regalo('Mia', '999'));
+    await vi.advanceTimersByTimeAsync(ENVIO_MS + 10);
+    expect(enviadas().map((f) => [f.u, f.b])).toEqual([['Leo', 'bea'], ['Mia', 'ana']]);
   });
 });

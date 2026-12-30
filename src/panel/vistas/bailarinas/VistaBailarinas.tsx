@@ -256,7 +256,8 @@ export function VistaBailarinas() {
         <Nota>
           Quien escribe en el chat el número de una bailarina mientras hay una competencia en curso (en marcha o en pausa) queda{' '}
           con ella: TODOS los regalos que envíe después se le anotan, hasta que escriba el de otra. Cuando termina la competencia,{' '}
-          nadie sigue con nadie: en la próxima hay que volver a escribir el número. Quien no ha escrito ninguno no se anota. En la{' '}
+          nadie sigue con nadie: en la próxima hay que volver a escribir el número. Quien no ha escrito ninguno no se anota. En el Show por{' '}
+          rondas también se anota, desde «Iniciar show» hasta «Terminar show», y el número vale para todos los shows. En la{' '}
           Subasta de canciones sigue valiendo el regalo de cada canción. Tras 2 horas sin regalos empieza otro LIVE solo;{' '}
           «Empezar un LIVE nuevo» lo hace ya.
         </Nota>

@@ -127,7 +127,7 @@ function TarjetaBailarina({ t, cfg, celebra }: { t: Tarjeta; cfg: AjustesPantall
               {cfg.monedasFans ? <span className="monedas-fan">{formato.format(m)}</span> : null}
             </li>
           ))}
-          {!t.fans.length ? <li className="sin-fans">Envía su activador para apoyarla</li> : null}
+          {!t.fans.length ? <li className="sin-fans">Escribe su número para apoyarla</li> : null}
         </ol>
       ) : null}
 

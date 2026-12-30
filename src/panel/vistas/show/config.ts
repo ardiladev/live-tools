@@ -17,8 +17,8 @@ import { CONFIG_INICIAL, MAX_BAILARINAS } from '../../../widgets/show/motor/moto
 import { MAX_ORDENES, type ConfigShow, type NombreOrden, type OrdenShow, type ReglasShow } from '../../../widgets/show/motor/config';
 import type { Comodin, Config, TipoComodin } from '../../../widgets/show/motor/tipos';
 import type { EstadoPanel } from '../../../tipos/panel';
-import { bailarinasActivas, fotosDe, type Bailarina } from '../../datos/bailarinas';
-import { ajustesDe, cambiarWidget, obtener } from '../../estado/almacen';
+import { bailarinasActivas, fotosDe, ID_REGISTRO, type Bailarina } from '../../datos/bailarinas';
+import { ajustesDe, cambiarWidget, obtener, tieneIdNube } from '../../estado/almacen';
 import { registrar, subir } from '../../estado/sincronizar';
 import { claveLiga } from '../../datos/liga';
 import { fijarAlIniciar, numerosVigentes, subirNumeros } from '../../datos/numeros';
@@ -172,13 +172,19 @@ function horaNueva(a: Pick<AjustesShow, 'ordenes' | 'inicio'>): number {
   return Math.max(Date.now(), ultima + 1);
 }
 
+/** El Registro de bailarinas anota según el show: se entera al mismo tiempo que OBS. */
+function subirConRegistro(): void {
+  void subir(ID);
+  if (tieneIdNube(obtener(), ID_REGISTRO)) void subir(ID_REGISTRO);
+}
+
 /** Manda una orden al show (pausar, saltar, eliminar a una…). */
 export function ordenar(c: NombreOrden, id?: string): void {
   cambiarWidget(ID, POR_DEFECTO, (a) => {
     const t = horaNueva(a);
     a.ordenes = [...a.ordenes, (id ? [t, c, id] : [t, c]) as OrdenShow].slice(-MAX_ORDENES);
   });
-  void subir(ID);
+  subirConRegistro();
 }
 
 /** Empieza un show nuevo desde cero (con los números de la semana). */
@@ -187,14 +193,14 @@ export function iniciarShow(): void {
   cambiarWidget(ID, POR_DEFECTO, (a) => {
     a.inicio = horaNueva(a);
   });
-  void subir(ID);
+  subirConRegistro();
   if (fijados) subirNumeros(ID);
 }
 
 /** Quita el show de la pantalla. */
 export function terminarShow(): void {
   cambiarWidget(ID, POR_DEFECTO, (a) => { a.inicio = 0; });
-  void subir(ID);
+  subirConRegistro();
 }
 
 /** El show tiene sus reglas de fábrica (no toca las bailarinas elegidas ni el show en curso). */

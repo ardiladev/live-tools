@@ -53,9 +53,9 @@ export const personaDe = (f: Pick<FilaHistorial, 'uid' | 'usuario'>): string =>
 export const centesimas = (n: number): number => Math.round(n * 100) / 100;
 
 export const TEXTO_ORIGEN: Record<Origen, string> = {
-  activador: 'Su activador',
+  activador: 'Primer regalo tras unirse',
   equipo: 'Regalo del equipo',
-  apoyo: 'Ya la había activado',
+  apoyo: 'Ya estaba con ella',
 };
 
 
@@ -71,7 +71,7 @@ export interface TotalBailarina {
   regalos: number;
   /** Personas distintas que le regalaron. */
   personas: number;
-  /** Veces que la activaron (su activador o el regalo de su equipo). */
+  /** Veces que la activaron (el primer regalo tras escribir su número, o el regalo de su equipo). */
   activaciones: number;
 }
 

@@ -130,7 +130,7 @@ export function VistaResumen() {
         <p className={lectura.tipo === 'error' ? 'aviso error' : 'nota'} hidden={lectura.tipo === 'ok'}>{lectura.mensaje}</p>
         <Nota>
           {anterior ? `Se compara con el LIVE anterior: ${etiquetaLive(anterior)}. ` : 'Es el primer LIVE anotado: no hay con qué compararlo. '}
-          Cuenta lo que anotó el Registro de bailarinas (los regalos de quien activó a una bailarina). Los seguidores nuevos no se
+          Cuenta lo que anotó el Registro de bailarinas (los regalos de quien escribió el número de una bailarina). Los seguidores nuevos no se
           anotan; «personas nuevas» son las que regalaron en este LIVE y no en el anterior.
         </Nota>
       </Tarjeta>
