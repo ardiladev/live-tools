@@ -6,6 +6,7 @@
 // (Port de legado/js/panel/vistas/alertas.js.)
 // Lluvia de regalos (fase 5): `lluvia` es OPCIONAL; solo encendida agrega `ll` (con las bailarinas
 // activas, para el color) y `pr` (precios del Buscador). Apagada, la configuración es la de siempre.
+// Igual con los sonidos propios (`sonidos` → `sp` y `sv`; ver subirSonidos.ts) y la voz del chat (`voz` → `vz`).
 // =============================================================================
 
 import type { EstadoPanel } from '../../../tipos/panel';
@@ -28,6 +29,12 @@ export type AjustesAlertas = {
   sonido: boolean;
   /** Lluvia de regalos (sin el campo, apagada). */
   lluvia?: Partial<AjustesLluvia>;
+  /** Sonidos propios por tipo de alerta (sin el campo, el de siempre). */
+  sonidos?: Partial<Record<TipoAlerta, SonidoPropio>>;
+  /** Volumen de los sonidos propios (0 a 1; sin el campo, 1). */
+  volumenSonidos?: number;
+  /** Leer el chat en voz alta (sin el campo, apagado). */
+  voz?: Partial<AjustesVozPanel>;
 };
 
 export type AjustesLluvia = {
@@ -37,6 +44,35 @@ export type AjustesLluvia = {
   /** Segundos que dura. */
   segundos: number;
 };
+
+export type TipoAlerta = 'regalo' | 'follow' | 'share';
+
+export type SonidoPropio = {
+  id: string;
+  /** Nombre del archivo, para mostrarlo. */
+  nombre: string;
+  /** ¿Ya está en Supabase? */
+  subido: boolean;
+};
+
+export type AjustesVozPanel = {
+  activa: boolean;
+  /** '' = automática. */
+  nombreVoz: string;
+  velocidad: number;
+  volumen: number;
+  conNombre: boolean;
+  prefijo: string;
+  maximo: number;
+  /** Separadas por comas. */
+  bloqueadas: string;
+};
+
+export const POR_DEFECTO_VOZ: AjustesVozPanel = {
+  activa: false, nombreVoz: '', velocidad: 1, volumen: 1, conNombre: true, prefijo: '', maximo: 120, bloqueadas: '',
+};
+
+export const vozDe = (a: AjustesAlertas): AjustesVozPanel => ({ ...POR_DEFECTO_VOZ, ...(a.voz || {}) });
 
 export const POR_DEFECTO_LLUVIA: AjustesLluvia = { activa: false, minimo: 500, segundos: 6 };
 
@@ -64,6 +100,33 @@ export function configAlertas(estado: EstadoPanel): ConfigAlertas {
     d: Math.min(15, Math.max(2, Number(cfg.duracion) || 5)),
     s: cfg.sonido ? 1 : 0,
     ...claveLluvia(estado, cfg),
+    ...clavesSonidos(cfg),
+    ...claveVoz(cfg),
+  };
+}
+
+/** `sp` y `sv` solo si hay algún sonido propio. */
+function clavesSonidos(cfg: AjustesAlertas): Pick<ConfigAlertas, 'sp' | 'sv'> {
+  const propios = Object.entries(cfg.sonidos || {}).filter(([, s]) => s?.id);
+  if (!propios.length) return {};
+  return { sp: Object.fromEntries(propios.map(([tipo, s]) => [tipo, s.id])), sv: cfg.volumenSonidos ?? 1 };
+}
+
+/** `vz` solo con la voz encendida. */
+function claveVoz(cfg: AjustesAlertas): Pick<ConfigAlertas, 'vz'> {
+  const v = vozDe(cfg);
+  if (!v.activa) return {};
+  const bloqueadas = v.bloqueadas.split(',').map(textoLimpio).filter(Boolean);
+  return {
+    vz: {
+      ...(v.nombreVoz ? { v: v.nombreVoz } : {}),
+      r: v.velocidad,
+      vo: v.volumen,
+      n: v.conNombre ? 1 : 0,
+      ...(textoLimpio(v.prefijo) ? { p: textoLimpio(v.prefijo) } : {}),
+      mx: v.maximo,
+      ...(bloqueadas.length ? { bl: bloqueadas } : {}),
+    },
   };
 }
 
@@ -83,7 +146,9 @@ function claveLluvia(estado: EstadoPanel, cfg: AjustesAlertas): Pick<ConfigAlert
   };
 }
 
-export const validarAlertas = (estado: EstadoPanel): string =>
-  (Object.values(ajustesDe(estado, ID, POR_DEFECTO).eventos).some(Boolean) ? '' : 'Activa al menos un tipo de evento.');
+export function validarAlertas(estado: EstadoPanel): string {
+  const cfg = ajustesDe(estado, ID, POR_DEFECTO);
+  return Object.values(cfg.eventos).some(Boolean) || vozDe(cfg).activa ? '' : 'Activa al menos un tipo de evento.';
+}
 
 registrar(ID, { config: configAlertas, validar: validarAlertas });
