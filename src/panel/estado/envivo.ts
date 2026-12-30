@@ -11,8 +11,10 @@
 import { useSyncExternalStore } from 'react';
 import { useAcompasado } from '../../hooks/useAcompasado';
 import { conectarTikTok, servidorDe, type ConexionLive } from '../../nucleo/euler';
+import { pedirPermiso } from '../../nucleo/permiso';
 import type { EventoLive } from '../../tipos/eventos';
-import { obtener, registrarRegalo, usarAlmacen } from './almacen';
+import { faltaConexion, usaPermisos } from './acceso';
+import { asegurarSecreto, obtener, registrarRegalo, usarAlmacen } from './almacen';
 
 const MAX_EVENTOS = 300; // la lista de eventos no crece sin límite durante un LIVE largo
 /** Tras cambiar usuario o clave con la conexión activa, cuánto esperar antes de reconectar. */
@@ -67,7 +69,7 @@ let estado: EstadoEnVivo = {
 };
 
 let conexion: ConexionLive | null = null;                 // lo que devuelve conectarTikTok, o null
-let conectadoCon: { usuario: string; clave: string; servidor: string } | null = null;
+let conectadoCon: { usuario: string; clave: string; servidor: string; permisos: boolean } | null = null;
 
 /** El estado actual (fuera de React). */
 export const estadoEnVivo = (): EstadoEnVivo => estado;
@@ -136,16 +138,19 @@ export const activa = (): boolean => conexion !== null;
 
 export function conectar(): void {
   const { usuario, clave } = obtener().conexion;
-  if (!usuario || !clave) {
-    publicar({ conectado: false, mensaje: 'Falta el usuario o la clave: complétalos en Ajustes → Conexión.' }, { estado: true });
+  const falta = faltaConexion(obtener().conexion);
+  if (falta) {
+    publicar({ conectado: false, mensaje: falta }, { estado: true });
     return;
   }
   desconectar();
   const servidor = servidorDe(obtener().conexion);
-  conectadoCon = { usuario, clave, servidor };
+  const permisos = usaPermisos(obtener().conexion);
+  conectadoCon = { usuario, clave, servidor, permisos };
   conexion = conectarTikTok({
     usuario,
     clave,
+    pedirPermiso: permisos ? () => pedirPermiso({ panel: asegurarSecreto(), usuario }) : undefined,
     servidor,
     alEvento: registrar,
     alEstado(ok, mensaje, final) {
@@ -172,7 +177,7 @@ let esperaCuenta: ReturnType<typeof setTimeout> | undefined;
 const cuentaCambio = (): boolean => {
   const { usuario, clave } = obtener().conexion;
   return conexion !== null && conectadoCon !== null && (usuario !== conectadoCon.usuario || clave !== conectadoCon.clave
-    || servidorDe(obtener().conexion) !== conectadoCon.servidor);
+    || servidorDe(obtener().conexion) !== conectadoCon.servidor || usaPermisos(obtener().conexion) !== conectadoCon.permisos);
 };
 
 usarAlmacen.subscribe(() => {

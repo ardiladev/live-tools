@@ -1,5 +1,6 @@
 {
   "puerto": 21300,
+  "clave": "",
   "sessionId": "",
   "ttTargetIdc": "",
   "origenes": []

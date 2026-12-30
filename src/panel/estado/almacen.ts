@@ -137,6 +137,7 @@ export function tomarDeOtraPestana(otro: Partial<EstadoPanel>): void {
     b.nube = {
       secreto: nube?.secreto || b.nube.secreto,
       ids: { ...b.nube.ids, ...nube?.ids },
+      ...(b.nube.codigos || nube?.codigos ? { codigos: { ...b.nube.codigos, ...nube?.codigos } } : {}),
     };
     separarModos(b); // otra pestaña con el código anterior pudo traer un modo o un identificador repetido
   }), true);
