@@ -28,6 +28,8 @@
 //   - Show por rondas (`sw`, 2026-12-30): lo mismo que se ve en el show. El número se puede escribir en
 //     cualquier momento y vale para todos los shows (hasta «borrar uniones»); se anota lo que se
 //     regale con el show en curso. Si además hay una competencia, manda el número escrito en ella.
+//   - Rotación en solitario de Zukaa (`zk`, 2026-12-30): mientras una está al frente, TODOS los regalos se le
+//     anotan a ella (como «apoyo»), aunque la persona haya escrito el número de otra.
 //   - El LIVE nuevo tras 2 horas sin regalos empieza con lo primero que llegue, un número o un
 //     regalo: el primer regalo no puede borrar a quienes ya escribieron su número.
 // Precio: el que manda TikTok; si no, las «monedas del activador» de esa bailarina (o del
@@ -45,6 +47,7 @@ import { escribirGuardado, GRACIA_MS, leerGuardado, prueba as modoPrueba } from 
 import { anotarRegalos, idAleatorio, type FilaRegistro } from '../../nucleo/nube';
 import { equipoPorNumero, modoNumero, rondaEnCurso } from '../../nucleo/numeros';
 import { leerReloj } from '../../nucleo/reloj';
+import { bailarinaAlFrente, type RotacionConfig } from '../../nucleo/turnos';
 import type { EventoChat, EventoLive, EventoRegalo } from '../../tipos/eventos';
 import type { RelojRonda } from '../../tipos/reloj';
 import {
@@ -171,6 +174,7 @@ export function crearMotorRegistro({
   let competencias: RelojRonda[] = [];                      // relojes de las competencias con números (`cp`)
   let sorteo = 0;                                           // `so`
   let show = { inicio: 0, bailarinas: new Set<string>() };  // Show por rondas (`sw`)
+  let rotacion: RotacionConfig | undefined;                 // rotación de Zukaa (`zk`)
 
   function aplicarConfig(cfg: ConfigRegistro): void {
     const lista = (Array.isArray(cfg.bl) ? cfg.bl : []).map(normalizarBailarina).filter((b) => b.id);
@@ -185,6 +189,8 @@ export function crearMotorRegistro({
     sorteo = Number(cfg.so) || 0;
     const sw = cfg.sw && typeof cfg.sw === 'object' ? cfg.sw : {};
     show = { inicio: Number(sw.sh) || 0, bailarinas: new Set(Array.isArray(sw.b) ? sw.b.map(String) : []) };
+
+    rotacion = cfg.zk && typeof cfg.zk === 'object' ? cfg.zk : undefined;
 
     if (!cargado) {
       cargado = true;
@@ -353,15 +359,17 @@ export function crearMotorRegistro({
     const persona = personaDe(ev);
     const giftId = String(ev.giftId);
     soltarSinCompetencia(momento);
-    const suNumero = !numero ? undefined
+    const frente = bailarinaAlFrente(rotacion, momento);
+    const alFrente = bailarinas.has(frente) ? frente : '';
+    const suNumero = !numero || alFrente ? undefined
       : porNumero.get(persona) ?? (showEnCurso(momento) ? porShow.get(persona) : undefined);
-    const activa = suNumero ? null : activacionDe(giftId, momento);
+    const activa = suNumero || alFrente ? null : activacionDe(giftId, momento);
     if (activa) {
       activaciones.delete(persona); // al final del mapa: es la más reciente
       activaciones.set(persona, activa.ids);
       while (activaciones.size > MAX_ACTIVACIONES) activaciones.delete(activaciones.keys().next().value as string);
     }
-    const ids = (suNumero ? [suNumero.b] : (activaciones.get(persona) || [])).filter((id) => bailarinas.has(id));
+    const ids = (alFrente ? [alFrente] : suNumero ? [suNumero.b] : (activaciones.get(persona) || [])).filter((id) => bailarinas.has(id));
 
     const cantidad = Math.max(1, Number(ev.cantidad) || 1);
     const precio = Number(ev.diamantes) > 0 ? Number(ev.diamantes)

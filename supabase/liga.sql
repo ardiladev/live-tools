@@ -17,7 +17,7 @@
 -- conocer el id de la liga (no hay nada privado: es lo mismo que se ve en pantalla); anular una
 -- ronda pide el secreto del panel.
 --
--- datos = { c: competencia ('carrera', 'marcador', 'batalla', 'activacion', 'duelo', 'show'),
+-- datos = { c: competencia ('carrera', 'marcador', 'batalla', 'activacion', 'duelo', 'zukaa', 'show'),
 --           g: lado ganador (0, 1… o -1 = empate / sin regalos),
 --           e: [[[ids de sus bailarinas], monedas], …] (un elemento por lado),
 --           y, solo el Show por rondas (2026-12-18):
