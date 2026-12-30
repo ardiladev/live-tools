@@ -4,7 +4,7 @@ Herramientas para transmisiones de TikTok LIVE, al estilo de TikFinity, organiza
 
 - **Juegos** — *Sorteos*: ruleta de regalos (normal y premium) y tragamonedas · *Competencias*: carrera de regalos, activador, batalla de regalos y barra de activación · *Retos del público*: jefe del LIVE, bóveda dorada, subathon, subathon extensible y repertorio.
 - **Bailarinas** — *Equipo*: registro de bailarinas (con su widget invisible que anota los regalos), historial, resumen del LIVE y **Liga de la semana** · *En pantalla*: tarjetas de las bailarinas y créditos finales.
-- **Superposiciones** — *Metas* con barra de progreso · *Alertas* animadas · *Reconocimiento*: mensaje VIP destacado y trono (el rey del LIVE).
+- **Superposiciones** — *Metas* con barra de progreso · *Alertas* animadas y *Acciones* por regalo o comando · *Reconocimiento*: mensaje VIP destacado y trono (el rey del LIVE).
 - **Actividad** — eventos del LIVE en vivo y un **catálogo con el ID de cada regalo**.
 
 Los widgets se pegan como **URL** en OBS o en TikTok LIVE Studio y funcionan solos: no hay que dejar
@@ -69,7 +69,7 @@ con **Supabase** para los cambios en vivo: no hay servidor propio ni nada que in
    premios y regalo y prueba con el botón **Test**.
 4. Pulsa **Copy URL** y, en OBS, agrega una **Fuente de navegador** con esa URL
    (en TikTok LIVE Studio: fuente **Enlace**). Tamaños recomendados:
-   ruleta 1080 × 1920 · meta 1200 × 400 · alertas 1280 × 720 · carrera 1920 × 400 · batalla 1600 × 300 · barra de activación 1600 × 400 · jefe 1920 × 300 (franja, arriba de la escena) o 1280 × 720 / 1080 × 1080 (monstruo en grande) · subathon 900 × 300 · subathon extensible 900 × 400 · bóveda 1200 × 400 · trono 700 × 320 · activador (`marcador.html`) 1920 × 400 ·
+   ruleta 1080 × 1920 · meta 1200 × 400 · alertas 1280 × 720 · acciones 1080 × 1920 · carrera 1920 × 400 · batalla 1600 × 300 · barra de activación 1600 × 400 · jefe 1920 × 300 (franja, arriba de la escena) o 1280 × 720 / 1080 × 1080 (monstruo en grande) · subathon 900 × 300 · subathon extensible 900 × 400 · bóveda 1200 × 400 · trono 700 × 320 · activador (`marcador.html`) 1920 × 400 ·
    repertorio 600 × 900 · mensaje VIP 900 × 300 · tragamonedas 1200 × 500.
 5. Listo. Cuando la cuenta esté en vivo, el widget se conecta solo. Si el LIVE todavía no empieza
    o se corta, reintenta cada minuto.
@@ -125,6 +125,7 @@ las URLs de OBS y lo guardado siguen igual.
 |  |  | Sorteo | (`encuesta.html`, su propia URL) Entra quien escribe la **palabra clave** o envía el regalo elegido; opcional, boletos extra por regalos. **Sortear** elige al ganador con una animación; **Cerrar/Abrir inscripciones** y **Nuevo sorteo**. Ver [4.15](#415-fase-5-encuesta-trivia-sorteo-bingo-pausa-y-lluvia). |
 | Superposiciones | Metas | Likes · Seguidores · Compartidos · Monedas | Barra de progreso con meta, título, color propio opcional (si no, el acento del estilo) y acción al alcanzarla (duplicar, volver a empezar o dejarla llena). |
 |  | Alertas | Alertas de eventos | Aviso animado por regalos, seguidores y compartidos, en fila, con sonido y mínimo de monedas. **Lluvia de regalos** (Personalizar): con un regalo grande caen confeti y monedas a pantalla completa, del color de la bailarina. Ver [4.15](#415-fase-5-encuesta-trivia-sorteo-bingo-pausa-y-lluvia). |
+|  |  | Acciones por regalo o comando | Reglas «si llega este regalo o escriben este comando, haz esto»: mensaje, imagen o GIF, confeti, sonido o un reto a la Cola. Hasta 30, con cantidad mínima y descanso entre disparos. |
 |  | Reconocimiento | Mensaje VIP destacado | Cuando alguien envía regalos por encima del **umbral**, fija en pantalla su último mensaje del chat por unos segundos (si no escribió, un agradecimiento con su nombre). Los VIP hacen fila. **Quitar el mensaje actual** y **Probar en OBS** en vivo. |
 |  |  | Trono | El rey del LIVE: muestra a quien más ha dado, en uno de dos modos: **combo más grande** (de una vez) o **más acumulado en la sesión**. Corona dorada, título («Áurea VIP»), nombre y monedas; transición al cambiar de rey y aviso «Fulano desafía el trono…». Monedas mínimas para reinar y **Reiniciar trono** en vivo. |
 |  | Escena | Escena única | **Una sola URL** (`escena.html`, a pantalla completa) para **varias dinámicas a la vez**: se encienden con palomitas (agrupadas como en el menú) y se acomodan **arrastrando** sobre la vista previa real de la escena: mover, estirar por las 8 asas, bordes que se pegan al centro, a las orillas y a las otras dinámicas (con Alt, no), flechas del teclado, posición exacta en %, capa (al frente / subir / bajar / al fondo), **Ocultar** (no se ve pero sigue contando) y **Quitar de la escena**. Apagada, una dinámica **recuerda dónde estaba**. Usa **una sola conexión** con el LIVE para todas. Cada dinámica se configura en su vista de siempre. Consola de pruebas para toda la escena. Ver [4.19](#419-escena-única-varias-dinámicas-en-una-sola-url). |
@@ -226,6 +227,7 @@ documenta, con su interfaz TypeScript, en `src/widgets/<widget>/config.ts`):
 | `ruleta.html` | `g` id del regalo · `r` texto en pantalla · `gpr` giros por regalo · `max` tope por combo · `p` premios `[[texto, peso], …]` · `oc` ocultar sin giros (1/0) · `so` sonido (1/0) · `in` letrero «Envía … para girar» en reposo (1/0) · `img` miniatura del regalo (del Buscador de regalos) · `pm` 1 = ruleta premium (su propio estilo) |
 | `meta.html` | `t` tipo (`likes`/`follows`/`shares`/`monedas`) · `o` objetivo · `ti` título · `col` color · `al` al alcanzar (`duplicar`/`reiniciar`/`nada`) · `s` sonido · `cf` confeti al alcanzarla (1 = sí) · `cd` segundos que sigue saliendo (0 = mientras la meta esté llena; sin clave = 5) |
 | `alertas.html` | `ev` eventos `{regalo, follow, share}` · `min` monedas mínimas · `d` segundos · `s` sonido · `ll` Lluvia de regalos `{m monedas mínimas, d segundos, b [{nu número, c color, n nombre}]}` (URLs viejas: `g` activador) y `pr` precios (solo encendida) |
+| `acciones.html` | `rg` reglas `[{i id, t r/c (regalo o comando), g id del regalo, gn su nombre, gi su imagen, n cantidad mínima, c comando, x mensaje, im imagen (URL), cf confeti (1/0), s sonido, rt reto, d segundos en pantalla, e segundos de descanso}]` · `rc` Cola de retos |
 | `batalla.html` | `a`, `b` equipos `{n nombre, g id del regalo, v monedas por regalo, c color, av foto (URL https), img imagen del regalo}` · `ro` ronda (al cambiar, puntos a 0) · `s` sonido · `cr` con cronómetro (1/0) · `t` reloj `{e, d, fin, r}` · `rv` ronda de victorias (al cambiar, victorias a 0) |
 | `activacion.html` | `eq` equipos (2 a 4) `[{n nombre, g id del regalo activador, v monedas del activador, c color, img imagen del regalo}]` · `pr` precios del Buscador `{giftId: monedas}` · `ro` ronda (al cambiar, monedas y equipos a 0) · `s` sonido · `t` reloj `{e, d, fin, r}` · `md` `subasta` = Subasta de canciones y `ti` su título |
 | `duelo.html` | Las mismas de `activacion.html` con 2 equipos (el 1 = mitad izquierda, el 2 = derecha) · `ef` efecto sobre quien pierde (`celda`, `hielo`, `telarana`, `tormenta` o `azar`) · `am` quien va perdiendo se ve atrapada durante todo el duelo (1/0; en 0, solo al final) · `tp` cartel de quien pierde · `tg` cartel de quien gana (vacíos = los de siempre) |
@@ -283,6 +285,7 @@ del original); el componente solo pinta lo que el motor publica:
 - **Meta:** conserva el conteo. Si cambias la meta, manda la tuya; si no, se respeta la que se duplicó
   durante el LIVE. Solo vuelve a 0 si cambia el tipo de meta.
 - **Alertas:** cambian al instante; las alertas que ya estaban en fila se muestran igual.
+- **Acciones:** las reglas cambian al instante; lo que ya estaba en fila se muestra igual.
 - **Carrera de regalos:** conserva los puntos (también si OBS recarga la fuente: se guardan en
   `live-tools:carrera:<w>`). Solo vuelven a 0 cuando cambia `ro` (botón *Reiniciar* o *Nueva ronda*).
   El reloj viaja como la **hora en que termina** (`src/nucleo/reloj.ts`, hook `useRondaReloj`), así el panel y OBS
@@ -1040,7 +1043,7 @@ live-tools/
 │   │   ├── textura.css              textura estática (utilidades textura-estatica / textura-ventana)
 │   │   ├── widget.css               base de los widgets (transparencia, .cristal, .filo-oro, píldora de estado)
 │   │   └── panel.css                estilos del panel: diseño «Estudio Áureo» (Tailwind + las clases del panel)
-│   ├── widgets/<widget>/            uno por widget (ruleta, meta, alertas, carrera, batalla, barraActivacion, duelo,
+│   ├── widgets/<widget>/            uno por widget (ruleta, meta, alertas, acciones, carrera, batalla, barraActivacion, duelo,
 │   │   │                            jefe, subathon (+ extensible), boveda, trono, activador, repertorio,
 │   │   │                            cola, destacado, tragamonedas, registro, horafeliz, torneo, liga,
 │   │   │                            pantalla = bailarinas en pantalla, créditos y pausa, encuesta,
