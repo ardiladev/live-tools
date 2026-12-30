@@ -2,7 +2,8 @@
 // tipos/widgets.ts — Configuración de los widgets (lo que viaja en #c= o por Supabase)
 //
 // La URL de un widget lleva, después de "#c=", un JSON en base64 url-safe. Hay dos formas:
-//   - con cambios en vivo (la que genera el panel): u usuario · k API key · w identificador;
+//   - con cambios en vivo (la que genera el panel): u usuario · w identificador · x código de acceso
+//     (permisos temporales) o k API key;
 //     el resto llega de Supabase (con `u`, que gana sobre el de la URL, y `_v`).
 //   - completa (sin Supabase o URLs viejas): u · k · y toda la configuración.
 // Las claves de cada widget son cortas y NO se pueden renombrar (hay URLs pegadas en OBS).
@@ -18,6 +19,8 @@ export interface ConfigBase {
   u?: string;
   /** API key de Euler Stream (solo en la URL, nunca en Supabase). */
   k?: string;
+  /** Código de acceso del widget (solo en la URL): con él pide un permiso temporal en lugar de usar `k`. */
+  x?: string;
   /** Identificador del widget en Supabase (cambios en vivo). */
   w?: string;
   /**

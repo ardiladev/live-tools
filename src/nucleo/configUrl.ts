@@ -2,7 +2,7 @@
 // nucleo/configUrl.ts — Configuración en la URL (#c=…)
 //
 // Los datos van en el fragmento (#c=…) porque el navegador nunca lo envía a ningún servidor:
-// ni GitHub Pages ni nadie ve la clave al cargar la página. Se guardan como
+// ni GitHub Pages ni nadie ve la clave o el código de acceso al cargar la página. Se guardan como
 // JSON → UTF-8 → base64 "url-safe" (sin + / =), para que no se rompan al copiarlos.
 // El panel también usa `codificar` para la URL de la vista previa.
 // (Port 1:1 de la sección 1 de legado/js/comun.js.)

@@ -1,0 +1,7 @@
+# Solo lo que necesita la función `permiso` al desplegarla con la CLI de Supabase.
+# verify_jwt = false: los widgets no inician sesión; la función comprueba ella misma el código del
+# widget o el secreto del panel (ver functions/permiso/index.ts).
+project_id = "sjiptivsxisnyleyanxk"
+
+[functions.permiso]
+verify_jwt = false

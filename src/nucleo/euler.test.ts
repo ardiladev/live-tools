@@ -1,7 +1,8 @@
 // Pruebas de la conexión (nucleo/euler.ts): la fuente (Euler o puente local) y los cierres.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { conectarTikTok, esDireccionPuente, PUENTE_POR_DEFECTO, servidorDe, URL_EULER } from './euler';
+import { conectarTikTok, esDireccionPuente, esperaSinLive, PUENTE_POR_DEFECTO, servidorDe, URL_EULER } from './euler';
+import { ErrorPermiso } from './permiso';
 
 /** WebSocket falso: guarda la URL y deja disparar mensajes y cierres a mano. */
 class SocketFalso {
@@ -89,5 +90,89 @@ describe('conectarTikTok con la fuente', () => {
     const b = conectar(PUENTE_POR_DEFECTO);
     b.socket().cerrar(4410);
     expect(b.estados.at(-1)?.[2]).toBe(true);
+  });
+});
+
+describe('reintentos sin LIVE', () => {
+  it('1 min los 10 primeros, luego 2 y luego 5; menos de 320 al día', () => {
+    expect([0, 9, 10, 19, 20, 500].map(esperaSinLive)).toEqual([60000, 60000, 120000, 120000, 300000, 300000]);
+    let intentos = 0;
+    for (let t = 0; t < 86_400_000; t += esperaSinLive(intentos++));
+    expect(intentos).toBeLessThan(320);
+  });
+
+  it('la espera crece, el mensaje la dice, y conectarse la reinicia', () => {
+    const { estados, socket } = conectar();
+    for (let i = 0; i < 10; i++) { socket().cerrar(4404); vi.advanceTimersByTime(60_000); }
+    expect(SocketFalso.ultimos).toHaveLength(11);
+    socket().cerrar(4404);
+    expect(estados.at(-1)?.[1]).toBe('@bydahko no está en vivo. Reintentando en 2 min…');
+    vi.advanceTimersByTime(119_000);
+    expect(SocketFalso.ultimos).toHaveLength(11);
+    vi.advanceTimersByTime(1_000);
+    expect(SocketFalso.ultimos).toHaveLength(12);
+    socket().recibir({ type: 'roomInfo' });
+    socket().cerrar(4005);
+    expect(estados.at(-1)?.[1]).toBe('@bydahko terminó el LIVE. Reintentando en 1 min…');
+  });
+
+  it('con el puente local sigue en 1 min (no gasta el cupo de Euler)', () => {
+    const { socket } = conectar(PUENTE_POR_DEFECTO);
+    for (let i = 0; i < 25; i++) { socket().cerrar(4404); vi.advanceTimersByTime(60_000); }
+    expect(SocketFalso.ultimos).toHaveLength(26);
+  });
+});
+
+describe('permisos temporales', () => {
+  function conPermiso(pedirPermiso: () => Promise<{ jwt: string; usuario: string }>, servidor?: string) {
+    const estados: Array<[string, boolean | undefined]> = [];
+    const conexion = conectarTikTok({
+      usuario: 'bydahko', clave: '', pedirPermiso, servidor, alEvento: () => {},
+      alEstado: (_ok, mensaje, final) => estados.push([mensaje, final]),
+      crearSocket: (url) => new SocketFalso(url) as unknown as WebSocket,
+    });
+    return { conexion, estados };
+  }
+
+  it('pide uno nuevo en cada conexión y nunca pone apiKey', async () => {
+    let n = 0;
+    conPermiso(async () => ({ jwt: `jwt${++n}`, usuario: 'bydahko' }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(SocketFalso.ultimos[0]!.url).toBe(`${URL_EULER}?uniqueId=bydahko&jwtKey=jwt1`);
+    SocketFalso.ultimos[0]!.cerrar(4404);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(SocketFalso.ultimos[1]!.url).toBe(`${URL_EULER}?uniqueId=bydahko&jwtKey=jwt2`);
+  });
+
+  it('código anulado: se rinde; fallo de red: reintenta', async () => {
+    const anulado = conPermiso(async () => { throw new ErrorPermiso('anulado', true); });
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(anulado.estados.at(-1)).toEqual(['anulado', true]);
+    expect(SocketFalso.ultimos).toHaveLength(0);
+
+    let falla = true;
+    conPermiso(async () => { if (falla) throw new ErrorPermiso('sin red'); return { jwt: 'j', usuario: 'bydahko' }; });
+    await vi.advanceTimersByTimeAsync(0);
+    falla = false;
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(SocketFalso.ultimos).toHaveLength(1);
+  });
+
+  it('4401 con permiso no es definitivo; cerrar mientras se espera no abre nada; el puente no lo pide', async () => {
+    const a = conPermiso(async () => ({ jwt: 'j', usuario: 'bydahko' }));
+    await vi.advanceTimersByTimeAsync(0);
+    SocketFalso.ultimos[0]!.cerrar(4401);
+    expect(a.estados.at(-1)?.[1]).toBe(false);
+    a.conexion.cerrar();
+
+    const b = conPermiso(async () => ({ jwt: 'j', usuario: 'bydahko' }));
+    b.conexion.cerrar();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(SocketFalso.ultimos).toHaveLength(1);
+
+    const pedir = vi.fn();
+    conPermiso(pedir, PUENTE_POR_DEFECTO);
+    expect(SocketFalso.ultimos[1]!.url).toBe(`${PUENTE_POR_DEFECTO}?uniqueId=bydahko`);
+    expect(pedir).not.toHaveBeenCalled();
   });
 });

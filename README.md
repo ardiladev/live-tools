@@ -55,7 +55,7 @@ con **Supabase** para los cambios en vivo: no hay servidor propio ni nada que in
 | ¿Dónde se configura? | En el panel (`index.html`, publicado en GitHub Pages). |
 | ¿Quién se conecta a TikTok? | Cada widget, desde el navegador, vía Euler Stream. |
 | ¿Cómo se cambia la configuración? | Se ajusta en el panel y el widget en OBS cambia solo. La URL no cambia. |
-| ¿Cuándo hay que volver a copiar la URL? | Solo si cambias la API key de Euler (va dentro de la URL). Si cambias el usuario de TikTok, los widgets se pasan solos a la cuenta nueva. |
+| ¿Cuándo hay que volver a copiar la URL? | Si cambias la API key de Euler y va dentro de la URL (con la clave en Supabase, no), o si anulas la URL de un widget ([8.4](#84-sacar-la-clave-de-euler-de-las-urls-permisos-temporales)). Si cambias el usuario de TikTok, los widgets se pasan solos a la cuenta nueva. |
 
 ---
 
@@ -201,7 +201,8 @@ flowchart LR
   archivos; no ejecuta código.
 - **Supabase guarda la configuración** de cada widget. El panel la escribe y el widget la recibe al instante.
   Ver la [sección 8](#8-supabase-cambios-en-vivo).
-- **Cada widget se conecta por su cuenta** a Euler Stream con el usuario y la clave que lleva en su URL.
+- **Cada widget se conecta por su cuenta** a Euler Stream con el usuario de su URL y un permiso temporal
+  ([8.4](#84-sacar-la-clave-de-euler-de-las-urls-permisos-temporales)) o, si no se activó, con la clave que lleva en su URL.
 - **El panel también puede conectarse** (sección Actividad) para ver eventos y llenar el catálogo de regalos.
   Esa conexión es independiente de la de los widgets.
 
@@ -456,11 +457,11 @@ código de cierre (tabla `CIERRES`):
 
 | Código | Significado | Qué hace |
 |---|---|---|
-| 4401 | Clave inválida | Se detiene y avisa |
+| 4401 | Clave inválida | Se detiene y avisa (con un permiso temporal, pide otro con la espera de 4404) |
 | 4400 / 4403 | Usuario inválido / sin permiso | Se detiene y avisa |
-| 4404 | La cuenta no está en vivo | Reintenta cada **1 min** |
-| 4005 | Terminó el LIVE | Reintenta cada 1 min |
-| 4429 | Demasiadas conexiones | Reintenta en 1 min |
+| 4404 | La cuenta no está en vivo | Reintenta cada **1 min** los 10 primeros intentos, cada 2 min los 10 siguientes y luego cada **5 min** (`esperaSinLive`) |
+| 4005 | Terminó el LIVE | Igual que 4404, empezando de nuevo en 1 min |
+| 4429 | Límite de conexiones o solicitudes | Igual que 4404 |
 | 4555 | Se cumplieron 8 h de conexión | Reconecta en 2 s |
 | 4006 | No llegó ningún evento en 5 min | Reconecta en 5 s |
 | 4500 | TikTok cerró la conexión | Reconecta en 5 s |
@@ -469,8 +470,10 @@ código de cierre (tabla `CIERRES`):
 | 1006 con el puente | No responde el puente local (ventana cerrada) | Lo dice claro y reintenta con espera creciente |
 | Otro | Corte inesperado | Reintenta con espera creciente (3 s → 1 min); el mensaje muestra el motivo si viene |
 
-La espera de 1 minuto cuida el límite del plan gratuito (500 solicitudes por hora): cada widget
-abierto en OBS y el panel reintentan por separado.
+La espera creciente cuida el límite del plan gratuito (1.500 solicitudes al día): cada widget abierto en OBS y el
+panel reintentan por separado, y a uno por minuto un solo widget olvidado hacía 1.440 intentos al día; ahora, unos 300.
+A cambio, si OBS llevaba más de media hora abierto sin LIVE, un widget puede tardar hasta 5 min en conectarse: **recarga
+la fuente** (o abre OBS poco antes de empezar) y se conecta enseguida. Con el puente local sigue en 1 min.
 
 ### 4.7 Vista previa y pruebas
 
@@ -989,8 +992,8 @@ recuerda 30 s para no preguntarle a TikTok por cada widget.
 - `puente/puente.mjs`: el servidor (salas por cuenta, códigos de cierre, prueba `?estado=1` que usa «Probar puente»).
   Solo acepta páginas de `https://ardiladev.github.io` y de `localhost` (más las de `origenes` en `ajustes.json`).
   Sin el historial inicial (`processInitialData: false`): al reconectar no se cuentan dos veces regalos viejos.
-- `puente/ajustes.json` (opcional, copia de `ajustes.ejemplo.json`, ignorado por git): `puerto`, `origenes` y, si se
-  quiere, la sesión de una cuenta de TikTok (`sessionId` y `ttTargetIdc`, las cookies `sessionid` y `tt-target-idc`)
+- `puente/ajustes.json` (opcional, copia de `ajustes.ejemplo.json`, ignorado por git): `puerto`, `origenes`, `clave` (la de
+  Euler, si el panel usa permisos temporales) y, si se quiere, la sesión de una cuenta de TikTok (`sessionId` y `ttTargetIdc`, las cookies `sessionid` y `tt-target-idc`)
   para LIVEs que solo se ven con sesión. La sesión solo se usa en las consultas a TikTok desde este PC: nunca se envía
   a Euler (`authenticateWs: false`). Es como una contraseña: no la compartas.
 - La fuente viaja a los widgets como `pl` (dirección del puente): en la URL y en lo que el panel sube a Supabase. La de
@@ -1221,7 +1224,7 @@ las otras, así ninguna borra lo de las demás.
   listar la tabla**, solo usar las dos funciones (`security definer`).
 - El **secreto** lo crea el panel la primera vez y se queda en su navegador. Quien vea la URL de un widget
   puede leer su configuración (premios, colores), pero **no cambiarla**.
-- La **API key de Euler nunca se guarda en Supabase.** El usuario de TikTok sí (`u`, es público): así un cambio de cuenta
+- La **API key de Euler nunca se guarda en la base de datos** (con permisos temporales es un secreto de la función, ver 8.4). El usuario de TikTok sí (`u`, es público): así un cambio de cuenta
   en *Ajustes → Conexión* llega solo a los widgets. El widget espera 2 s sin cambios y se reconecta con la cuenta nueva;
   la conexión del panel (Actividad) hace lo mismo a los 1,5 s y pone en 0 los contadores de la sesión.
 
@@ -1241,6 +1244,34 @@ Si algún día hay que rehacer la base (otro proyecto, por ejemplo): Dashboard �
 - La librería `@supabase/supabase-js` (versión exacta `2.117.2`, instalada con npm) se descarga aparte
   (import dinámico) solo en las páginas que escuchan Realtime: los widgets con cambios en vivo y, en el panel,
   la vista de la cola de retos. Para leer y guardar, el panel usa `fetch` directo a la API.
+
+### 8.4 Sacar la clave de Euler de las URLs (permisos temporales)
+
+Con esto la clave vive solo en Supabase. La URL de cada widget lleva un **código propio** (`x`) y, antes de cada conexión, el
+widget pide con él un permiso (JWT de Euler) que dura 60 s y vale para una conexión y solo para tu cuenta de TikTok.
+Mientras no se active en el panel, todo funciona como antes.
+
+| Pieza | Qué es |
+|---|---|
+| `supabase/acceso.sql` | Columna `widgets.acceso` (huella SHA-256 del código) · `guardar_acceso(id, secreto, codigo)` · `validar_acceso(id, huella)`, que solo puede llamar la función |
+| `supabase/functions/permiso/index.ts` | La función que comprueba el código (o el secreto del panel) y pide el permiso a Euler |
+| `src/nucleo/permiso.ts` · `src/panel/estado/acceso.ts` | Pedir el permiso · códigos de cada widget y qué va en la URL |
+
+**Activarlo (una vez):**
+1. En Euler Stream crea una **clave nueva** (la actual está escrita en las URLs viejas) y anota tu número de cuenta.
+2. Supabase → **SQL Editor** → pegar `supabase/acceso.sql` → **Run**.
+3. Supabase → **Edge Functions → Deploy a new function → Via Editor**: nombre `permiso`, pegar
+   `supabase/functions/permiso/index.ts` y desplegar. En los detalles de la función, **desactiva la verificación de JWT** (la
+   función comprueba ella misma quién pide). Con la CLI: `supabase functions deploy permiso` (ya lo trae `config.toml`).
+4. Supabase → **Edge Functions → Secrets**: `EULER_API_KEY` (la clave nueva), `EULER_ACCOUNT_ID` y `PANEL_AUTORIZADO` (la
+   huella que muestra el panel en *Ajustes → Conexión*; si usas el panel en varios navegadores, varias separadas por comas).
+5. Panel → *Ajustes → Conexión → Dónde se guarda la clave* → **Comprobar y activar**. Pide un permiso real: si algo falta, lo dice.
+6. Copia de nuevo la URL de cada widget en OBS. Cuando todas funcionen, **borra la clave antigua en Euler Stream**.
+
+**Si se filtra una URL:** «Anular URL» en la tarjeta de ese widget y copiar la nueva. La anterior ya no puede conectarse; una
+conexión que ya estuviera abierta sigue hasta que se corte. Los demás widgets no cambian.
+
+**Puente local:** los widgets ya no le mandan la clave. Escríbela como `clave` en `puente/ajustes.json`.
 
 ---
 
@@ -1370,7 +1401,7 @@ válida». Quítalo al terminar (con `fondo=1` el fondo deja de ser transparente
 | Un widget cuenta los likes y otro no, en el mismo LIVE | Las dos fuentes no están conectadas igual (cuenta, clave o versión) | Revisa las dos con `?fondo=1` y vuelve a copiar la URL de la que falla |
 | La meta de likes va por detrás del contador de TikTok | La meta cuenta desde que se abrió la fuente (o la fuente tiene código de antes de la corrección de likes) | Abre o recarga la fuente al empezar el LIVE |
 | Cambié de cuenta en Ajustes y todo sigue con la anterior | Panel o fuentes con código viejo | Recarga el panel y las fuentes; desde entonces el usuario llega solo a los widgets (la clave no: si la cambias, copia de nuevo las URLs) |
-| «Demasiadas conexiones» o deja de conectar al final del día | Límites del plan gratuito de Euler (2.500 solicitudes al día): cada fuente abierta reintenta cada minuto mientras no estás en vivo | Cierra o desactiva las fuentes que no usas, o pasa las dinámicas a la **escena única** (una sola conexión para todas) |
+| «Se alcanzó un límite de Euler Stream» o deja de conectar al final del día | Límites del plan gratuito de Euler (1.500 solicitudes al día): cada fuente abierta reintenta por su cuenta mientras no estás en vivo (unas 300 veces al día) | Cierra o desactiva las fuentes que no usas, o pasa las dinámicas a la **escena única** (una sola conexión para todas) |
 | En la escena única una dinámica no aparece o sale con sus ajustes por defecto | Su configuración tiene un problema (la vista de la escena lo muestra en rojo) o la fuente de LIVE Studio se cargó antes de publicar | Corrige el aviso en su vista; en LIVE Studio, «Actualizar» la fuente de la escena |
 | En la escena una dinámica cuenta doble | La misma dinámica está también como fuente suelta | Quita la fuente suelta: en la escena ya recibe el LIVE |
 | El LIVE sigue, pero dejan de llegar regalos, likes y chats (a veces tras una baja de visibilidad), o la píldora dice «¿restringido en la región del servidor?» | TikTok oculta el LIVE en la región de los servidores de Euler | Abre **Iniciar puente.bat** y elige **Puente local** en Ajustes → Conexión ([4.21](#421-puente-local-eventos-desde-tu-pc)). Para confirmar la causa: si TikFinity (que se conecta desde tu PC) sí recibe eventos y Euler no, es esto |

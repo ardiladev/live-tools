@@ -6,6 +6,7 @@
 // =============================================================================
 
 import { Fragment } from 'react';
+import { faltaConexion } from '../estado/acceso';
 import { usarAlmacen } from '../estado/almacen';
 import { useConexionEnVivo } from '../estado/envivo';
 import type { Ubicacion } from '../rutas';
@@ -14,10 +15,11 @@ import { Icono } from '../componentes/ui';
 export function BarraSuperior({ ubicacion, menuAbierto, alAbrirMenu }: {
   ubicacion: Ubicacion; menuAbierto: boolean; alAbrirMenu: () => void;
 }) {
-  const { usuario, clave } = usarAlmacen((e) => e.conexion);
+  const conexion = usarAlmacen((e) => e.conexion);
+  const { usuario } = conexion;
   const { conectado, mensaje } = useConexionEnVivo(); // no se repinta con cada evento del LIVE
   const { categoria, grupo, vista } = ubicacion;
-  const sub = conectado ? 'LIVE' : usuario ? (clave ? 'listo' : 'falta la clave') : 'configura la conexión';
+  const sub = conectado ? 'LIVE' : usuario ? (faltaConexion(conexion) ? 'falta la clave' : 'listo') : 'configura la conexión';
 
   return (
     <header className="barra marco textura-estatica fixed inset-x-0 top-0 z-20 flex h-(--arriba) items-center gap-4 pt-[env(safe-area-inset-top,0px)] pr-5 pl-5 max-[560px]:gap-3 max-[560px]:px-3">

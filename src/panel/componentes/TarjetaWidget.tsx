@@ -16,7 +16,7 @@
 //                 de la carrera): se le mandan por mensaje { tipo: 'config' }
 //
 // La URL para OBS:
-//   - con Supabase: #c= lleva solo usuario, clave e identificador → se copia UNA vez y los
+//   - con Supabase: #c= lleva solo usuario, código de acceso (o la clave) e identificador → se copia UNA vez y los
 //     cambios llegan solos al widget (sincronizar.ts los sube);
 //   - sin Supabase: #c= lleva toda la configuración → hay que copiarla tras cada cambio.
 // (Port de tarjetaWidget, legado/js/panel/ui.js.)
@@ -24,13 +24,14 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { codificar } from '../../nucleo/configUrl';
-import { servidorDe } from '../../nucleo/euler';
 import { nubeActiva } from '../../nucleo/nube';
 import type { EventoLive } from '../../tipos/eventos';
 import type { EstadoPanel } from '../../tipos/panel';
 import type { ConfigWidget, FormaVistaPrevia } from '../../tipos/widgets';
+import { asegurarCodigo, credencialesUrl, faltaConexion, usaPermisos } from '../estado/acceso';
 import { asegurarIdNube, idNubeDe, obtener, usarAlmacen } from '../estado/almacen';
 import { configDe, subir, useEstadoNube, validarDe } from '../estado/sincronizar';
+import { BotonAnular } from './BotonAnular';
 import { Aviso, Icono, Nota, Tarjeta, useAviso } from './ui';
 
 const RETRASO_VISTA_PREVIA_MS = 400; // no reiniciar la vista previa en cada tecla
@@ -59,9 +60,7 @@ export interface PropsTarjetaWidget {
  */
 export function urlObs(archivo: string, id: string, estado: EstadoPanel, config: ConfigWidget): string {
   const destino = new URL(archivo, location.href);
-  const { usuario, clave } = estado.conexion;
-  const pl = servidorDe(estado.conexion);
-  const conexion = { u: usuario.replace(/^@/, '').trim(), k: clave.trim(), ...(pl ? { pl } : {}) };
+  const conexion = credencialesUrl(estado, id);
   const datos = nubeActiva() ? { ...conexion, w: idNubeDe(estado, id) } : { ...conexion, ...config };
   destino.hash = `c=${codificar(datos)}`;
   return destino.href;
@@ -96,7 +95,11 @@ export function TarjetaWidget({
   configActual.current = config;
 
   // Con cambios en vivo, el widget tiene un identificador fijo (va en su URL): se crea al mostrarla.
-  useEffect(() => { if (nubeActiva()) asegurarIdNube(id); }, [id]);
+  const conPermisos = usaPermisos(estado.conexion);
+  useEffect(() => {
+    if (nubeActiva()) asegurarIdNube(id);
+    if (conPermisos) asegurarCodigo(id);
+  }, [id, conPermisos]);
 
   // ---------- Vista previa ----------
   // Un cambio de estilo se le pasa al instante, sin recargarla (useWidget lo aplica); las claves
@@ -139,10 +142,7 @@ export function TarjetaWidget({
 
   // ---------- Copiar la URL ----------
   async function copiar(): Promise<void> {
-    const { usuario, clave } = obtener().conexion;
-    const problema = !usuario.trim() || !clave.trim()
-      ? 'Falta el usuario o la clave de Euler Stream: complétalos en Ajustes → Conexión.'
-      : validarDe(id);
+    const problema = faltaConexion(obtener().conexion) || validarDe(id);
     if (problema) {
       avisar(problema, { error: true });
       return;
@@ -176,6 +176,7 @@ export function TarjetaWidget({
       </div>
       <div className="opciones" hidden={!abierto}>{personalizar}</div>
       <div className={`estado-nube ${nube.tipo}`} role="status" hidden={!nubeActiva()}>{nube.mensaje || TEXTO_NUBE}</div>
+      <BotonAnular id={id} avisar={avisar} />
       <Aviso aviso={aviso} />
       <div className={`escenario ${forma}`}>
         {/* El monitor: marco con esquinas de visor (los rótulos «Vista previa» y la proporción los pone el CSS). */}

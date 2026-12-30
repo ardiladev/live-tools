@@ -12,7 +12,7 @@
 // Una sola conexión con TikTok por cuenta, compartida por todos los widgets abiertos.
 //
 // Arranque: doble clic en «Iniciar puente.bat» (o `npm start` en esta carpeta).
-// Ajustes opcionales en ajustes.json (copia de ajustes.ejemplo.json): puerto, sesión, orígenes.
+// Ajustes opcionales en ajustes.json (copia de ajustes.ejemplo.json): puerto, clave, sesión, orígenes.
 // Secciones: 1. Ajustes · 2. Salas (una conexión con TikTok por cuenta) · 3. Servidor WebSocket
 // =============================================================================
 
@@ -66,6 +66,8 @@ const ORIGENES = [
 const origenPermitido = (origen) =>
   !origen || ORIGENES.includes(origen) || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origen);
 
+/** Clave de Euler de este PC: la que se usa si el widget no trae una (panel con la clave en Supabase). */
+const CLAVE = String(ajustes.clave || '').trim();
 /** Solo para pruebas (SIN_CLAVE=1): no usa la clave que manda el widget (firma anónima, con límites bajos). */
 const SIN_CLAVE = process.env.SIN_CLAVE === '1';
 
@@ -141,7 +143,7 @@ class Sala {
   conectar(clave) {
     log(`@${this.usuario}: conectando con TikTok desde este PC…`);
     const conexion = new TikTokLiveConnection(this.usuario, {
-      apiKey: (!SIN_CLAVE && clave) || undefined,
+      apiKey: (!SIN_CLAVE && (clave || CLAVE)) || undefined,
       session: SESION,
       authenticateWs: false,       // la sesión nunca se envía al servidor de firmas
       processInitialData: false,   // sin el historial reciente: evita contar dos veces al reconectar

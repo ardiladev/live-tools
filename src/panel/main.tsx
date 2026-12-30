@@ -17,6 +17,7 @@ import { App } from './App';
 import { cargar, obtener } from './estado/almacen';
 import * as envivo from './estado/envivo';
 import * as sincronizar from './estado/sincronizar';
+import { faltaConexion } from './estado/acceso';
 import { importarUrlVieja } from './utiles/importarUrlVieja';
 
 cargar();
@@ -36,5 +37,4 @@ Object.assign(globalThis, { liveTools: { simular: envivo.simular } });
 
 // Con la conexión automática, cada vez que se abre el panel se conecta solo al LIVE.
 // Si la cuenta aún no está en vivo, reintenta cada minuto hasta que lo esté.
-const { usuario, clave } = obtener().conexion;
-if (obtener().preferencias.autoConectar && usuario && clave) envivo.conectar();
+if (obtener().preferencias.autoConectar && !faltaConexion(obtener().conexion)) envivo.conectar();

@@ -12,8 +12,10 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { EventoLive } from '../../../tipos/eventos';
 import { nubeActiva } from '../../../nucleo/nube';
+import { BotonAnular } from '../../componentes/BotonAnular';
 import { urlObs } from '../../componentes/TarjetaWidget';
 import { Aviso, Campo, Casilla, Icono, Nota, Segmentado, Tarjeta, useAviso } from '../../componentes/ui';
+import { faltaConexion } from '../../estado/acceso';
 import { asegurarIdNube, obtener, usarAlmacen } from '../../estado/almacen';
 import { configDe, subir, useEstadoNube, validarDe } from '../../estado/sincronizar';
 import { DINAMICAS, GRUPOS_ESCENA } from './catalogo';
@@ -131,9 +133,9 @@ function FilaEscena() {
   const url = urlObs(ARCHIVO, ID_ESCENA, estado, configDe(ID_ESCENA, estado));
 
   async function copiar(): Promise<void> {
-    const { usuario, clave } = obtener().conexion;
-    if (!usuario.trim() || !clave.trim()) {
-      avisar('Falta el usuario o la clave de Euler Stream: complétalos en Ajustes → Conexión.', { error: true });
+    const falta = faltaConexion(obtener().conexion);
+    if (falta) {
+      avisar(falta, { error: true });
       return;
     }
     if (!nubeActiva()) {
@@ -166,6 +168,7 @@ function FilaEscena() {
       <div className={`estado-nube ${nube.tipo}`} role="status" hidden={!nubeActiva()}>
         {nube.mensaje || 'Cambios en vivo: copia esta URL una sola vez; lo que cambies aquí llega solo a la escena.'}
       </div>
+      <BotonAnular id={ID_ESCENA} avisar={avisar} />
       <Aviso aviso={aviso} />
       <Nota>
         En LIVE Studio u OBS: fuente de navegador del tamaño de tu pantalla (1080 × 1920 en vertical o 1920 × 1080 en

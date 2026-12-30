@@ -13,7 +13,8 @@
 --       leer_widget(id)                      → hay que conocer el id (va en la URL del widget)
 --       guardar_widget(id, secreto, config)  → además hay que conocer el secreto (solo lo
 --                                              tiene el navegador del panel)
---   - La API key de Euler Stream NUNCA se guarda aquí: sigue viajando solo en la URL.
+--   - La API key de Euler Stream NUNCA se guarda aquí: es un secreto de la función `permiso`
+--     (acceso.sql y functions/permiso) o, sin ella, viaja solo en la URL.
 --   - Cola de retos (secciones 5 a 8): los widgets SÍ pueden agregar retos (es lo único que
 --     escriben), pero solo a una cola que exista (un widget guardado por el panel) y con
 --     límites de tamaño. Marcarlos como hechos o vaciar la cola pide el secreto del panel.
