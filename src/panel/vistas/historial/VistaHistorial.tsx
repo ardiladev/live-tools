@@ -75,7 +75,7 @@ export function VistaHistorial() {
       });
       setLectura(lista.length
         ? { tipo: 'ok', mensaje: '' }
-        : { tipo: 'vacio', mensaje: 'Todavía no hay regalos anotados. Aparecen aquí apenas alguien active a una bailarina en el LIVE.' });
+        : { tipo: 'vacio', mensaje: 'Todavía no hay regalos anotados. Aparecen aquí apenas alguien escriba el número de una bailarina y le regale en el LIVE.' });
     } catch (e) {
       setLectura({ tipo: 'error', mensaje: `No se pudo leer el registro: ${(e as Error).message}` });
     }

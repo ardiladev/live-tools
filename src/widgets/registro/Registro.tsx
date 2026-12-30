@@ -20,10 +20,10 @@ const formato = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 });
 const hora = new Intl.DateTimeFormat('es-CO', { hour: 'numeric', minute: '2-digit', second: '2-digit' });
 
 const ORIGEN: Record<Anotacion['origen'], string> = {
-  activador: 'activó a',
-  equipo: 'activó al equipo de',
+  activador: 'se unió a',
+  equipo: 'se unió al equipo de',
   apoyo: 'apoya a',
-  nadie: 'no ha activado a ninguna',
+  nadie: 'no ha escrito ningún número',
 };
 
 export function Registro() {

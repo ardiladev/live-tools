@@ -250,7 +250,7 @@ documenta, con su interfaz TypeScript, en `src/widgets/<widget>/config.ts`):
 | `pantalla.html` | `mo` `ta` tarjetas · `cr` créditos · `rg` id del registro · `dsd` hora del último «LIVE nuevo» · `b` bailarinas `[{i, n, c, f, g, m meta propia}]` · tarjetas: `me` meta 1/0, `mt` meta, `ms` escalonada, `tf` top fans (0–5), `mf` con monedas, `om` ordenar, `di` `v`/`h`, `s` sonido · créditos: `ti` título, `fi` texto final, `vc` velocidad 1–3, `bu` bucle, `ro` volver a pasar · pausa (`mo` `pa`): `hp` hasta (ms), `pi` desde, `tx` título, `pd` lo que viene, `mx` mensaje, `tf`/`mf` mejores apoyos |
 | `encuesta.html` | `mo` `en` encuesta · `tr` trivia · `so` sorteo · `ro` ronda · `ti` título · `s` sonido · `pr` precios · encuesta y trivia: `t` reloj, `pq` pregunta, `op` opciones (2–6), `ok` correcta, `cv` cambiar el voto, `vr` monedas por voto extra · sorteo: `ab` abierto, `pc` palabra clave, `pg` regalo (`*` = cualquiera), `tb` monedas por boleto, `sr` sortear |
 | `hora-feliz.html` | `hf` Hora feliz `{x, h}` · `mr` mostrar la racha (1/0) · `rs` segundos máximos entre regalos · `rm` regalos para que aparezca · `s` sonido |
-| `registro.html` | `bl` bailarinas `[{i id, n nombre, g id del activador, v monedas del activador}]` · `eq` equipos de VARIAS bailarinas en los juegos `[{g id del regalo del equipo, v monedas, b [ids], t reloj del juego, sr 1 = deja de unir gente cuando el juego termina}]` · `pr` precios del Buscador · `ac` anotando (1/0) · `ro` LIVE nuevo (al cambiar, nadie sigue con nadie) |
+| `registro.html` | `bl` bailarinas `[{i id, n nombre, g id del activador, v monedas del activador}]` · `eq` equipos de VARIAS bailarinas en los juegos `[{g id del regalo del equipo, v monedas, b [ids], t reloj del juego, sr 1 = deja de unir gente cuando el juego termina}]` · `pr` precios del Buscador · `ac` anotando (1/0) · `ro` LIVE nuevo (al cambiar, nadie sigue con nadie) · `nm`, `cp`, `so`, `sw` modo número ([4.17](#417-competencias-con-números)) |
 | `carrera.html` | `ti` título · `j` integrantes `[{i id, n nombre, c color, g id del regalo, gn nombre del regalo, v monedas por regalo, m meta, img imagen}]` · `t` reloj `{e listo/corre/pausa, d segundos, fin hora de término, r ms restantes}` · `ro` ronda (al cambiar, puntos a 0) · `sr` solo cuenta con el reloj en marcha · `s` sonido |
 
 Además, el panel agrega `_v` (hora de guardado) a lo que sube a Supabase: si llegara tarde una versión
@@ -799,7 +799,10 @@ Pedido del usuario (2026-12-14): en las competencias, la **única** forma de uni
 - **La Subasta de canciones no cambia**: sigue con el regalo de cada canción.
 - **El Registro de bailarinas** también anota por número, solo con una competencia en curso: al terminar la competencia
   nadie queda con nadie, y los regalos entre competencias no se anotan a ninguna. El primer regalo tras escribir el
-  número se anota como `activador` (cuenta en «activaciones» del historial) y los demás como `apoyo`.
+  número se anota como `activador` (cuenta en «activaciones» del historial) y los demás como `apoyo`. Con el **Show por
+  rondas** (desde el 2026-12-30) anota desde «Iniciar show» hasta «Terminar show», a la bailarina cuyo número escribió la
+  persona; como en el show, el número vale para todos los shows hasta «borrar uniones». En la remontada y el repechaje el
+  show le suma a la que baila los regalos de todos; el registro los sigue anotando a la que eligió cada quien.
 
 **Claves nuevas** (sin ellas, cada widget funciona como antes: las URLs viejas y la paridad no cambian):
 
@@ -810,6 +813,7 @@ Pedido del usuario (2026-12-14): en las competencias, la **única** forma de uni
 | `nu: 3` | cada bailarina del Registro (`bl[]`) | su número |
 | `cp: [reloj…]` | Registro | los relojes de las cinco competencias (para saber si hay una en curso) |
 | `so` | Registro | la hora de la última ronda (si cambia, nadie sigue con nadie) |
+| `sw: {sh, b, bu}` | Registro | el Show por rondas: hora de inicio (0 = sin show), ids de sus bailarinas y último «borrar uniones» |
 
 En la Batalla, el panel manda además `cr: 1` (siempre con cronómetro) y `un: 'activador'`.
 

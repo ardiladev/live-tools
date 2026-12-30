@@ -8,17 +8,19 @@
 // (`ro`). Las fotos NO van aquí (ver src/nucleo/fotos.ts). Claves en src/widgets/registro/config.ts.
 // Desde el 2026-12-14 va en MODO NÚMERO (panel/datos/numeros.ts): cada bailarina lleva su número de
 // la semana (`nu`), y van los relojes de las competencias (`cp`) y la hora de la última ronda (`so`). Los
-// equipos (`eq`) quedan solo para la Subasta de canciones, que sigue con su regalo.
+// equipos (`eq`) quedan solo para la Subasta de canciones, que sigue con su regalo. El Show por rondas
+// va aparte (`sw`): no tiene reloj de ronda.
 // =============================================================================
 
 import type { EstadoPanel } from '../../../tipos/panel';
-import type { ConfigRegistro, EquipoConfigRegistro } from '../../../widgets/registro/config';
+import type { ConfigRegistro, EquipoConfigRegistro, ShowConfigRegistro } from '../../../widgets/registro/config';
 import { bailarinasActivas, bailarinasDe, ID_REGISTRO, POR_DEFECTO_REGISTRO } from '../../datos/bailarinas';
 import { ajustesDe } from '../../estado/almacen';
 import { registrar } from '../../estado/sincronizar';
 import { COMPETENCIAS_CON_NUMERO, horaSorteo, numerosVigentes, relojDe } from '../../datos/numeros';
 import { textoLimpio } from '../../utiles/piezas';
 import * as barraActivacion from '../barraActivacion/config';
+import * as show from '../show/config';
 
 export const ID = ID_REGISTRO;
 
@@ -48,9 +50,20 @@ export function equiposDeVarias(estado: EstadoPanel): EquipoConfigRegistro[] {
   return lista;
 }
 
+/** El Show por rondas, si se usa: cuándo empezó, quiénes juegan y el último «borrar uniones». */
+export function showDelRegistro(estado: EstadoPanel): ShowConfigRegistro | null {
+  if (!estado.widgets[show.ID]) return null;
+  const a = ajustesDe(estado, show.ID, show.POR_DEFECTO);
+  const lista = show.bailarinasDelShow(estado, a);
+  if (lista.length < 2) return null; // con menos de 2, el show usa bailarinas de ejemplo
+  const bu = Math.max(0, ...a.ordenes.filter((o) => o[1] === 'borrarUniones').map((o) => Number(o[0]) || 0));
+  return { sh: Math.max(0, Number(a.inicio) || 0), b: lista.map((b) => b.id), ...(bu ? { bu } : {}) };
+}
+
 export function configRegistro(estado: EstadoPanel): ConfigRegistro {
   const cfg = ajustesDe(estado, ID, POR_DEFECTO_REGISTRO);
   const numeros = numerosVigentes(estado);
+  const sw = showDelRegistro(estado);
   return {
     bl: bailarinasActivas(estado).map((b) => ({
       // (Sin `g` ni `v` desde el 2026-12-14: las bailarinas ya no tienen activador, se unen por número.)
@@ -64,6 +77,7 @@ export function configRegistro(estado: EstadoPanel): ConfigRegistro {
     nm: 1,
     cp: COMPETENCIAS_CON_NUMERO.map((id) => relojDe(estado, id)),
     so: horaSorteo(estado),
+    ...(sw ? { sw } : {}),
   };
 }
 

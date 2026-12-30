@@ -19,6 +19,8 @@
 //        ninguna en curso (pasada la gracia del final), nadie sigue con nadie.
 //   cp = relojes de las competencias que usan números (para saber si hay alguna en curso)
 //   so = hora de la última ronda: al cambiar, se olvida quién escribió qué número
+//   sw = Show por rondas { sh: hora de inicio (0 = sin show), b: [ids de sus bailarinas], bu: hora del
+//        último «borrar uniones» }. El show no tiene reloj de ronda, por eso no va en `cp`.
 //   (Los equipos `eq` quedan solo para la Subasta de canciones, que sigue con su regalo.)
 // =============================================================================
 
@@ -42,6 +44,12 @@ export interface EquipoConfigRegistro {
   sr?: number;
 }
 
+export interface ShowConfigRegistro {
+  sh?: number;
+  b?: string[];
+  bu?: number;
+}
+
 export interface ConfigRegistro extends ConfigBase {
   bl?: BailarinaConfig[];
   eq?: EquipoConfigRegistro[];
@@ -51,6 +59,7 @@ export interface ConfigRegistro extends ConfigBase {
   nm?: number;
   cp?: RelojRonda[];
   so?: number;
+  sw?: ShowConfigRegistro;
 }
 
 /** Una bailarina ya normalizada (lo que usa el motor). */

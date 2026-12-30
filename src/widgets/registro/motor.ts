@@ -25,6 +25,11 @@
 //     sigue con nadie: en la próxima competencia hay que volver a escribir el número. Lo mismo con
 //     cada ronda nueva (`so`).
 //   - Los equipos de la Subasta de canciones (`eq`) siguen como antes, con su regalo.
+//   - Show por rondas (`sw`, 2026-12-30): lo mismo que se ve en el show. El número se puede escribir en
+//     cualquier momento y vale para todos los shows (hasta «borrar uniones»); se anota lo que se
+//     regale con el show en curso. Si además hay una competencia, manda el número escrito en ella.
+//   - El LIVE nuevo tras 2 horas sin regalos empieza con lo primero que llegue, un número o un
+//     regalo: el primer regalo no puede borrar a quienes ya escribieron su número.
 // Precio: el que manda TikTok; si no, las «monedas del activador» de esa bailarina (o del
 // equipo) si ese regalo es su activador; si no, el del Buscador de regalos (`pr`); si no, 1.
 //
@@ -126,7 +131,21 @@ interface Guardado {
   an?: [string, string, number][];
   /** Modo número: la ronda en que se escribieron esos números. */
   so?: number;
+  /** Show por rondas: quién escribió el número de quién (como `an`) y el último «borrar uniones» visto. */
+  us?: [string, string, number][];
+  bu?: number;
 }
+
+/** Persona → { b: id de la bailarina, nuevo: aún no ha regalado desde que escribió el número }. */
+type Uniones = Map<string, { b: string; nuevo: boolean }>;
+
+/** Un show que nadie terminó deja de contar tras 6 horas (como showEnCurso en panel/datos/numeros.ts). */
+const SHOW_MAXIMO_MS = 6 * 3600 * 1000;
+
+const empacarUniones = (m: Uniones): [string, string, number][] => [...m].map(([persona, x]) => [persona, x.b, x.nuevo ? 1 : 0]);
+const desempacarUniones = (lista: unknown): Uniones => new Map((Array.isArray(lista) ? lista : [])
+  .filter((a) => Array.isArray(a) && a[0] && typeof a[1] === 'string')
+  .map(([persona, b, nuevo]) => [String(persona), { b: String(b), nuevo: nuevo === 1 }]));
 
 const redondear = (n: number): number => Math.round(n * 10000) / 10000;
 
@@ -151,6 +170,7 @@ export function crearMotorRegistro({
   let numero = false;                                       // modo número (`nm`)
   let competencias: RelojRonda[] = [];                      // relojes de las competencias con números (`cp`)
   let sorteo = 0;                                           // `so`
+  let show = { inicio: 0, bailarinas: new Set<string>() };  // Show por rondas (`sw`)
 
   function aplicarConfig(cfg: ConfigRegistro): void {
     const lista = (Array.isArray(cfg.bl) ? cfg.bl : []).map(normalizarBailarina).filter((b) => b.id);
@@ -163,6 +183,8 @@ export function crearMotorRegistro({
     numero = modoNumero(cfg);
     competencias = (Array.isArray(cfg.cp) ? cfg.cp : []).filter((t) => t && typeof t === 'object').slice(0, 20);
     sorteo = Number(cfg.so) || 0;
+    const sw = cfg.sw && typeof cfg.sw === 'object' ? cfg.sw : {};
+    show = { inicio: Number(sw.sh) || 0, bailarinas: new Set(Array.isArray(sw.b) ? sw.b.map(String) : []) };
 
     if (!cargado) {
       cargado = true;
@@ -182,6 +204,12 @@ export function crearMotorRegistro({
       guardado.so = sorteo;
       guardar();
     }
+    const borradas = Number(sw.bu) || 0;
+    if (borradas > (guardado.bu ?? 0)) {
+      porShow = new Map();
+      guardado.bu = borradas;
+      guardar();
+    }
     publicar();
     programarEnvio();
   }
@@ -192,8 +220,8 @@ export function crearMotorRegistro({
   // ---------------------------------------------------------------------------
   let guardado: Guardado = { ro: -1, s: '', u: 0, af: [], pend: [], tot: {} };
   let activaciones = new Map<string, string[]>();
-  // Modo número: persona → { b: id de la bailarina, nuevo: aún no ha regalado desde que lo escribió }.
-  let porNumero = new Map<string, { b: string; nuevo: boolean }>();
+  let porNumero: Uniones = new Map(); // modo número: las de la competencia en curso
+  let porShow: Uniones = new Map();   // las del Show por rondas (no se borran con un LIVE nuevo: el show las conserva)
   let ultimas: Anotacion[] = [];
   let error = '';
 
@@ -208,16 +236,17 @@ export function crearMotorRegistro({
       pend: Array.isArray(previo.pend) ? previo.pend.slice(-MAX_PENDIENTES) : [],
       tot: previo.tot && typeof previo.tot === 'object' ? previo.tot : {},
       ...(Number.isFinite(previo.so) ? { so: Number(previo.so) } : {}),
+      ...(Number.isFinite(previo.bu) ? { bu: Number(previo.bu) } : {}),
     };
     activaciones = new Map(guardado.af.filter((a) => Array.isArray(a) && Array.isArray(a[1])));
-    porNumero = new Map((Array.isArray(previo.an) ? previo.an : [])
-      .filter((a) => Array.isArray(a) && a[0] && typeof a[1] === 'string')
-      .map(([persona, b, nuevo]) => [String(persona), { b, nuevo: nuevo === 1 }]));
+    porNumero = desempacarUniones(previo.an);
+    porShow = desempacarUniones(previo.us);
   }
 
   function guardar(): void {
     guardado.af = [...activaciones];
-    if (porNumero.size || guardado.an) guardado.an = [...porNumero].map(([persona, x]) => [persona, x.b, x.nuevo ? 1 : 0]);
+    if (porNumero.size || guardado.an) guardado.an = empacarUniones(porNumero);
+    if (porShow.size || guardado.us) guardado.us = empacarUniones(porShow);
     escribirGuardado(CLAVE_GUARDADO + (registro || 'url'), guardado);
   }
 
@@ -230,11 +259,17 @@ export function crearMotorRegistro({
     ultimas = [];
   }
 
+  /** Tras 2 horas sin regalos, lo primero que llegue (un número o un regalo) ya es de otro LIVE. */
+  function revisarSesion(momento: number): void {
+    if (guardado.s && momento - guardado.u > LIVE_NUEVO_MS) nuevaSesion();
+  }
+
   function publicar(): void {
     const totales = [...bailarinas.values()]
       .map((b) => ({ id: b.id, nombre: b.nombre, monedas: redondear(guardado.tot[b.id] || 0) }))
       .sort((a, b) => b.monedas - a.monedas);
-    estado.fijar({ activo, totales, ultimas, pendientes: guardado.pend.length, activaciones: activaciones.size + porNumero.size, error });
+    const unidas = new Set([...activaciones.keys(), ...porNumero.keys(), ...(showEnCurso(ahora()) ? porShow.keys() : [])]);
+    estado.fijar({ activo, totales, ultimas, pendientes: guardado.pend.length, activaciones: unidas.size, error });
   }
 
 
@@ -266,21 +301,44 @@ export function crearMotorRegistro({
       || (leerReloj(t, momento).estado === 'fin' && momento - (Number(t.fin) || 0) < GRACIA_MS));
   }
 
+  /** ¿Hay un Show por rondas en curso? (desde «Iniciar show» hasta «Terminar show»). */
+  const showEnCurso = (momento: number): boolean => show.inicio > 0 && momento - show.inicio < SHOW_MAXIMO_MS;
+
+  /** Sin competencia en curso, nadie sigue con nadie (hay que volver a escribir el número). */
+  function soltarSinCompetencia(momento: number): void {
+    if (numero && porNumero.size && !prueba && !hayCompetencia(momento)) porNumero = new Map();
+  }
+
+  /** Une a la persona con la bailarina `b`. Devuelve si cambió algo. */
+  function unir(uniones: Uniones, persona: string, b: string): boolean {
+    if (uniones.get(persona)?.b === b) return false;
+    uniones.delete(persona); // al final del mapa: es la más reciente
+    uniones.set(persona, { b, nuevo: true });
+    while (uniones.size > MAX_ACTIVACIONES) uniones.delete(uniones.keys().next().value as string);
+    return true;
+  }
+
   /** La clave de una persona (por su cuenta; si no viene, por su apodo). */
   const personaDe = (ev: { uid?: string; usuario: string }): string =>
     (ev.uid ? `u:${ev.uid}` : `n:${String(ev.usuario || '').trim().toLowerCase()}`);
 
-  /** Modo número: quien escribe el número de una bailarina (con una competencia en curso) queda con ella. */
+  /** Modo número: quien escribe el número de una bailarina (con una competencia en curso, o si está en el show) queda con ella. */
   function alChat(ev: EventoChat): void {
-    // En la vista previa del panel se puede escribir aunque no haya competencia en curso.
-    if (!activo || !numero || !(prueba || competencias.some((t) => rondaEnCurso(t, ahora())))) return;
+    if (!activo || !numero) return;
     const lista = [...bailarinas.values()].filter((b) => b.numero > 0);
     const b = lista[equipoPorNumero(ev.texto, lista.map((x) => [x.numero]))];
+    if (!b) return;
+    const momento = ahora();
+    // En la vista previa del panel se puede escribir aunque no haya competencia en curso.
+    const enCompetencia = prueba || competencias.some((t) => rondaEnCurso(t, momento));
+    const enShow = show.bailarinas.has(b.id);
+    if (!enCompetencia && !enShow) return;
+    revisarSesion(momento);
+    soltarSinCompetencia(momento);
     const persona = personaDe(ev);
-    if (!b || porNumero.get(persona)?.b === b.id) return;
-    porNumero.delete(persona); // al final del mapa: es la más reciente
-    porNumero.set(persona, { b: b.id, nuevo: true });
-    while (porNumero.size > MAX_ACTIVACIONES) porNumero.delete(porNumero.keys().next().value as string);
+    const cambioCompetencia = enCompetencia && unir(porNumero, persona, b.id);
+    const cambioShow = enShow && unir(porShow, persona, b.id);
+    if (!cambioCompetencia && !cambioShow) return;
     guardar();
     publicar();
   }
@@ -288,17 +346,15 @@ export function crearMotorRegistro({
   function alRegalo(ev: EventoRegalo): void {
     if (!activo) return;
     const momento = ahora();
-    if (!guardado.s || momento - guardado.u > LIVE_NUEVO_MS) {
-      if (guardado.s) nuevaSesion();
-      guardado.s = idNuevo();
-    }
+    revisarSesion(momento);
+    if (!guardado.s) guardado.s = idNuevo();
     guardado.u = momento;
 
     const persona = personaDe(ev);
     const giftId = String(ev.giftId);
-    // Modo número: sin competencia en curso, nadie sigue con nadie (hay que volver a escribirlo).
-    if (numero && porNumero.size && !prueba && !hayCompetencia(momento)) porNumero = new Map();
-    const suNumero = numero ? porNumero.get(persona) : undefined;
+    soltarSinCompetencia(momento);
+    const suNumero = !numero ? undefined
+      : porNumero.get(persona) ?? (showEnCurso(momento) ? porShow.get(persona) : undefined);
     const activa = suNumero ? null : activacionDe(giftId, momento);
     if (activa) {
       activaciones.delete(persona); // al final del mapa: es la más reciente
